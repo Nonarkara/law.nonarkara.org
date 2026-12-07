@@ -13,7 +13,7 @@
   --signal: #f4ec36;
   --body: 1rem;
   --section: 1.5rem;
-  --display: clamp(2.75rem, 1.4rem + 5.5vw, 5.25rem);
+  --display: clamp(2.15rem, 1.2rem + 5.5vw, 5.25rem);
   font-family: "IBM Plex Sans Thai", Tahoma, "Thonburi", sans-serif;
   font-size: 100%;
   line-height: 1.65;
@@ -39,7 +39,7 @@ a:focus-visible, summary:focus-visible {
 .frame {
   max-inline-size: 69rem;
   margin-inline: auto;
-  inline-size: calc(100% - 2rem);
+  inline-size: calc(100% - clamp(24px, 6vw, 32px));
 }
 
 .page-header {
@@ -67,6 +67,7 @@ a:focus-visible, summary:focus-visible {
 h1 {
   font-size: var(--display);
   font-weight: 800;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -77,7 +78,7 @@ h2 {
 
 h3, p { font-size: var(--body); }
 
-.opening p, .practice-body { max-inline-size: 34rem; }
+.practice-body { max-inline-size: 34rem; }
 
 .directory h2 {
   display: table;
