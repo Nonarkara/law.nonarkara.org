@@ -1,0 +1,29 @@
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+const directory = new URL('../site/', import.meta.url)
+const home = await readFile(new URL('index.html', directory), 'utf8')
+const unavailable = await readFile(new URL('404.html', directory), 'utf8')
+
+test('public directory points readers directly to verified institutional tools', () => {
+  assert.match(home, /<html lang="th">/)
+  assert.deepEqual([...home.matchAll(/<a data-official href="([^"]+)"/g)].map(match => match[1]), [
+    'https://eservice.labour.go.th/eservice/',
+    'https://complaint.ocpb.go.th/',
+    'https://www.bot.or.th/th/helps-complaints.html',
+    'https://jfo.moj.go.th/page/people.php',
+    'https://www.ocs.go.th/searchlaw',
+  ])
+  assert.equal(home.split('<!-- approved-lessons -->').length, 2)
+})
+
+test('public pages and the source-reading exercise operate without scripts or data entry', () => {
+  for (const page of [home, unavailable]) {
+    assert.doesNotMatch(page, /<(?:script|iframe|form|input)\b/i)
+    assert.match(page, /<a class="exit" href="https:\/\/www\.google\.com\/" rel="noreferrer">/)
+    assert.match(page, /<meta name="referrer" content="no-referrer">/)
+  }
+  assert.match(home, /<details>[\s\S]*?<summary>[^<]+<\/summary>[\s\S]*?<\/details>/)
+  assert.match(unavailable, /<a class="return" href="\/">/)
+})
