@@ -1,0 +1,36 @@
+name: Reader checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node deploy/export.mjs
+      - run: npm run validate
+      - name: Test preview and the empty public edition
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build -- --target preview
+          npm run build -- --target public
+          node scripts/rights/preview.mjs &
+          preview=$!
+          node server/index.js &
+          public=$!
+          trap 'kill "$preview" "$public" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8468/rights/ >/dev/null
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8469/ >/dev/null
+          npm run smoke -- --base http://127.0.0.1:8468
+          npm run smoke -- --base http://127.0.0.1:8469 --public --empty

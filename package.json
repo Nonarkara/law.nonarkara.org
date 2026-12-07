@@ -1,0 +1,24 @@
+{
+  "name": "law-rights-reader",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Thai rights reader and editorial release engine",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.mjs test/rights/*.test.mjs",
+    "validate": "node scripts/rights/validate.mjs",
+    "build": "node scripts/rights/build.mjs",
+    "preview": "node scripts/rights/preview.mjs",
+    "review": "node scripts/rights/review.mjs",
+    "check:sources": "node scripts/rights/check-sources.mjs",
+    "review:queue": "node scripts/rights/queue.mjs",
+    "smoke": "node scripts/rights/smoke.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
