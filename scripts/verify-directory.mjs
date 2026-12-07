@@ -17,18 +17,14 @@ try {
   const page = await browser.newPage({ javaScriptEnabled: false })
   page.setDefaultTimeout(8_000)
 
-  // Load the real stylesheet and apply only the text-size change for the stress test.
-  let enlarged = false
+  const chrome = await page.context().newCDPSession(page)
+  const setTextSize = size => chrome.send('Page.setFontSizes', { fontSizes: { standard: size } })
   const outside = []
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.origin !== home.origin) {
       outside.push(url.href)
       await route.fulfill({ contentType: 'text/plain', body: 'External destination verified' })
-    } else if (enlarged && url.pathname === '/styles.css') {
-      const response = await route.fetch()
-      assert.ok(response.ok(), 'Could not load the directory stylesheet')
-      await route.fulfill({ response, body: (await response.text()) + '\n:root { font-size: 200% !important; }' })
     } else {
       await route.continue()
     }
@@ -45,7 +41,7 @@ try {
   for (const [width, height] of [[320, 844], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
     await page.setViewportSize({ width, height })
     for (const large of [false, true]) {
-      enlarged = large
+      await setTextSize(large ? 32 : 16)
       await loadDirectory()
       const layout = await page.evaluate(() => {
         const links = [...document.querySelectorAll('[data-official]')].map(link => link.getBoundingClientRect())
@@ -70,7 +66,7 @@ try {
     }
   }
 
-  enlarged = false
+  await setTextSize(16)
   await page.setViewportSize({ width: 390, height: 844 })
   await loadDirectory()
   const firstSource = await page.evaluate(() => document.querySelector('[data-official]').href)
