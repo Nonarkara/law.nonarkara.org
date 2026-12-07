@@ -21,3 +21,7 @@ for (const [path, filename, status] of [
   assert.equal(response.headers.get('set-cookie'), null)
   console.log(status, '/' + path, digest.slice(0, 16))
 }
+const redirect = await fetch(host.replace('https:', 'http:'), options)
+assert.equal(redirect.status, 308, 'HTTP must upgrade to HTTPS')
+assert.equal(redirect.headers.get('location'), host)
+console.log('308', 'HTTP to HTTPS')

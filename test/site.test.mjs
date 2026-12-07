@@ -9,7 +9,9 @@ const unavailable = await readFile(new URL('404.html', directory), 'utf8')
 test('public directory points readers directly to verified institutional tools', () => {
   assert.match(home, /<html lang="th">/)
   assert.deepEqual([...home.matchAll(/<a data-official href="([^"]+)"/g)].map(match => match[1]), [
+    'https://oic.ombudsman.go.th/',
     'https://eservice.labour.go.th/eservice/',
+    'https://www.nhrc.or.th/th/public-service',
     'https://complaint.ocpb.go.th/',
     'https://www.bot.or.th/th/helps-complaints.html',
     'https://jfo.moj.go.th/page/people.php',

@@ -7,7 +7,7 @@ const links = new Set([...html.matchAll(/<a\b[^>]*>/gi)]
   .filter(Boolean))
 if (!links.size) throw Error('Expected official links in directory')
 const allowed = url => url.protocol === 'https:' && !url.username && !url.password && !url.port
-  && (url.hostname.endsWith('.go.th') || url.hostname === 'www.bot.or.th')
+  && (url.hostname.endsWith('.go.th') || ['www.bot.or.th', 'www.nhrc.or.th'].includes(url.hostname))
 
 async function observe(start) {
   const signal = AbortSignal.timeout(18000)
@@ -15,7 +15,9 @@ async function observe(start) {
   const path = []
   try {
     for (let hop = 0; hop < 5; hop++) {
-      if (!allowed(url)) return { start, path, status: 'unexpected-destination' }
+      if (!allowed(url) || url.hostname !== new URL(start).hostname) {
+        return { start, path, destination: url.hostname, status: 'unexpected-destination' }
+      }
       path.push(url.hostname)
       const response = await fetch(url, { redirect: 'manual', signal,
         headers: { 'User-Agent': 'NonarkaraLawDirectory/1.0 (public source availability)' } })
