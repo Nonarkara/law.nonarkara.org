@@ -20,3 +20,5 @@ npm start
 See the [engine guide](docs/ENGINE.md) for the local address, private content adapter and withdrawal drill. The [Astra implementation plan](docs/PUBLIC-REPO-PLAN.md) defines what a fresh clone should prove. The [release guide](docs/RELEASE.md) covers the live host, editorial boundary, observation schedule and rollback.
 
 To report a broken link, include the public page and the name of the agency. GitHub issues are public. Please keep personal details, case documents, ID numbers, financial records and screenshots containing names out of reports.
+
+The [release verification record](docs/VERIFICATION.md) links to hosted test runs, records which agency requests needed a second check, and includes a reproducible phone and keyboard walkthrough.
