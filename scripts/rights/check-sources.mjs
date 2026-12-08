@@ -6,20 +6,27 @@ import { atomicJson, dependencyIds, hash, load, readJson, validDate } from './mo
 export function observe(previous = {}, result, source) {
   const time = result.observedAt
   if (previous.checkedAt && time <= previous.checkedAt) return previous
+  // A failed connection is transient. Editorial findings persist until reviewed.
+  const pending = previous.held || previous.reason !== 'source-unreachable' ? previous.reason : null
   if (result.status !== 200 || !result.digest || result.badRedirect) {
     const failures = (previous.failures ?? 0) + 1
     const held = !!previous.held || !!result.badRedirect || failures >= 2
-    return { ...previous, checkedAt: time, status: result.status, problem: result.problem ?? null, failures, held, reason: previous.held
-      ? previous.reason : result.badRedirect ? 'destination-changed' : 'source-unreachable' }
+    const reason = result.badRedirect ? 'destination-changed' : pending ?? 'source-unreachable'
+    return { ...previous, checkedAt: time, status: result.status, problem: result.problem ?? null, failures, held, reason }
   }
   const revision = previous.digest && previous.digest !== result.digest
   const future = validDate(result.effectiveFrom) && result.effectiveFrom > time.slice(0, 10)
+  let effectiveFrom = previous.effectiveFrom ?? null
+  if (future && (!effectiveFrom || result.effectiveFrom < effectiveFrom)) effectiveFrom = result.effectiveFrom
+  let reason = pending ?? null
+  if (!previous.held) {
+    if (revision) reason = 'source-changed'
+    if (effectiveFrom) reason = 'future-amendment'
+  }
   return {
     ...previous, checkedAt: time, status: result.status, problem: null, failures: 0, digest: result.digest,
     held: !!previous.held || !!revision && !future && source.kind !== 'service',
-    reason: previous.held ? previous.reason : future || previous.effectiveFrom
-      ? 'future-amendment' : revision ? 'source-changed' : previous.reason ?? null,
-    effectiveFrom: future ? result.effectiveFrom : previous.effectiveFrom ?? null
+    reason, effectiveFrom
   }
 }
 
@@ -28,6 +35,7 @@ async function probe(source) {
   try {
     const response = await fetch(source.url, { redirect: 'manual', signal: AbortSignal.timeout(10000) })
     if (response.status !== 200) {
+      await response.body?.cancel()
       return { status: response.status, badRedirect: response.status >= 300 && response.status < 400, observedAt }
     }
     const reader = response.body.getReader()

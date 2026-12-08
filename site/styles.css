@@ -136,6 +136,18 @@ summary {
   text-underline-offset: .2em;
 }
 
+.source-fallback ul {
+  max-inline-size: 36rem;
+  padding-inline-start: 1.25em;
+}
+
+.source-fallback a {
+  display: inline-block;
+  min-block-size: 32px;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
 details p { padding-block-end: .375rem; }
 
 .page-footer {

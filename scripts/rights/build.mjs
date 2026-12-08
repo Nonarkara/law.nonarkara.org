@@ -1,8 +1,8 @@
 import { availableReferrals, escape, forRoute, groups, study } from './catalogue.mjs'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { atomicJson, contentDirectory, dependencyIds, hash, hashArt, load, readJson, readerAssets, referralFor, reviewExpirations, thaiDate, today, validate } from './model.mjs'
+import { atomicJson, contentDirectory, dependencyIds, hash, load, readJson, readerAssets, referralFor, reviewExpirations, thaiDate, today, validate } from './model.mjs'
 
 const noLeak = '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,noarchive">'
 const editionMark = (edition, draft) => draft ? 'ฉบับทดลองอ่าน · เรื่องสมมติ' : `ฉบับ ${escape(edition.edition)}`
@@ -52,8 +52,7 @@ function sourceList(edition, lesson, route, draft, state) {
       source.kind === 'historical' && draft ? ' · ฉบับย้อนหลังอยู่ระหว่างตรวจฉบับที่ใช้กับเหตุการณ์' : ''}</li>`).join('')}</ul></details>`
 }
 
-function lessonPage(edition, lesson, state, draft, textOnly) {
-  const route = referralFor(edition, lesson.referral, state, draft ? 'preview' : 'public')
+function lessonPage(edition, lesson, route, state, draft, textOnly) {
   const title = `<div class="opening-copy"><p class="edition">${editionMark(edition, draft)}</p>
     <h1 id="title">${escape(lesson.title)}</h1><p class="lede">${escape(lesson.prompt)}</p>
     <nav aria-label="ในตอนนี้"><a href="#act">เริ่มตรงไหน</a><a href="#practice">ลองเลือก</a></nav></div>`
@@ -126,7 +125,7 @@ export async function build({ directory, target = 'preview', state = {}, edition
       return lesson
     })
     const ids = new Set(lessons.flatMap((lesson) => dependencyIds(edition, lesson)))
-    const help = lessons.length ? edition.referrals.find((r) => r.id === 'general-help') : null
+    const help = target === 'preview' && lessons.length ? edition.referrals.find((r) => r.id === 'general-help') : null
     const referrals = edition.referrals.filter((entry) => ids.has(entry.id) || entry === help)
     edition = {
       ...edition, lessons, referrals,
@@ -135,7 +134,12 @@ export async function build({ directory, target = 'preview', state = {}, edition
       sources: edition.sources.filter((entry) => ids.has(entry.id) || entry.id === help?.source)
     }
   }
-  const artHash = (name) => hashArt(name, input)
+  const artBytes = new Map()
+  function readArt(name) {
+    if (!artBytes.has(name)) artBytes.set(name, readFileSync(join(input, 'art', name)))
+    return artBytes.get(name)
+  }
+  const artHash = (name) => hash(readArt(name))
   const date = today()
   const issues = validate(edition, { target, date, artHash })
   if (issues.length) throw Error(issues.join('\n'))
@@ -152,7 +156,19 @@ export async function build({ directory, target = 'preview', state = {}, edition
   routes['index.html'] = { ...always, navigation: true }
   output['study.html'] = coursePage(lessons, draft)
   routes['study.html'] = { ...always, navigation: true }
-  const directoryEntries = availableReferrals(edition, state, target).sort((a, b) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)))
+  const referralOwners = new Map()
+  if (!draft) {
+    for (const lesson of lessons) {
+      const reviewed = new Set(dependencyIds(edition, lesson))
+      for (const { id } of edition.referrals.filter(({ id }) => reviewed.has(id))) {
+        if (!referralOwners.has(id)) referralOwners.set(id, [])
+        referralOwners.get(id).push(`${lesson.id}.html`)
+      }
+    }
+  }
+  const directoryEntries = availableReferrals(edition, state, target, date)
+    .filter(({ id }) => draft || referralOwners.has(id))
+    .sort((a, b) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)))
   output['help.html'] = helpPage(directoryEntries, draft)
   routes['help.html'] = { ...always, navigation: true }
   for (const entry of directoryEntries) {
@@ -164,11 +180,12 @@ export async function build({ directory, target = 'preview', state = {}, edition
       <p class="study-link">ตรวจเอกสาร ${escape(thaiDate(source.checked))} · ${escape(source.anchor)}</p>
       <p><a href="help.html">ดูช่องทางอื่น</a></p></main>${footer}`, { draft })
     routes[name] = { dependencies: [entry.id, source.id], expires: entry.verifiedUntil ?? null, title: entry.label }
+    if (!draft) routes[name].owners = referralOwners.get(entry.id)
   }
   output['leave.html'] = page('หน้าว่าง', '<main><p>หน้าว่าง</p></main>', { draft: true, css: false })
   routes['leave.html'] = always
   for (const lesson of lessons) {
-    const route = referralFor(edition, lesson.referral, state, target)
+    const route = referralFor(edition, lesson.referral, state, target, date)
     if (!draft && lesson.referral && !route) throw Error(`No verified referral for ${lesson.id}`)
     const explicit = [...lesson.claims.map((id) => edition.claims.find((claim) => claim.id === id).source),
       ...(lesson.sources ?? [])]
@@ -189,7 +206,7 @@ export async function build({ directory, target = 'preview', state = {}, edition
     }
     for (const textOnly of [false, true]) {
       const file = `${lesson.id}${textOnly ? '-text' : ''}.html`
-      output[file] = lessonPage(edition, lesson, state, draft, textOnly)
+      output[file] = lessonPage(edition, lesson, route, state, draft, textOnly)
       routes[file] = { title: lesson.title, dependencies: deps, expires: expiryDates.sort()[0] ?? null }
     }
   }
@@ -198,21 +215,31 @@ export async function build({ directory, target = 'preview', state = {}, edition
     : always
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   const stage = mkdtempSync(join(directory, '.release-'))
-  for (const [name, data] of Object.entries(output)) writeFileSync(join(stage, name), data)
-  const digests = []
-  for (const resource of resources) {
-    const from = resource.endsWith('.webp') ? join(input, 'art', resource) : join(readerAssets, resource)
-    cpSync(from, join(stage, resource))
-    digests.push(hash(readFileSync(from)))
+  try {
+    const digests = []
+    for (const [name, data] of Object.entries(output)) writeFileSync(join(stage, name), data)
+    for (const resource of resources) {
+      const bytes = resource.endsWith('.webp') ? readArt(resource) : readFileSync(join(readerAssets, resource))
+      writeFileSync(join(stage, resource), bytes)
+      digests.push(hash(bytes))
+    }
+    const version = `${edition.edition}-${hash(JSON.stringify([output, routes, digests])).slice(0, 16)}`
+    const bundle = join(directory, version)
+    try { renameSync(stage, bundle) } catch (err) {
+      if (!['EEXIST', 'ENOTEMPTY'].includes(err.code)) throw err
+      for (const name of Object.keys(routes)) {
+        const existing = join(bundle, name)
+        if (!lstatSync(existing, { throwIfNoEntry: false })?.isFile() ||
+          !readFileSync(existing).equals(readFileSync(join(stage, name)))) {
+          throw Error(`Stored release differs from the reviewed build: ${name}`)
+        }
+      }
+    }
+    atomicJson(directory, 'active.json', { version, routes, target, builtOn: date })
+    return bundle
+  } finally {
+    rmSync(stage, { recursive: true, force: true })
   }
-  const version = `${edition.edition}-${hash(JSON.stringify([output, routes, digests])).slice(0, 16)}`
-  const bundle = join(directory, version)
-  try { renameSync(stage, bundle) } catch (err) {
-    if (!['EEXIST', 'ENOTEMPTY'].includes(err.code)) throw err
-    rmSync(stage, { recursive: true })
-  }
-  atomicJson(directory, 'active.json', { version, routes, target, builtOn: today() })
-  return bundle
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

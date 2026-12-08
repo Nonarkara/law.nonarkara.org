@@ -4,7 +4,7 @@ The deployed site is the Thai directory. The public code includes a separately r
 
 ## Directory
 
-`site/index.html` contains the official destinations. An editor opens each destination, verifies the institution and purpose, and dates the directory after that check. The weekly **Official directory observations** Action records HTTP status, host changes and failures in a downloadable artifact retained for 30 days. It can also run on demand. An editor investigates changed destinations and errors and proposes corrections through a reviewed commit. Reachability alone cannot establish a legal rule or that a particular case will be accepted. Local reproduction uses `node deploy/watch-directory.mjs`.
+`site/index.html` contains the official destinations. An editor opens each destination, verifies the institution and purpose, and dates the directory after that check. The weekly **Official directory observations** Action records HTTP status, host changes and failures in a downloadable artifact retained for 30 days. It covers both the primary links and the alternate Gazette search. It retries a transient connection failure once and preserves the first attempt. Certificate errors and unexpected hosts go directly to the review report. The Action can also run on demand. An editor investigates changed destinations and errors and proposes corrections through a reviewed commit. Reachability alone cannot establish a legal rule or that a particular case will be accepted. Local reproduction uses `node deploy/watch-directory.mjs`.
 
 To release from a reviewed checkout with a Cloudflare account authorized for this hostname:
 

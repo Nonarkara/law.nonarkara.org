@@ -60,3 +60,5 @@ The HTTP smoke check uses only Node. For actual Chromium geometry, supply a loca
 ```sh
 node scripts/rights/geometry.mjs http://127.0.0.1:8468 "$PLAYWRIGHT_ENTRY" "$CHROME_PATH"
 ```
+
+A public help page must have a referral covered by a selected lesson's approval. It disappears when its last eligible supporting lesson expires or is withdrawn. A repeat build verifies an existing bundle before activating it. A failed integrity check leaves the active pointer in place. Rebuild from the reviewed inputs into a clean output directory before switching to a replacement.

@@ -45,9 +45,15 @@ try {
       await loadDirectory()
       const layout = await page.evaluate(() => {
         const links = [...document.querySelectorAll('[data-official]')].map(link => link.getBoundingClientRect())
+        const fallback = document.querySelector('.source-fallback')
+        const overflow = () => document.documentElement.scrollWidth > innerWidth
+        const closedOverflow = overflow()
+        fallback.open = true
+        const openOverflow = overflow()
+        fallback.open = false
         return {
           rootSize: getComputedStyle(document.documentElement).fontSize,
-          overflow: document.documentElement.scrollWidth > innerWidth,
+          overflow: closedOverflow || openOverflow,
           exitHeight: document.querySelector('.exit').getBoundingClientRect().height,
           links: links.map(({ top, bottom, height }) => ({ top, bottom, height })),
         }
@@ -70,34 +76,48 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await loadDirectory()
   const firstSource = await page.evaluate(() => document.querySelector('[data-official]').href)
-  const keyboardOrder = await page.evaluate(() => {
-    return [...document.querySelectorAll('a[href], summary')].map(node => ({
+  const keyboardControls = () => page.evaluate(() => {
+    return [...document.querySelectorAll('a[href], summary')].filter(node => node.matches('summary') || !node.closest('details:not([open])')).map(node => ({
       label: node.textContent.trim(),
-      isExercise: node.matches('.practice summary'),
+      disclosure: node.matches('.source-fallback summary, .practice summary'),
     }))
   })
-  assert.ok(keyboardOrder.some(link => link.isExercise), 'Source-reading exercise missing')
-  for (const { label, isExercise } of keyboardOrder) {
+  async function tabTo(label) {
     await page.keyboard.press('Tab')
     assert.deepEqual(await page.evaluate(() => ({
       label: document.activeElement.textContent.trim(),
       visible: document.activeElement.matches(':focus-visible'),
     })), { label, visible: true }, 'Unexpected or invisible keyboard focus')
-    if (isExercise) {
-      await page.keyboard.press('Enter')
-      assert.equal(await page.evaluate(() => document.querySelector('.practice details').open), true)
-      await page.keyboard.press('Enter')
-      assert.equal(await page.evaluate(() => document.querySelector('.practice details').open), false)
-      break
-    }
   }
+
+  const closedControls = await keyboardControls()
+  let disclosureCount = 0
+  for (const { label, disclosure } of closedControls) {
+    await tabTo(label)
+    if (!disclosure) continue
+    const isFallback = disclosureCount++ === 0
+    const selector = isFallback ? '.source-fallback' : '.practice details'
+    assert.equal(await page.evaluate(selector => document.querySelector(selector).open, selector), false)
+    await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(selector => document.querySelector(selector).open, selector), true)
+    if (isFallback) {
+      const links = await page.evaluate(() => [...document.querySelectorAll('.source-fallback a')].map(a => a.textContent.trim()))
+      assert.equal(links.length, 3)
+      for (const link of links) await tabTo(link)
+      for (const link of links) await page.keyboard.press('Shift+Tab')
+    }
+    await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(selector => document.querySelector(selector).open, selector), false)
+    if (!isFallback) break
+  }
+  assert.equal(disclosureCount, 2, 'Expected fallback and source-reading disclosures')
 
   await loadDirectory()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await Promise.all([page.waitForURL(firstSource), page.keyboard.press('Enter')])
   assert.deepEqual(outside, [firstSource], 'Keyboard navigation reached the wrong destination')
-  console.log('Keyboard focus, source-link navigation, native exercise and absence of third-party loads verified with JavaScript disabled.')
+  console.log('Keyboard focus, source-link navigation, fallback, native exercise and absence of third-party loads verified with JavaScript disabled.')
 } finally {
   await browser.close()
 }

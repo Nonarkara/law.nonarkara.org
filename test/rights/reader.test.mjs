@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -119,6 +119,8 @@ test('preview is separate from public, with withdrawal surviving an old pointer 
   pointer.routes['demo-meeting.html'].expires = '2000-01-01'
   atomicJson(directory, 'active.json', pointer)
   assert.equal((await request('demo-meeting.html')).status, 410)
+  atomicJson(directory, 'withdrawals.json', [])
+  assert.equal((await request('demo-receipt.html')).status, 404)
   writeFileSync(join(directory, 'withdrawals.json'), '{invalid')
   assert.equal((await request('demo-meeting.html')).status, 404)
 })
@@ -196,4 +198,83 @@ test('an explicit lesson source stays required across a rebuild and rollback', a
     const response = await fetch(`http://127.0.0.1:${server.address().port}/rights/demo-meeting${suffix}.html`)
     assert.equal(response.status, 410)
   }
+})
+
+test('public help follows the approval that covers its exact referral', async (t) => {
+  const directory = setup(t)
+  const edition = await demo()
+  const lesson = edition.lessons.find(({ id }) => id === 'demo-meeting')
+  lesson.status = 'approved'
+  lesson.referral = 'demo-register-route'
+  const referral = edition.referrals.find(({ id }) => id === lesson.referral)
+  delete referral.fallback
+  for (const entry of edition.referrals) {
+    entry.availability = 'verified'
+    entry.verifiedUntil = '2070-01-01'
+  }
+  edition.reviews = ['thai-editor', 'thai-legal', 'field-lead', 'visual-auditor'].map((role) =>
+    ({ lesson: lesson.id, role, reviewer: 'Fixture', digest: reviewDigest(edition, lesson),
+      approvedOn: date, expires: '2070-01-01' }))
+  await build({ directory, target: 'public', only: [lesson.id], edition })
+  const app = express()
+  app.use('/rights', createRightsReader(directory).serve)
+  const server = app.listen(0, '127.0.0.1')
+  t.after(() => server.close())
+  await once(server, 'listening')
+  const request = (file) => fetch(`http://127.0.0.1:${server.address().port}/rights/${file}`)
+  assert.equal((await request('help-general-help.html')).status, 404)
+  const name = `help-${referral.id}.html`
+  assert.equal((await request(name)).status, 200)
+  const pointer = readJson(join(directory, 'active.json'))
+  pointer.routes[`${lesson.id}.html`].expires = '2000-01-01'
+  pointer.routes[`${lesson.id}-text.html`].expires = '2000-01-01'
+  atomicJson(directory, 'active.json', pointer)
+  assert.equal((await request(name)).status, 410)
+  assert.ok(!(await (await request('help.html')).text()).includes(name))
+  delete pointer.routes[name].owners
+  atomicJson(directory, 'active.json', pointer)
+  assert.equal((await request(name)).status, 410)
+  pointer.routes[`${lesson.id}.html`].expires = '2070-01-01'
+  pointer.routes[`${lesson.id}-text.html`].expires = '2070-01-01'
+  atomicJson(directory, 'active.json', pointer)
+  assert.equal((await request(name)).status, 200)
+  atomicJson(directory, 'withdrawals.json', { [lesson.id]: true })
+  assert.equal((await request(name)).status, 410)
+})
+
+test('versioned artwork keeps the reviewed bytes after the editorial copy changes', async (t) => {
+  const directory = setup(t)
+  const edition = await demo()
+  const lesson = edition.lessons[0]
+  lesson.art = 'print.webp'
+  mkdirSync(join(directory, 'art'))
+  const working = join(directory, 'art', 'working.webp')
+  writeFileSync(working, 'first fixture')
+  symlinkSync(working, join(directory, 'art', lesson.art))
+  const out = await build({ directory, edition, input: directory })
+  writeFileSync(working, 'second fixture')
+  assert.equal(readFileSync(join(out, lesson.art), 'utf8'), 'first fixture')
+})
+
+test('generated lesson routes preserve the exit, directory and text editions', async () => {
+  const edition = await demo()
+  for (const id of ['leave', 'index', 'help-general-help', 'demo-meeting-text']) {
+    edition.lessons[0].id = id
+    assert.ok(validate(edition).includes('Duplicate reader route'), id)
+  }
+})
+
+test('rebuilding an altered stored version preserves the current active pointer', async (t) => {
+  const directory = setup(t)
+  const edition = await demo()
+  const first = await build({ directory, edition })
+  const lesson = edition.lessons[0]
+  const original = lesson.title
+  lesson.title += ' (fixture)'
+  await build({ directory, edition })
+  const current = readJson(join(directory, 'active.json'))
+  writeFileSync(join(first, 'study.html'), 'modified fixture')
+  lesson.title = original
+  await assert.rejects(build({ directory, edition }), /Stored release differs/)
+  assert.deepEqual(readJson(join(directory, 'active.json')), current)
 })

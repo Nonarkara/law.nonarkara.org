@@ -5,7 +5,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const readerAssets = fileURLToPath(new URL('../../content/rights', import.meta.url))
 export const contentDirectory = () => resolve(process.env.RIGHTS_CONTENT_DIR ?? readerAssets)
-export const hashArt = (name, directory = contentDirectory()) => hash(readFileSync(join(directory, 'art', name)))
+const validArtName = (name) => typeof name === 'string' && /^[a-z0-9-]+\.webp$/.test(name)
+export function hashArt(name, directory = contentDirectory()) {
+  if (!validArtName(name)) throw Error('Invalid artwork name')
+  return hash(readFileSync(join(directory, 'art', name)))
+}
 
 export async function load(reviewFile, { directory = contentDirectory() } = {}) {
   let content
@@ -104,12 +108,15 @@ export function reviewExpirations(edition, lesson, date, artHash) {
 export function validate(edition, { target = 'preview', date = today(), artHash = () => null } = {}) {
   const issues = []
   const require = (condition, issue) => { if (!condition) issues.push(issue) }
-  const { sources, claims, referrals, lessons, reviews } = edition
+  const { sources, claims, referrals, lessons } = edition
   const ids = [...sources, ...claims, ...referrals, ...lessons].map(({ id }) => id)
   const sourceIds = new Set(sources.map(({ id }) => id))
-  require(new Set(ids).size === ids.length && ids.every((id) => /^[a-z0-9-]+$/.test(id)), 'Duplicate or invalid ID')
+  require(new Set(ids).size === ids.length && ids.every((id) => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)), 'Duplicate or invalid ID')
+  const pages = ['index', 'study', 'help', 'leave', ...referrals.map(({ id }) => `help-${id}`),
+    ...lessons.flatMap(({ id }) => [id, `${id}-text`])]
+  require(new Set(pages).size === pages.length, 'Duplicate reader route')
   require(['preview', 'public'].includes(target), 'Unknown target')
-  require(/^[a-z0-9-]+$/.test(edition.edition), 'Invalid edition ID')
+  require(typeof edition.edition === 'string' && /^[a-z0-9-]+$/.test(edition.edition), 'Invalid edition ID')
   for (const source of sources) {
     let url
     try { url = new URL(source.url) } catch {}
@@ -146,11 +153,11 @@ export function validate(edition, { target = 'preview', date = today(), artHash 
     require((lesson.sources ?? []).every((id) => sourceIds.has(id)), `Unknown lesson source ${lesson.id}`)
     require(!lesson.referral || referrals.some(({ id }) => id === lesson.referral), `Unknown referral ${lesson.id}`)
     require(lesson.claims.every((id) => claims.some((record) => record.id === id)), `Unknown claim ${lesson.id}`)
-    require([...(lesson.art ? [lesson.art] : []), ...(lesson.extraArt ?? [])].every((art) => /^[a-z0-9-]+\.webp$/.test(art)),
-      `Invalid image ${lesson.id}`)
+    const validArt = (!lesson.art || validArtName(lesson.art)) && (lesson.extraArt ?? []).every(validArtName)
+    require(validArt, `Invalid image ${lesson.id}`)
     require(lesson.practice.every(({ options, correct }) => Number.isInteger(correct) && options[correct]),
       `Invalid answer key ${lesson.id}`)
-    if (target !== 'public') continue
+    if (target !== 'public' || !validArt) continue
     require(lesson.status === 'approved', `Draft lesson ${lesson.id}`)
     for (const [role, expires] of Object.entries(reviewExpirations(edition, lesson, date, artHash))) {
       require(expires, `Missing current ${role} approval for ${lesson.id}`)

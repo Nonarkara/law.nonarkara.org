@@ -11,3 +11,11 @@ node scripts/verify-directory.mjs http://127.0.0.1:8469 "$PLAYWRIGHT_ENTRY" "$CH
 ```
 
 The first weekly source-check rehearsal returned HTTP 200 for four of seven destinations from GitHub's runner. Its requests to the Ombudsman and Labour Department timed out. Its certificate verifier could not validate the Council of State certificate chain. A separate check returned HTTP 200 on all seven and explicitly verified TLS for those three. Keep the individual observations available when checking from another network. The directory publisher verifies what the linked page offers before editing the Thai description. [Source observation run and artifact](https://github.com/Nonarkara/law.nonarkara.org/actions/runs/47747457873)
+
+## Follow-up audit, 8 December 2026
+
+The new release tests use fictional cases to exercise the lifetime of a help page, approved image bytes, an invalid withdrawal ledger, conflicting page names and a damaged release directory. Each test reproduced a failure in the previous implementation. The source checks also reproduce an isolated outage that never left the queue, a pending editorial change that disappeared after a timeout, and a later amendment that postponed an earlier review date. Run `npm test` to repeat the checks without agency network access.
+
+The directory includes two phone alternatives and a Royal Gazette lookup. The Ombudsman publishes 1676 for contacting its office. The Ministry of Labour lists 1546 for the Department of Labour Protection and Welfare. The Gazette search covers published announcements. The checks reviewed the agencies' published information and did not place calls. [Ombudsman](https://oic.ombudsman.go.th/) · [Ministry contact directory](https://www.mol.go.th/แนะนำกระทรวงแรงงาน/contact/contact_ministry) · [Royal Gazette search](https://ratchakitcha.soc.go.th/search-result/)
+
+The browser walkthrough opens the fallback section and tabs through its links with JavaScript disabled. Independent visual review inspected the opened section at 390, 768 and 1440 pixels and at double text size on a phone. For review of an individual network failure, compare the workflow summary and JSON artifact with a second connection. [Pre-change source observation](https://github.com/Nonarkara/law.nonarkara.org/actions/runs/48013236172)

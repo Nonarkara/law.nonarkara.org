@@ -29,3 +29,11 @@ test('public pages and the source-reading exercise operate without scripts or da
   assert.match(home, /<details>[\s\S]*?<summary>[^<]+<\/summary>[\s\S]*?<\/details>/)
   assert.match(unavailable, /<a class="return" href="\/">/)
 })
+
+test('fallback channels stay in a closed disclosure after the primary links', () => {
+  const fallback = home.match(/<details class="source-fallback">([\s\S]*?)<\/details>/)
+  assert.ok(fallback)
+  assert.ok(fallback.index > home.lastIndexOf('data-official'))
+  assert.deepEqual([...fallback[1].matchAll(/href="tel:([^"]+)"/g)].map(match => match[1]), ['1676', '1546'])
+  assert.match(fallback[1], /data-source-secondary href="https:\/\/ratchakitcha\.soc\.go\.th\/search-result\/"/)
+})
