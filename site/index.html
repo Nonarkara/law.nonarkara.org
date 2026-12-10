@@ -7,8 +7,9 @@
   <meta name="description" content="รวมทางไปยังหน่วยงานและฐานข้อมูลกฎหมายไทย เริ่มจากเรื่องความเป็นธรรม ค่าแรง การซื้อของ บริการการเงิน หรือการขอความช่วยเหลือด้านคดี">
   <title>สิทธิในชีวิตจริง</title>
   <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/question.js"></script>
 </head>
-<body>
+<body data-questions="disabled">
   <header class="page-header frame">
     <span>แหล่งกฎหมายไทย</span>
     <a class="exit" href="https://www.google.com/" rel="noreferrer">ออกจากหน้านี้ <span aria-hidden="true">↗</span></a>
@@ -20,14 +21,49 @@
         <h1 id="site-title">สิทธิในชีวิตจริง</h1>
       </div>
 
+      <section class="question-desk" aria-labelledby="question-title">
+        <div class="question-panel">
+          <form id="question-form" method="post">
+            <div class="question-entry">
+              <img class="listener" src="/dr-non-listens.webp" width="254" height="230" alt="ดร.นนท์ยกมือข้างหู ตั้งใจฟัง">
+              <div class="question-field">
+                <h2 id="question-title"><label for="question">อยากถามเรื่องอะไร?</label></h2>
+                <textarea id="question" rows="2" minlength="8" maxlength="1000" required autocomplete="off" aria-describedby="privacy-note question-notice"></textarea>
+              </div>
+            </div>
+            <button type="button" class="text-button" id="fill-example" hidden>ลองถามเรื่องเงินเดือนเข้าไม่ครบ</button>
+            <p id="privacy-note">อย่าใส่ชื่อ เลขบัตร หรือข้อมูลที่ระบุตัวคุณได้</p>
+            <p id="question-notice">เปิดอ่านตัวอย่างและช่องทางราชการได้ ตอนนี้ยังส่งคำถามจากหน้านี้ไม่ได้</p>
+            <label id="consent-label" hidden><input type="checkbox" id="consent" required> ยินยอมให้ส่งคำถามนี้ไปประมวลผล</label>
+            <div class="question-actions">
+              <button type="submit" class="ask-button" id="ask" disabled>ถาม</button>
+              <button type="button" class="text-button" id="cancel-question" hidden>หยุดรอ</button>
+              <a href="#worked-example">ดูตัวอย่างคำตอบ</a>
+              <a href="#sources" id="agency-link">หาหน่วยงานที่ช่วยได้</a>
+            </div>
+          </form>
+          <p id="question-status" role="status"></p>
+          <a id="result-link" href="#result-title" hidden>ไปที่ผลการค้น</a>
+        </div>
+      </section>
+      <section id="question-result" class="question-result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title" tabindex="-1">คำตอบ</h2>
+        <div id="result-content"></div>
+        <div class="question-actions">
+          <button type="button" class="text-button" id="copy-answer">คัดลอกคำตอบ</button>
+          <button type="button" class="text-button" id="new-question">ถามเรื่องใหม่</button>
+        </div>
+        <p id="copy-status" role="status"></p>
+      </section>
+
       <div class="directory">
-        <h2 id="sources">เรื่องนี้ไปที่ไหน</h2>
+        <h2 id="sources" tabindex="-1">เรื่องนี้ไปที่ไหน</h2>
         <ul class="sources" aria-labelledby="sources">
           <li>
             <h3>เดือดร้อนจากการทำงานของหน่วยงานรัฐ</h3>
             <a data-official href="https://oic.ombudsman.go.th/"><span>ร้องเรียนกับสำนักงานผู้ตรวจการแผ่นดิน</span><span aria-hidden="true">↗</span></a>
           </li>
-          <li>
+          <li id="wage-agency" tabindex="-1">
             <h3>เงินเดือนเข้าไม่ครบ</h3>
             <a data-official href="https://eservice.labour.go.th/eservice/"><span>บริการออนไลน์ของกรมสวัสดิการและคุ้มครองแรงงาน</span><span aria-hidden="true">↗</span></a>
           </li>
@@ -62,6 +98,24 @@
         </details>
       </div>
     </section>
+
+    <article class="worked-example" id="worked-example" tabindex="-1" aria-labelledby="example-title">
+      <h2 id="example-title">ตัวอย่างจากช่องทางราชการ</h2>
+      <p id="example-question"><strong>คุณถาม</strong> เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?</p>
+      <p><strong>ทำอะไรได้ตอนนี้</strong> ลองเทียบยอดสุทธิในสลิปกับยอดที่เข้าบัญชี ถ้ายอดตรงกันแต่ต่ำกว่าที่คาด ให้ดูว่ารายการไหนในสลิปเปลี่ยนไป</p>
+      <p><strong>สิ่งที่ยังบอกไม่ได้</strong> ข้อมูลเท่านี้ยังสรุปไม่ได้ว่าการจ่ายเงินผิดกฎหมายหรือไม่</p>
+      <p>กรมสวัสดิการและคุ้มครองแรงงานมีช่องทางออนไลน์สำหรับยื่นคำร้องเรื่องเงินตามกฎหมายคุ้มครองแรงงาน</p>
+      <details>
+        <summary>อ่านข้อความจากแหล่งข้อมูล</summary>
+        <blockquote>ยื่นคำร้องออนไลน์ เกี่ยวกับสิทธิได้รับเงินตามกฎหมายคุ้มครองแรงงาน</blockquote>
+        <p><a href="https://www.opdc.go.th/vdo-channel/e-service_labor/">สำนักงาน ก.พ.ร. · คู่มือบริการออนไลน์ของกรมสวัสดิการและคุ้มครองแรงงาน</a></p>
+      </details>
+      <p><a href="https://eservice.labour.go.th/eservice/">ถามหน่วยงาน · กรมสวัสดิการและคุ้มครองแรงงาน</a></p>
+      <details>
+        <summary>ลองคิดต่อเมื่อมีรายการหักใหม่</summary>
+        <p>ถ้ายอดสุทธิในสลิปตรงกับเงินที่เข้า ให้เปรียบเทียบชื่อรายการและยอดที่หักกับสลิปเดือนก่อนก่อนถามว่ารายการนั้นคืออะไร</p>
+      </details>
+    </article>
 
     <!-- approved-lessons -->
 

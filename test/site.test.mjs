@@ -20,9 +20,9 @@ test('public directory points readers directly to verified institutional tools',
   assert.equal(home.split('<!-- approved-lessons -->').length, 2)
 })
 
-test('public pages and the source-reading exercise operate without scripts or data entry', () => {
+test('public pages retain referrer protection, exit and a native disclosure', () => {
   for (const page of [home, unavailable]) {
-    assert.doesNotMatch(page, /<(?:script|iframe|form|input)\b/i)
+    assert.doesNotMatch(page, /<(?:iframe)\b/i)
     assert.match(page, /<a class="exit" href="https:\/\/www\.google\.com\/" rel="noreferrer">/)
     assert.match(page, /<meta name="referrer" content="no-referrer">/)
   }
@@ -36,4 +36,15 @@ test('fallback channels stay in a closed disclosure after the primary links', ()
   assert.ok(fallback.index > home.lastIndexOf('data-official'))
   assert.deepEqual([...fallback[1].matchAll(/href="tel:([^"]+)"/g)].map(match => match[1]), ['1676', '1546'])
   assert.match(fallback[1], /data-source-secondary href="https:\/\/ratchakitcha\.soc\.go\.th\/search-result\/"/)
+})
+
+test('public HTML keeps the question processor disabled and provides a static example', () => {
+  assert.match(home, /data-questions="disabled"/)
+  assert.match(home, /id="ask" disabled/)
+  assert.match(home, /<textarea id="question"[^>]*>/)
+  assert.doesNotMatch(home.match(/<textarea[^>]*>/)[0], /\bname=/)
+  assert.match(home, /href="#sources" id="agency-link"/)
+  assert.match(home, /id="worked-example"/)
+  assert.match(home, /href="https:\/\/www\.opdc\.go\.th\/vdo-channel\/e-service_labor\/"/)
+  assert.match(home, /src="\/dr-non-listens\.webp"/)
 })

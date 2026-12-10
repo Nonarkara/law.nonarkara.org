@@ -38,7 +38,7 @@ try {
     assert.deepEqual(outside, [], 'An external resource was requested before a reader action')
   }
 
-  for (const [width, height] of [[320, 844], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
+  for (const [width, height] of [[320, 844], [390, 844], [768, 1024], [783, 900], [784, 900], [1024, 768], [1440, 900]]) {
     await page.setViewportSize({ width, height })
     for (const large of [false, true]) {
       await setTextSize(large ? 32 : 16)
@@ -54,6 +54,9 @@ try {
         return {
           rootSize: getComputedStyle(document.documentElement).fontSize,
           overflow: closedOverflow || openOverflow,
+          askBottom: document.querySelector('#ask').getBoundingClientRect().bottom,
+          agencyBottom: document.querySelector('#agency-link').getBoundingClientRect().bottom,
+          pose: { loaded: document.querySelector('.listener').naturalWidth > 0, width: document.querySelector('.listener').getBoundingClientRect().width },
           exitHeight: document.querySelector('.exit').getBoundingClientRect().height,
           links: links.map(({ top, bottom, height }) => ({ top, bottom, height })),
         }
@@ -63,10 +66,11 @@ try {
       assert.equal(layout.overflow, false, `${size}: horizontal overflow`)
       assert.ok(layout.exitHeight >= 44, `${size}: exit target below 44px`)
       assert.ok(layout.links.length >= 3 && layout.links.every(link => link.height >= 32), `${size}: source link targets`)
-      assert.ok(layout.links[0].top < height, `${size}: first source is below the first screen`)
+      assert.equal(layout.pose.loaded, true, `${size}: listening portrait failed to load`)
       if (!large) {
-        assert.ok(layout.links[0].bottom <= 345, `${size}: first source exceeds opening budget`)
-        assert.ok(layout.links.at(-1).bottom <= height, `${size}: sources exceed first screen`)
+        assert.ok(layout.askBottom <= height, `${size}: submit is below the first screen`)
+        assert.ok(layout.agencyBottom <= height, `${size}: agency shortcut is below the first screen`)
+        assert.ok(layout.pose.width >= 76 && layout.pose.width <= (width < 784 ? 104 : 160), `${size}: listening portrait exceeds size budget`)
       }
       console.log(`${size}: first source ends at ${Math.round(layout.links[0].bottom)}px`)
     }
@@ -75,17 +79,33 @@ try {
   await setTextSize(16)
   await page.setViewportSize({ width: 390, height: 844 })
   await loadDirectory()
+  const portraitFits = () => page.evaluate(() => {
+    const portrait = document.querySelector('.listener')
+    const { width, height } = portrait.getBoundingClientRect()
+    return portrait.naturalWidth > 0 && width >= 76 && width <= 104 && height > 0
+  })
+  assert.equal(await portraitFits(), true)
+  await page.evaluate(() => { document.querySelector('.listener').hidden = true })
+  assert.equal(await portraitFits(), false, 'A missing portrait must fail the opening geometry check')
+  await page.evaluate(() => {
+    const portrait = document.querySelector('.listener')
+    portrait.hidden = false
+    portrait.style.inlineSize = '508px'
+  })
+  assert.equal(await portraitFits(), false, 'An oversized portrait must fail the opening geometry check')
+  await page.evaluate(() => { document.querySelector('.listener').removeAttribute('style') })
+
   const firstSource = await page.evaluate(() => document.querySelector('[data-official]').href)
   const keyboardControls = () => page.evaluate(() => {
-    return [...document.querySelectorAll('a[href], summary')].filter(node => node.matches('summary') || !node.closest('details:not([open])')).map(node => ({
-      label: node.textContent.trim(),
+    return [...document.querySelectorAll('a[href], summary, textarea, button, input')].filter(node => !node.disabled && !node.closest('[hidden]')).filter(node => node.matches('summary') || !node.closest('details:not([open])')).map(node => ({
+      label: node.id || node.textContent.trim(),
       disclosure: node.matches('.source-fallback summary, .practice summary'),
     }))
   })
   async function tabTo(label) {
     await page.keyboard.press('Tab')
     assert.deepEqual(await page.evaluate(() => ({
-      label: document.activeElement.textContent.trim(),
+      label: document.activeElement.id || document.activeElement.textContent.trim(),
       visible: document.activeElement.matches(':focus-visible'),
     })), { label, visible: true }, 'Unexpected or invisible keyboard focus')
   }
@@ -113,7 +133,10 @@ try {
   assert.equal(disclosureCount, 2, 'Expected fallback and source-reading disclosures')
 
   await loadDirectory()
-  await page.keyboard.press('Tab')
+  for (const label of await page.evaluate(() => [...document.querySelectorAll('.exit, #question, a[href="#worked-example"], #agency-link')].map(el => el.id || el.textContent.trim()))) {
+    await tabTo(label)
+  }
+  await Promise.all([page.waitForURL(new URL('#sources', home).href), page.keyboard.press('Enter')])
   await page.keyboard.press('Tab')
   await Promise.all([page.waitForURL(firstSource), page.keyboard.press('Enter')])
   assert.deepEqual(outside, [firstSource], 'Keyboard navigation reached the wrong destination')
