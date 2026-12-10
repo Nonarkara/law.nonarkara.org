@@ -6,6 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="รวมทางไปยังหน่วยงานและฐานข้อมูลกฎหมายไทย เริ่มจากเรื่องความเป็นธรรม ค่าแรง การซื้อของ บริการการเงิน หรือการขอความช่วยเหลือด้านคดี">
   <title>สิทธิในชีวิตจริง</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/question.js"></script>
 </head>
@@ -32,8 +33,10 @@
               </div>
             </div>
             <button type="button" class="text-button" id="fill-example" hidden>ลองถามเรื่องเงินเดือนเข้าไม่ครบ</button>
-            <p id="privacy-note">อย่าใส่ชื่อ เลขบัตร หรือข้อมูลที่ระบุตัวคุณได้</p>
-            <p id="question-notice">เปิดอ่านตัวอย่างและช่องทางราชการได้ ตอนนี้ยังส่งคำถามจากหน้านี้ไม่ได้</p>
+            <div class="question-meta">
+              <p id="privacy-note">อย่าใส่ชื่อ เลขบัตร หรือข้อมูลที่ระบุตัวคุณได้</p>
+              <p id="question-notice">เปิดอ่านตัวอย่างและช่องทางราชการได้ ตอนนี้ยังส่งคำถามจากหน้านี้ไม่ได้</p>
+            </div>
             <label id="consent-label" hidden><input type="checkbox" id="consent" required> ยินยอมให้ส่งคำถามนี้ไปประมวลผล</label>
             <div class="question-actions">
               <button type="submit" class="ask-button" id="ask" disabled>ถาม</button>
@@ -49,7 +52,7 @@
       <section id="question-result" class="question-result" aria-labelledby="result-title" hidden>
         <h2 id="result-title" tabindex="-1">คำตอบ</h2>
         <div id="result-content"></div>
-        <div class="question-actions">
+        <div class="answer-result-actions">
           <button type="button" class="text-button" id="copy-answer">คัดลอกคำตอบ</button>
           <button type="button" class="text-button" id="new-question">ถามเรื่องใหม่</button>
         </div>
@@ -61,31 +64,31 @@
         <ul class="sources" aria-labelledby="sources">
           <li>
             <h3>เดือดร้อนจากการทำงานของหน่วยงานรัฐ</h3>
-            <a data-official href="https://oic.ombudsman.go.th/"><span>ร้องเรียนกับสำนักงานผู้ตรวจการแผ่นดิน</span><span aria-hidden="true">↗</span></a>
+            <a data-official href="https://oic.ombudsman.go.th/"><span>ร้องเรียนกับสำนักงานผู้ตรวจการแผ่นดิน <span aria-hidden="true">↗</span></span></a>
           </li>
           <li id="wage-agency" tabindex="-1">
             <h3>เงินเดือนเข้าไม่ครบ</h3>
-            <a data-official href="https://eservice.labour.go.th/eservice/"><span>บริการออนไลน์ของกรมสวัสดิการและคุ้มครองแรงงาน</span><span aria-hidden="true">↗</span></a>
+            <a data-official href="https://eservice.labour.go.th/eservice/"><span>บริการออนไลน์ของกรมสวัสดิการและคุ้มครองแรงงาน <span aria-hidden="true">↗</span></span></a>
           </li>
           <li>
             <h3>สงสัยว่าถูกเลือกปฏิบัติหรือละเมิดสิทธิมนุษยชน</h3>
-            <a data-official href="https://www.nhrc.or.th/th/public-service"><span>บริการประชาชนของสำนักงานคณะกรรมการสิทธิมนุษยชนแห่งชาติ</span><span aria-hidden="true">↗</span></a>
+            <a data-official href="https://www.nhrc.or.th/th/public-service"><span>บริการประชาชนของสำนักงานคณะกรรมการสิทธิมนุษยชนแห่งชาติ <span aria-hidden="true">↗</span></span></a>
           </li>
           <li>
             <h3>สั่งของแล้วได้ของไม่ตรงที่ตกลง</h3>
-            <a data-official href="https://complaint.ocpb.go.th/"><span>ระบบร้องทุกข์ผู้บริโภคของ สคบ.</span><span aria-hidden="true">↗</span></a>
+            <a data-official href="https://complaint.ocpb.go.th/"><span>ระบบร้องทุกข์ผู้บริโภคของ สคบ. <span aria-hidden="true">↗</span></span></a>
           </li>
           <li>
             <h3>สงสัยค่าธรรมเนียมที่ธนาคารเรียกเก็บ</h3>
-            <a data-official href="https://www.bot.or.th/th/helps-complaints.html"><span>หน้าช่วยเหลือและร้องเรียนของธนาคารแห่งประเทศไทย</span><span aria-hidden="true">↗</span></a>
+            <a data-official href="https://www.bot.or.th/th/helps-complaints.html"><span>หน้าช่วยเหลือและร้องเรียนของธนาคารแห่งประเทศไทย <span aria-hidden="true">↗</span></span></a>
           </li>
           <li>
             <h3>อยากขอความช่วยเหลือเรื่องค่าใช้จ่ายในคดี</h3>
-            <a data-official href="https://jfo.moj.go.th/page/people.php"><span>การช่วยเหลือประชาชนโดยกองทุนยุติธรรม</span><span aria-hidden="true">↗</span></a>
+            <a data-official href="https://jfo.moj.go.th/page/people.php"><span>การช่วยเหลือประชาชนโดยกองทุนยุติธรรม <span aria-hidden="true">↗</span></span></a>
           </li>
           <li>
             <h3>อยากอ่านตัวบทกฎหมาย</h3>
-            <a data-official href="https://www.ocs.go.th/searchlaw"><span>ฐานค้นกฎหมายของสำนักงานคณะกรรมการกฤษฎีกา</span><span aria-hidden="true">↗</span></a>
+            <a data-official href="https://www.ocs.go.th/searchlaw"><span>ฐานค้นกฎหมายของสำนักงานคณะกรรมการกฤษฎีกา <span aria-hidden="true">↗</span></span></a>
           </li>
         </ul>
         <details class="source-fallback">
@@ -101,9 +104,9 @@
 
     <article class="worked-example" id="worked-example" tabindex="-1" aria-labelledby="example-title">
       <h2 id="example-title">ตัวอย่างจากช่องทางราชการ</h2>
-      <p id="example-question"><strong>คุณถาม</strong> เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?</p>
-      <p><strong>ทำอะไรได้ตอนนี้</strong> ลองเทียบยอดสุทธิในสลิปกับยอดที่เข้าบัญชี ถ้ายอดตรงกันแต่ต่ำกว่าที่คาด ให้ดูว่ารายการไหนในสลิปเปลี่ยนไป</p>
-      <p><strong>สิ่งที่ยังบอกไม่ได้</strong> ข้อมูลเท่านี้ยังสรุปไม่ได้ว่าการจ่ายเงินผิดกฎหมายหรือไม่</p>
+      <p id="example-question"><strong class="label">คุณถาม</strong> เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?</p>
+      <p><strong class="label">ทำอะไรได้ตอนนี้</strong> ลองเทียบยอดสุทธิในสลิปกับยอดที่เข้าบัญชี ถ้ายอดตรงกันแต่ต่ำกว่าที่คาด ให้ดูว่ารายการไหนในสลิปเปลี่ยนไป</p>
+      <p><strong class="label">สิ่งที่ยังบอกไม่ได้</strong> ข้อมูลเท่านี้ยังสรุปไม่ได้ว่าการจ่ายเงินผิดกฎหมายหรือไม่</p>
       <p>กรมสวัสดิการและคุ้มครองแรงงานมีช่องทางออนไลน์สำหรับยื่นคำร้องเรื่องเงินตามกฎหมายคุ้มครองแรงงาน</p>
       <details>
         <summary>อ่านข้อความจากแหล่งข้อมูล</summary>

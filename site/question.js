@@ -16,15 +16,16 @@ const example = 'เงินเดือนเดือนนี้เข้า
 let pending
 let copyText = ''
 
-function text(tag, value) {
+function text(tag, value, className) {
   const node = document.createElement(tag)
+  if (className) node.className = className
   node.textContent = value
   return node
 }
 
-function block(label, value) {
-  const paragraph = text('p', '')
-  paragraph.append(text('strong', label), ' ', value)
+function block(label, value, className) {
+  const paragraph = text('p', '', className)
+  paragraph.append(text('strong', label, 'label'), ' ', value)
   return paragraph
 }
 
@@ -43,12 +44,16 @@ function sourceLink(source) {
 
 function evidence(source) {
   const disclosure = document.createElement('details')
-  disclosure.append(text('summary', 'อ่านแหล่งอ้างอิง · ' + source.title))
-  const meta = [source.section, source.checked && ('ตรวจสอบ ' + source.checked)].filter(Boolean)
-  if (meta.length) disclosure.append(text('p', meta.join(' · ')))
+  disclosure.append(text('summary', 'อ่านแหล่งอ้างอิง'))
   disclosure.append(text('blockquote', source.excerpt))
   const link = sourceLink(source)
-  if (link) disclosure.append(link)
+  if (link) {
+    const credit = text('p', '')
+    credit.append(link)
+    disclosure.append(credit)
+  }
+  const meta = [source.kind, source.section, source.checked && ('ตรวจสอบ ' + source.checked)].filter(Boolean)
+  if (meta.length) disclosure.append(text('p', meta.join(' · '), 'source-note'))
   return disclosure
 }
 
@@ -72,8 +77,12 @@ function showAnswer(answer, asked) {
   }
 
   resultTitle.textContent = heading
-  const paragraphs = [block('คุณถาม', asked), text('p', answer.summary)]
-  if (answer.action) paragraphs.push(block('ทำอะไรได้ตอนนี้', answer.action))
+  const paragraphs = [block('คุณถาม', asked, 'answer-asked'), text('p', answer.summary, 'answer-summary')]
+  if (answer.action) {
+    const action = text('div', '', 'answer-action')
+    action.append(text('strong', 'ทำอะไรได้ตอนนี้', 'label'), text('p', answer.action))
+    paragraphs.push(action)
+  }
   const cited = new Map()
   const sources = new Map(answer.sources.map(source => [source.id, source]))
   for (const claim of answer.claims) {
@@ -88,7 +97,7 @@ function showAnswer(answer, asked) {
     }
     paragraphs.push(section)
   }
-  if (answer.limits) paragraphs.push(block('สิ่งที่ยังบอกไม่ได้', answer.limits))
+  if (answer.limits) paragraphs.push(block('สิ่งที่ยังบอกไม่ได้', answer.limits, 'answer-limits'))
   const referral = answer.help
   const helpId = typeof referral?.href === 'string' && /^#[a-z][a-z0-9-]*$/.test(referral.href)
     ? referral.href.slice(1)
@@ -96,8 +105,8 @@ function showAnswer(answer, asked) {
   if (helpId && document.getElementById(helpId)?.matches('.directory li, .directory #sources') && typeof referral.label === 'string') {
     const help = text('a', referral.label)
     help.href = '#' + helpId
-    const paragraph = text('p', '')
-    paragraph.append(text('strong', 'ถามหน่วยงาน'), ' ', help)
+    const paragraph = text('p', '', 'answer-help')
+    paragraph.append(text('strong', 'ถามหน่วยงาน', 'label'), ' ', help)
     paragraphs.push(paragraph)
   } else if (answer.kind !== 'answer') {
     const help = text('a', 'หาหน่วยงานที่ช่วยได้')
@@ -105,7 +114,7 @@ function showAnswer(answer, asked) {
     paragraphs.push(help)
   }
   if (answer.practice?.choices?.length) {
-    const practice = document.createElement('div')
+    const practice = text('div', '', 'answer-practice')
     practice.append(block('ลองคิดต่อ', answer.practice.prompt))
     for (const choice of answer.practice.choices) {
       const disclosure = document.createElement('details')

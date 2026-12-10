@@ -140,6 +140,31 @@ try {
   await page.keyboard.press('Tab')
   await Promise.all([page.waitForURL(firstSource), page.keyboard.press('Enter')])
   assert.deepEqual(outside, [firstSource], 'Keyboard navigation reached the wrong destination')
+
+  // Every glyph the reader sees must come from the shipped subset. A missing
+  // glyph silently falls back to a platform face, which is how the previous
+  // subset ended up rendering every digit, Latin word and arrow in Thonburi.
+  await page.goto(home.href)
+  await page.evaluate(() => document.fonts.ready)
+  await chrome.send('DOM.enable')
+  await chrome.send('CSS.enable')
+  const { root } = await chrome.send('DOM.getDocument', { depth: -1 })
+  const { nodeIds } = await chrome.send('DOM.querySelectorAll', {
+    nodeId: root.nodeId,
+    selector: 'h1, h2, h3, p, a, strong, summary, button, textarea, span, li, time',
+  })
+  const used = new Map()
+  for (const nodeId of nodeIds) {
+    const { fonts } = await chrome.send('CSS.getPlatformFontsForNode', { nodeId })
+    for (const font of fonts) {
+      const key = font.familyName + (font.isCustomFont ? '' : ' (platform fallback)')
+      used.set(key, (used.get(key) ?? 0) + font.glyphCount)
+    }
+  }
+  const fallbacks = [...used].filter(([name]) => !name.startsWith('IBM Plex Sans Thai'))
+  assert.deepEqual(fallbacks, [], 'A glyph fell back to a platform face: ' + JSON.stringify([...used]))
+  console.log('Rendered faces:', JSON.stringify([...used]))
+
   console.log('Keyboard focus, source-link navigation, fallback, native exercise and absence of third-party loads verified with JavaScript disabled.')
 } finally {
   await browser.close()

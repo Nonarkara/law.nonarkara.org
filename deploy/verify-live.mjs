@@ -8,6 +8,7 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const options = { redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { 'Cache-Control': 'no-cache' } }
 for (const [path, filename, status] of [
   ['', 'index.html', 200], ['styles.css', 'styles.css', 200], ['plex-thai.woff2', 'plex-thai.woff2', 200],
+  ['plex-thai-700.woff2', 'plex-thai-700.woff2', 200], ['favicon.svg', 'favicon.svg', 200],
   ['OFL.txt', 'OFL.txt', 200], ['rights/not-released.html', '404.html', 404],
   ['data/active.json', '404.html', 404], ['.git/config', '404.html', 404],
 ]) {
