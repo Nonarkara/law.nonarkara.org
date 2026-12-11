@@ -23,11 +23,11 @@ const example = 'เงินเดือนเดือนนี้เข้า
 // word of it. Explains when it has evidence, questions when it needs more,
 // pauses when it will not guess.
 const poses = {
-  answer: { src: '/dr-non-explains.webp', alt: 'ดร.นนชี้นิ้ว กำลังอธิบาย', width: 320, height: 289, ratio: '320 / 246' },
-  clarify: { src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' },
-  abstain: { src: '/dr-non-pauses.webp', alt: 'ดร.นนยกมือห้าม สงบ', width: 320, height: 313, ratio: '320 / 311' },
+  answer: { name: 'explains', src: '/dr-non-explains.webp', alt: 'ดร.นนชี้นิ้ว กำลังอธิบาย', width: 320, height: 289, ratio: '320 / 246' },
+  clarify: { name: 'questions', src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' },
+  abstain: { name: 'pauses', src: '/dr-non-pauses.webp', alt: 'ดร.นนยกมือห้าม สงบ', width: 320, height: 313, ratio: '320 / 311' },
 }
-const practicePose = { src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' }
+const practicePose = { name: 'questions', src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' }
 
 let pending
 let copyText = ''
@@ -47,10 +47,11 @@ function block(label, value, className) {
 
 function pose(figure) {
   // The box carries the drawing's visible proportions, so the page can cut it
-  // flat at the floor rule it stands on.
+  // flat at the floor rule it stands on. The ratio lives in the stylesheet and
+  // is selected by data-pose: the public origin blocks style attributes.
   const box = document.createElement('div')
   box.className = 'speaker-figure'
-  box.style.setProperty('--figure-ratio', figure.ratio)
+  box.dataset.pose = figure.name
   const image = document.createElement('img')
   image.className = 'speaker-pose'
   image.src = figure.src
@@ -118,7 +119,7 @@ function showAnswer(answer, asked) {
   resultPose.alt = figure.alt
   resultPose.width = figure.width
   resultPose.height = figure.height
-  resultFigure.style.setProperty('--figure-ratio', figure.ratio)
+  resultFigure.dataset.pose = figure.name
   // The summary is what he says, so it belongs beside him; the reader's own
   // question stays outside the speech, in the record.
   resultSummary.textContent = answer.summary

@@ -155,6 +155,16 @@ h3, p { font-size: var(--body); }
   inline-size: 100%;
 }
 
+/* The cut is a stylesheet rule, not a style attribute. The public origin sends
+   style-src 'self', so every style attribute in the markup is blocked there and
+   the figure silently stops being cut by the floor it stands on — a defect the
+   geometry gates could not see, because a figure that is not cut still stands
+   on the rule and still keeps its proportions. */
+.speaker-figure[data-pose="listens"] { --figure-ratio: 320 / 225; }
+.speaker-figure[data-pose="questions"] { --figure-ratio: 320 / 321; }
+.speaker-figure[data-pose="explains"] { --figure-ratio: 320 / 246; }
+.speaker-figure[data-pose="pauses"] { --figure-ratio: 320 / 311; }
+
 .speaker-pose {
   display: block;
   inline-size: 100%;

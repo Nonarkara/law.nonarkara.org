@@ -165,6 +165,11 @@ try {
             // block whose drawing is missing or hidden has to fail here rather
             // than in a count that a fifth lawful block would also break.
             poseLoaded: !!pose && pose.naturalWidth > 0 && box(pose).width > 0,
+            // The public origin sends style-src 'self', so a ratio set as a
+            // style attribute is blocked there and the figure silently stops
+            // being cut — while still standing on the rule and still keeping
+            // its proportions, so no other measurement can see it.
+            figureRatio: getComputedStyle(figure).aspectRatio,
             // A drawing that is cut by the floor keeps its own proportions; a
             // drawing that is squashed into the box does not.
             drawingKeepsProportions: Math.abs(box(pose).height - box(pose).width * pose.naturalHeight / pose.naturalWidth) < 1,
@@ -240,6 +245,9 @@ try {
           // what they wrote, is a dead control. The desk keeps its two working
           // links either way.
           questionsEnabled: document.body.dataset.questions === 'enabled',
+          // The origin bans inline styles, so any style attribute in the shipped
+          // markup is a declaration that will never apply in production.
+          inlineStyles: document.querySelectorAll('[style]').length,
           deadControls: [...document.querySelectorAll('textarea, #ask')]
             .filter(node => node.getClientRects().length > 0).length,
           deskLinks: [...document.querySelectorAll('a[href="#worked-example"], #agency-link')]
@@ -259,6 +267,8 @@ try {
       const size = `${width}×${height}${large ? ' at 200% text' : ''}`
       assert.equal(layout.rootSize, large ? '32px' : '16px', size)
       assert.equal(layout.overflow, false, `${size}: horizontal overflow`)
+      assert.equal(layout.inlineStyles, 0,
+        `${size}: ${layout.inlineStyles} style attribute(s) in the markup — the live origin blocks them`)
       assert.equal(layout.deskLinks, 2, `${size}: the desk lost one of its two working links`)
       if (!layout.questionsEnabled) {
         assert.equal(layout.deadControls, 0,
@@ -286,6 +296,8 @@ try {
         assert.ok(speaker.floorWidth >= 1 && speaker.floorWidth <= 3, `${where}: the floor rule is ${speaker.floorWidth}px`)
         assert.equal(speaker.figureOnFloor, 0, `${where}: the figure does not stand on the floor`)
         assert.equal(speaker.poseLoaded, true, `${where}: the speaking block has no loaded pose`)
+        assert.notEqual(speaker.figureRatio, 'auto',
+          `${where}: the figure is not cut by the floor — its aspect-ratio never applied`)
         assert.equal(speaker.wordsOnFloor, 0, `${where}: the words do not stand on the floor the figure stands on`)
         assert.ok(speaker.gap >= 12 && speaker.gap <= 32, `${where}: the words are ${speaker.gap}px from the figure`)
         assert.equal(speaker.drawingKeepsProportions, true, `${where}: the drawing is squashed into its box`)

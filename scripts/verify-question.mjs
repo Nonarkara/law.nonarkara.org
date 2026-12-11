@@ -160,6 +160,11 @@ try {
 
       return {
         figureOnFloor: +(floorTop - box(figure).bottom).toFixed(1),
+        figureRatio: getComputedStyle(figure).aspectRatio,
+        practiceRatio: (() => {
+          const practice = document.querySelector('.answer-practice .speaker-figure')
+          return practice ? getComputedStyle(practice).aspectRatio : null
+        })(),
         wordsOnFloor: +(floorTop - box(words).bottom).toFixed(1),
         gap: +(box(words).left - box(figure).right).toFixed(1),
         keepsProportions: Math.abs(box(pose).height - box(pose).width * pose.naturalHeight / pose.naturalWidth) < 1,
@@ -177,6 +182,12 @@ try {
     })
     const where = `${width} answer`
     assert.equal(state.figureOnFloor, 0, `${where}: the figure does not stand on the floor`)
+    assert.notEqual(state.figureRatio, 'auto',
+      `${where}: the answer figure is not cut by the floor — its aspect-ratio never applied`)
+    if (state.practiceRatio !== null) {
+      assert.notEqual(state.practiceRatio, 'auto',
+        `${where}: the practice figure is not cut by the floor — its aspect-ratio never applied`)
+    }
     assert.equal(state.wordsOnFloor, 0, `${where}: the words do not stand on the floor the figure stands on`)
     assert.ok(state.gap >= 12 && state.gap <= 32, `${where}: the words are ${state.gap}px from the figure`)
     assert.equal(state.keepsProportions, true, `${where}: the drawing is squashed into its box`)
