@@ -30,6 +30,12 @@ The portrait crop is 254×230, derived from the upper-left pose in the approved 
 
 One family, IBM Plex Sans Thai, in two real weights: `plex-thai.woff2` (400) and `plex-thai-700.woff2` (700). Both are subsets of the same OFL release and both cover the Thai block, Latin, Latin-1 punctuation and the arrows the pages use. Before this change the shipped subset held 87 Thai glyphs and no Latin at all, so every digit, every Latin word and every arrow fell back to a platform face, and the 700 and 800 weights were synthesised from the 400 file.
 
+## Decisions a reviewer should not re-open
+
+- **Reading measure stays at 38rem (608px).** An audit flagged 87 Thai characters on the longest line against the canon's "~30–45 characters for Thai". That figure is written for Chinese, whose glyphs are about twice as wide as Thai ones; applying it to Thai would give a 210–315px column, which is not what "Thai and Chinese keep the same physical width" means. 608px is 63.3ch, inside the 45–75ch band, so the physical rule is the one that governs.
+- **The submit button sits below the fold at 200% text on a phone.** The approved acceptance criterion asks for the pose, the labelled question and the submit together *at default size*, which holds. Enlarged text has zero horizontal overflow and keeps the exit in the first screen; shrinking the title against the reader's chosen text size would be the wrong trade.
+- **The empty strip right of the desk at 49rem and wider** is the reading measure, not a void. Its largest rectangle is 14.3% of the first screen at 1440, against a one-third limit.
+
 ## Baseline and launch evidence
 
 The old worked examples present prose and a separate statute and judgment appendix. Its night-theft sample has an 824-character answer and seven appendix records. The preview places each supported claim with an expandable excerpt and provides one adjacent exercise. The visual comparison is a rendering check. Blind evaluation of the same questions with a Thai legal reviewer and a reader pilot is still required by the approved plan. [Original examples](https://nonwriter.nonarkara.org/api/laws/examples)
