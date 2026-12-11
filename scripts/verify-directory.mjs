@@ -43,20 +43,215 @@ try {
     for (const large of [false, true]) {
       await setTextSize(large ? 32 : 16)
       await loadDirectory()
-      const layout = await page.evaluate(() => {
+      const layout = await page.evaluate(async () => {
         const links = [...document.querySelectorAll('[data-official]')].map(link => link.getBoundingClientRect())
-        const fallback = document.querySelector('.source-fallback')
         const overflow = () => document.documentElement.scrollWidth > innerWidth
         const closedOverflow = overflow()
-        fallback.open = true
+        // Every disclosure is opened before the tap targets are read: a link
+        // inside a closed disclosure is still a link a reader will tap, and the
+        // previous gate only ever saw the seven agency links.
+        const disclosures = [...document.querySelectorAll('details')]
+        for (const disclosure of disclosures) disclosure.open = true
         const openOverflow = overflow()
-        fallback.open = false
+        const allLinks = [...document.querySelectorAll('a[href]')]
+          .map(link => link.getBoundingClientRect())
+          .filter(box => box.width > 0 && box.height > 0)
+          .map(box => ({ height: box.height, width: box.width }))
+        for (const disclosure of disclosures) disclosure.open = false
+        // Every rendered pose on the page, not just the listening one. "A pose
+        // for every state" is the design's central claim, so a build with
+        // three broken images must not pass. The answer pose sits in a hidden
+        // section until an answer arrives, so it is not counted here.
+        const poses = [...document.querySelectorAll('.speaker-pose')]
+          .filter(pose => pose.getBoundingClientRect().width > 0)
+          .map(pose => ({
+            src: pose.getAttribute('src'),
+            loaded: pose.naturalWidth > 0,
+            width: pose.getBoundingClientRect().width,
+          }))
+        // The system, measured rather than described: a floor rule that spans
+        // the frame, a figure whose own ink reaches that floor, words that
+        // start at the top of the band with no box at any depth, and a record
+        // that starts at the frame's own left edge.
+        const frame = document.querySelector('main.frame').getBoundingClientRect()
+
+        // The art is read back from a canvas, because a box that happens to
+        // sit on the floor says nothing about the drawing inside it: a re-cut
+        // figure can float above the rule and every box measurement still
+        // reads 0.00.
+        const inkOf = async (img, visibleHeight) => {
+          if (!img.naturalWidth) return null
+          try { await img.decode() } catch { /* already decoded */ }
+          const w = Math.max(1, Math.round(img.getBoundingClientRect().width))
+          const h = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth))
+          const canvas = document.createElement('canvas')
+          canvas.width = w
+          canvas.height = h
+          const ctx = canvas.getContext('2d', { willReadFrequently: true })
+          ctx.drawImage(img, 0, 0, w, h)
+          const data = ctx.getImageData(0, 0, w, h).data
+          const visible = Math.min(h, Math.round(visibleHeight))
+          let lowest = -1
+          for (let y = 0; y < visible; y++) {
+            for (let x = 0; x < w; x++) {
+              if (data[(y * w + x) * 4 + 3] > 128) { lowest = y; break }
+            }
+          }
+          // The head is the widest contiguous run of ink in the top band — a run,
+          // not the band's horizontal extent. The extent of that band is the
+          // span of a raised arm or a pointing hand, which is a different
+          // quantity in every pose: normalising it made the arms agree and left
+          // the heads 24 % apart, and the gate could then no longer see a
+          // head-scale break at all. Measured on the whole drawing, not the
+          // visible band, so the gate and the art pipeline read the same rows.
+          let head = 0
+          for (let y = 0; y < Math.round(h * 0.45); y++) {
+            let run = 0
+            for (let x = 0; x < w; x++) {
+              if (data[(y * w + x) * 4 + 3] > 128) {
+                run += 1
+                if (run > head) head = run
+              } else {
+                run = 0
+              }
+            }
+          }
+          const colours = new Set()
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] === 255) colours.add(`${data[i]},${data[i + 1]},${data[i + 2]}`)
+          }
+          return { gap: visible - 1 - lowest, head, colours: [...colours].sort() }
+        }
+
+        const speakers = []
+        for (const speaker of [...document.querySelectorAll('.speaker')]
+          .filter(node => node.getBoundingClientRect().width > 0)) {
+          const figure = speaker.querySelector('.speaker-figure')
+          const pose = speaker.querySelector('.speaker-pose')
+          const words = speaker.querySelector('.speaker-words')
+          const body = speaker.parentElement.querySelector(':scope > .speaker-body')
+          const box = node => node.getBoundingClientRect()
+          const floorTop = box(speaker).bottom - parseFloat(getComputedStyle(speaker).borderBlockEndWidth)
+          const art = await inkOf(pose, box(figure).height)
+
+          // No box at any depth inside the words: the owner rejected the frame
+          // the words never fill, and it can come back one level down.
+          const boxed = []
+          for (const node of [words, ...words.querySelectorAll('*')]) {
+            const style = getComputedStyle(node)
+            const name = node.tagName.toLowerCase()
+            if (['borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth']
+              .some(side => parseFloat(style[side]) > 0)) boxed.push(name + ': border')
+            if (style.backgroundColor !== 'rgba(0, 0, 0, 0)') boxed.push(name + ': background')
+            for (const pseudo of ['::before', '::after']) {
+              if (getComputedStyle(node, pseudo).content !== 'none') boxed.push(name + pseudo + ': content')
+            }
+          }
+
+          const grounds = []
+          for (const node of [figure, ...figure.querySelectorAll('*')]) {
+            if (getComputedStyle(node).backgroundColor !== 'rgba(0, 0, 0, 0)') {
+              grounds.push(node.tagName.toLowerCase() + ': ' + getComputedStyle(node).backgroundColor)
+            }
+          }
+
+          speakers.push({
+            name: speaker.parentElement.className || speaker.parentElement.id,
+            floorWidth: parseFloat(getComputedStyle(speaker).borderBlockEndWidth),
+            figureOnFloor: +(floorTop - box(figure).bottom).toFixed(1),
+            wordsOnFloor: +(floorTop - box(words).bottom).toFixed(1),
+            gap: +(box(words).left - box(figure).right).toFixed(1),
+            // A pose for every speaking block: the design's central claim, so a
+            // block whose drawing is missing or hidden has to fail here rather
+            // than in a count that a fifth lawful block would also break.
+            poseLoaded: !!pose && pose.naturalWidth > 0 && box(pose).width > 0,
+            // A drawing that is cut by the floor keeps its own proportions; a
+            // drawing that is squashed into the box does not.
+            drawingKeepsProportions: Math.abs(box(pose).height - box(pose).width * pose.naturalHeight / pose.naturalWidth) < 1,
+            inkGap: art ? art.gap : null,
+            headWidth: art ? art.head : null,
+            opaqueColours: art ? art.colours : null,
+            boxed,
+            grounds,
+            recordAtFrame: body ? Math.round(box(body).left) === Math.round(frame.left) : null,
+            floorAtFrame: Math.round(box(speaker).left) === Math.round(frame.left)
+              && Math.round(box(speaker).right) === Math.round(frame.right),
+          })
+        }
+        // The page's vocabulary is flat: no radius, shadow, gradient, filter or
+        // idle animation anywhere, including on pseudo-elements. A colour-only
+        // transition is lawful — the law bans transition-all, hover-scale and
+        // idle animation, not every transition — so transitions are collected
+        // and judged below instead of failing the page here.
+        const decorated = []
+        const transitions = []
+        for (const node of document.querySelectorAll('*')) {
+          for (const pseudo of [null, '::before', '::after']) {
+            const style = getComputedStyle(node, pseudo)
+            if (pseudo && style.content === 'none') continue
+            const hits = []
+            if (parseFloat(style.borderTopLeftRadius) > 0) hits.push('radius')
+            if (style.boxShadow !== 'none') hits.push('shadow')
+            if (style.backgroundImage !== 'none') hits.push('background-image')
+            if (style.filter !== 'none') hits.push('filter')
+            if (style.animationName !== 'none') hits.push('animation')
+            if (hits.length) decorated.push(`${node.tagName.toLowerCase()}${pseudo ?? ''}: ${hits.join(', ')}`)
+            if (style.transitionDuration !== '0s') {
+              transitions.push({
+                name: `${node.tagName.toLowerCase()}${pseudo ?? ''}`,
+                property: style.transitionProperty,
+                duration: style.transitionDuration,
+              })
+            }
+          }
+        }
+        // Every painted surface on the page, named. "One yellow surface marks
+        // where to act" is only true if nothing else may be painted: a ground
+        // behind the record is the same second-paper failure the figure had,
+        // one element over, and nothing used to stop it.
+        const painted = []
+        for (const node of document.querySelectorAll('*')) {
+          const colour = getComputedStyle(node).backgroundColor
+          if (colour === 'rgba(0, 0, 0, 0)') continue
+          painted.push({
+            name: node.tagName.toLowerCase() + (node.id ? '#' + node.id : '')
+              + (typeof node.className === 'string' && node.className.trim()
+                ? '.' + node.className.trim().split(/\s+/).join('.') : ''),
+            colour,
+            isRoot: node === document.documentElement || node === document.body,
+            isAction: node.matches('.ask-button, .answer-action'),
+            isControl: node.matches('textarea, input, select, button'),
+          })
+        }
+        const reducedMotion = [...document.styleSheets].some(sheet => {
+          try {
+            return [...sheet.cssRules].some(rule =>
+              (rule.media?.mediaText ?? rule.conditionText ?? '').includes('prefers-reduced-motion'))
+          } catch {
+            return false
+          }
+        })
         return {
           rootSize: getComputedStyle(document.documentElement).fontSize,
           overflow: closedOverflow || openOverflow,
           askBottom: document.querySelector('#ask').getBoundingClientRect().bottom,
           agencyBottom: document.querySelector('#agency-link').getBoundingClientRect().bottom,
+          // A control the reader can write into, on a build that cannot send
+          // what they wrote, is a dead control. The desk keeps its two working
+          // links either way.
+          questionsEnabled: document.body.dataset.questions === 'enabled',
+          deadControls: [...document.querySelectorAll('textarea, #ask')]
+            .filter(node => node.getClientRects().length > 0).length,
+          deskLinks: [...document.querySelectorAll('a[href="#worked-example"], #agency-link')]
+            .filter(node => node.getClientRects().length > 0).length,
           pose: { loaded: document.querySelector('.listener').naturalWidth > 0, width: document.querySelector('.listener').getBoundingClientRect().width },
+          poses,
+          speakers,
+          decorated,
+          transitions,
+          painted,
+          reducedMotion,
+          allLinks,
           exitHeight: document.querySelector('.exit').getBoundingClientRect().height,
           links: links.map(({ top, bottom, height }) => ({ top, bottom, height })),
         }
@@ -64,14 +259,80 @@ try {
       const size = `${width}×${height}${large ? ' at 200% text' : ''}`
       assert.equal(layout.rootSize, large ? '32px' : '16px', size)
       assert.equal(layout.overflow, false, `${size}: horizontal overflow`)
+      assert.equal(layout.deskLinks, 2, `${size}: the desk lost one of its two working links`)
+      if (!layout.questionsEnabled) {
+        assert.equal(layout.deadControls, 0,
+          `${size}: ${layout.deadControls} control(s) a reader can write into on a build that cannot send them`)
+      }
       assert.ok(layout.exitHeight >= 44, `${size}: exit target below 44px`)
-      assert.ok(layout.links.length >= 3 && layout.links.every(link => link.height >= 32), `${size}: source link targets`)
+      assert.ok(layout.links.length >= 7 && layout.links.every(link => link.height >= 44), `${size}: source link targets`)
+      const shortLinks = layout.allLinks.filter(link => link.height < 44)
+      assert.deepEqual(shortLinks, [], `${size}: ${shortLinks.length} link target(s) below 44px`)
       assert.equal(layout.pose.loaded, true, `${size}: listening portrait failed to load`)
+      const broken = layout.poses.filter(pose => !pose.loaded).map(pose => pose.src)
+      assert.deepEqual(broken, [], `${size}: a pose failed to load: ${broken.join(', ')}`)
+      assert.ok(layout.poses.length >= 4, `${size}: expected a pose on every speaking section, found ${layout.poses.length}`)
       if (!large) {
         assert.ok(layout.askBottom <= height, `${size}: submit is below the first screen`)
         assert.ok(layout.agencyBottom <= height, `${size}: agency shortcut is below the first screen`)
-        assert.ok(layout.pose.width >= 76 && layout.pose.width <= (width < 784 ? 104 : 160), `${size}: listening portrait exceeds size budget`)
+        const wide = width >= 49 * parseFloat(layout.rootSize)
+        assert.ok(layout.pose.width >= 80 && layout.pose.width <= (wide ? 240 : 128), `${size}: listening portrait exceeds size budget`)
       }
+      // The system is the design, so it is asserted at every width and text
+      // size rather than described in a comment.
+      assert.ok(layout.speakers.length >= 4, `${size}: expected at least four speaking blocks, found ${layout.speakers.length}`)
+      for (const speaker of layout.speakers) {
+        const where = `${size} ${speaker.name}`
+        assert.ok(speaker.floorWidth >= 1 && speaker.floorWidth <= 3, `${where}: the floor rule is ${speaker.floorWidth}px`)
+        assert.equal(speaker.figureOnFloor, 0, `${where}: the figure does not stand on the floor`)
+        assert.equal(speaker.poseLoaded, true, `${where}: the speaking block has no loaded pose`)
+        assert.equal(speaker.wordsOnFloor, 0, `${where}: the words do not stand on the floor the figure stands on`)
+        assert.ok(speaker.gap >= 12 && speaker.gap <= 32, `${where}: the words are ${speaker.gap}px from the figure`)
+        assert.equal(speaker.drawingKeepsProportions, true, `${where}: the drawing is squashed into its box`)
+        assert.ok(speaker.inkGap !== null && speaker.inkGap <= 2,
+          `${where}: the figure's ink ends ${speaker.inkGap}px above the floor — it is floating`)
+        assert.deepEqual(speaker.opaqueColours, ['16,32,64'],
+          `${where}: the figure is not the page's ink: ${speaker.opaqueColours?.join(' | ')}`)
+        assert.deepEqual(speaker.boxed, [], `${where}: the words are in a box — ${speaker.boxed.join(', ')}`)
+        assert.deepEqual(speaker.grounds, [], `${where}: something is painted behind the figure — ${speaker.grounds.join(', ')}`)
+        assert.equal(speaker.floorAtFrame, true, `${where}: the floor does not span the frame`)
+        assert.equal(speaker.recordAtFrame, true, `${where}: the record is not on the frame's left edge`)
+      }
+      // One character, four attitudes: the heads must be the same size at the
+      // same column width, or the four drawings read as four different people.
+      // The precise check is on the assets at their own size, further down; a
+      // drawing resampled into a 104px column cannot be read to better than a
+      // pixel, so this one allows a two-pixel band.
+      const heads = layout.speakers.map(speaker => speaker.headWidth).filter(Boolean)
+      const headBand = Math.max(...heads) - Math.min(...heads)
+      assert.ok(headBand <= 2, `${size}: the rendered heads are ${headBand}px apart (${heads.join(', ')})`)
+      assert.deepEqual(layout.decorated, [], `${size}: the page is decorated: ${layout.decorated.join('; ')}`)
+      // A transition is lawful when it changes a colour and the page can be read
+      // with motion off. Anything that sweeps every property, or that moves
+      // geometry, is the hover-scale the law bans.
+      const properties = transition => transition.property.split(',').map(part => part.trim())
+      const sweeping = layout.transitions.filter(transition => properties(transition).includes('all'))
+      assert.deepEqual(sweeping, [], `${size}: transition-all is banned: ${sweeping.map(t => t.name).join(', ')}`)
+      const geometry = ['transform', 'translate', 'scale', 'width', 'height', 'margin', 'padding',
+        'top', 'left', 'right', 'bottom', 'inset', 'block-size', 'inline-size',
+        'max-block-size', 'min-block-size', 'max-inline-size', 'min-inline-size']
+      const moving = layout.transitions.filter(transition => properties(transition).some(p => geometry.includes(p)))
+      assert.deepEqual(moving, [], `${size}: a transition moves geometry: ${moving.map(t => `${t.name} ${t.property}`).join(', ')}`)
+      if (layout.transitions.length) {
+        assert.equal(layout.reducedMotion, true,
+          `${size}: the page transitions but has no prefers-reduced-motion guard`)
+      }
+      // Paper is the page and the fields a reader types into; yellow is the one
+      // action surface. Anything else painted is a second ground.
+      const paper = 'rgb(255, 253, 244)'
+      const signal = 'rgb(244, 236, 54)'
+      const stray = layout.painted.filter(surface =>
+        !(surface.isRoot && surface.colour === paper)
+        && !(surface.isControl && surface.colour === paper)
+        && !(surface.isAction && surface.colour === signal))
+      assert.deepEqual(stray, [], `${size}: a surface is painted that is neither the page nor its action: ${stray.map(s => `${s.name} ${s.colour}`).join(', ')}`)
+      const actions = layout.painted.filter(surface => surface.isAction)
+      assert.ok(actions.length <= 2, `${size}: ${actions.length} yellow action surfaces on the page`)
       console.log(`${size}: first source ends at ${Math.round(layout.links[0].bottom)}px`)
     }
   }
@@ -82,7 +343,7 @@ try {
   const portraitFits = () => page.evaluate(() => {
     const portrait = document.querySelector('.listener')
     const { width, height } = portrait.getBoundingClientRect()
-    return portrait.naturalWidth > 0 && width >= 76 && width <= 104 && height > 0
+    return portrait.naturalWidth > 0 && width >= 80 && width <= 128 && height > 0
   })
   assert.equal(await portraitFits(), true)
   await page.evaluate(() => { document.querySelector('.listener').hidden = true })
@@ -95,12 +356,83 @@ try {
   assert.equal(await portraitFits(), false, 'An oversized portrait must fail the opening geometry check')
   await page.evaluate(() => { document.querySelector('.listener').removeAttribute('style') })
 
+  // Every pose asset the page can show, not only the ones the opening renders:
+  // the abstention pose appears only after a question, so a head-scale check
+  // that reads the opening alone can never see the biggest head on the page.
+  const questionScript = await (await page.request.get(new URL('/question.js', home).href)).text()
+  const named = [...questionScript.matchAll(/\/dr-non-[a-z]+\.webp/g)].map(match => match[0])
+  const inDom = await page.evaluate(() =>
+    [...document.querySelectorAll('.speaker-pose')].map(node => node.getAttribute('src')))
+  const assetSrcs = [...new Set([...named, ...inDom])].sort()
+  assert.ok(assetSrcs.length >= 4, `expected the four pose assets, found ${assetSrcs.join(', ')}`)
+  const assets = await page.evaluate(async (srcs) => {
+    const out = []
+    for (const src of srcs) {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      const w = img.naturalWidth
+      const h = img.naturalHeight
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(img, 0, 0)
+      const data = ctx.getImageData(0, 0, w, h).data
+      let head = 0
+      for (let y = 0; y < Math.round(h * 0.45); y++) {
+        let run = 0
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 128) {
+            run += 1
+            if (run > head) head = run
+          } else {
+            run = 0
+          }
+        }
+      }
+      const colours = new Set()
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 255) colours.add(`${data[i]},${data[i + 1]},${data[i + 2]}`)
+      }
+      out.push({ src, head, headShare: head / w, colours: [...colours].sort() })
+    }
+    return out
+  }, assetSrcs)
+  const shares = assets.map(asset => asset.headShare)
+  const assetSpread = Math.max(...shares) / Math.min(...shares)
+  assert.ok(assetSpread <= 1.05,
+    `the four drawings are ${Math.round((assetSpread - 1) * 100)}% apart in head size: `
+    + assets.map(asset => `${asset.src} ${asset.head}`).join(', '))
+  for (const asset of assets) {
+    assert.deepEqual(asset.colours, ['16,32,64'],
+      `${asset.src} is not the page's ink: ${asset.colours.join(' | ')}`)
+  }
+
+  // The all-poses assertion has to be able to fail too, or it is decoration.
+  const renderedPoses = () => page.evaluate(() =>
+    [...document.querySelectorAll('.speaker-pose')]
+      .filter(pose => pose.getBoundingClientRect().width > 0)
+      .filter(pose => pose.naturalWidth > 0)
+      .map(pose => pose.getAttribute('src')))
+  const openingPoses = (await renderedPoses()).length
+  assert.ok(openingPoses >= 4, `expected a pose on every speaking block, found ${openingPoses}`)
+  await page.evaluate(() => { document.querySelector('.directory .speaker-pose').hidden = true })
+  assert.equal((await renderedPoses()).length, openingPoses - 1, 'A hidden non-listening pose must fail the pose check')
+  await page.evaluate(() => { document.querySelector('.directory .speaker-pose').hidden = false })
+  assert.equal((await renderedPoses()).length, openingPoses)
+
   const firstSource = await page.evaluate(() => document.querySelector('[data-official]').href)
   const keyboardControls = () => page.evaluate(() => {
-    return [...document.querySelectorAll('a[href], summary, textarea, button, input')].filter(node => !node.disabled && !node.closest('[hidden]')).filter(node => node.matches('summary') || !node.closest('details:not([open])')).map(node => ({
-      label: node.id || node.textContent.trim(),
-      disclosure: node.matches('.source-fallback summary, .practice summary'),
-    }))
+    return [...document.querySelectorAll('a[href], summary, textarea, button, input')]
+      .filter(node => !node.disabled && !node.closest('[hidden]'))
+      // A control the build hides is not in the tab order, so it must not be in
+      // the list the walk expects to reach.
+      .filter(node => node.getClientRects().length > 0)
+      .filter(node => node.matches('summary') || !node.closest('details:not([open])')).map(node => ({
+        label: node.id || node.textContent.trim(),
+        disclosure: node.matches('.source-fallback summary, .practice summary'),
+      }))
   })
   async function tabTo(label) {
     await page.keyboard.press('Tab')
@@ -133,7 +465,9 @@ try {
   assert.equal(disclosureCount, 2, 'Expected fallback and source-reading disclosures')
 
   await loadDirectory()
-  for (const label of await page.evaluate(() => [...document.querySelectorAll('.exit, #question, a[href="#worked-example"], #agency-link')].map(el => el.id || el.textContent.trim()))) {
+  for (const label of await page.evaluate(() => [...document.querySelectorAll('.page-header .exit, #question, a[href="#worked-example"], #agency-link')]
+    .filter(el => el.getClientRects().length > 0)
+    .map(el => el.id || el.textContent.trim()))) {
     await tabTo(label)
   }
   await Promise.all([page.waitForURL(new URL('#sources', home).href), page.keyboard.press('Enter')])
@@ -144,14 +478,22 @@ try {
   // Every glyph the reader sees must come from the shipped subset. A missing
   // glyph silently falls back to a platform face, which is how the previous
   // subset ended up rendering every digit, Latin word and arrow in Thonburi.
+  //
+  // The reader sees disclosures closed, but the text inside them is still
+  // text: with every disclosure shut this read covers 2191 glyphs in 66
+  // nodes, and 2843 in 77 once they are open. So open them first, or a
+  // fallback in the fallback contacts or the practice answer ships unseen.
   await page.goto(home.href)
-  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(() => {
+    for (const disclosure of document.querySelectorAll('details')) disclosure.open = true
+    return document.fonts.ready
+  })
   await chrome.send('DOM.enable')
   await chrome.send('CSS.enable')
   const { root } = await chrome.send('DOM.getDocument', { depth: -1 })
   const { nodeIds } = await chrome.send('DOM.querySelectorAll', {
     nodeId: root.nodeId,
-    selector: 'h1, h2, h3, p, a, strong, summary, button, textarea, span, li, time',
+    selector: 'h1, h2, h3, p, a, strong, summary, button, textarea, span, li, time, blockquote',
   })
   const used = new Map()
   for (const nodeId of nodeIds) {

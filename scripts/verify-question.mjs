@@ -12,6 +12,20 @@ const browser = await chromium.launch({ executablePath: browserPath })
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   const urls = []
+  const expectedPose = {
+    answer: '/dr-non-explains.webp',
+    clarify: '/dr-non-questions.webp',
+    abstain: '/dr-non-pauses.webp',
+  }
+  async function assertPose(kind) {
+    const state = await page.evaluate(() => {
+      const pose = document.querySelector('#result-pose')
+      return { src: pose.getAttribute('src'), alt: pose.alt, loaded: pose.naturalWidth > 0 }
+    })
+    assert.equal(state.src, expectedPose[kind], `${kind}: wrong pose`)
+    assert.equal(state.loaded, true, `${kind}: the pose did not load`)
+    assert.match(state.alt, /^ดร\.นน/, `${kind}: the pose has no spoken alt text`)
+  }
   page.on('request', request => urls.push(request.url()))
   await page.goto(home.href)
   assert.equal(await page.locator('body').getAttribute('data-questions'), 'enabled')
@@ -34,6 +48,7 @@ try {
   const supplied = 'สมมติว่าร้านจ่ายเงินเดือนไม่ครบ ควรเริ่มสอบถามหน่วยงานไหน'
   await ask(supplied)
   assert.equal(await title.innerText(), 'คำตอบจากแหล่งอ้างอิง')
+  await assertPose('answer')
   const citation = result.locator('.answer-claim details')
   await citation.locator('summary').click()
   assert.match(await citation.locator('blockquote').innerText(), /ยื่นคำร้องออนไลน์/)
@@ -48,6 +63,7 @@ try {
 
   await ask('เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?')
   assert.equal(await title.innerText(), 'ขอรายละเอียดเพิ่ม')
+  await assertPose('clarify')
   assert.equal(await result.locator('blockquote').count(), 0)
   await ask('จะเริ่มเขียนคำขอข้อมูลข่าวสารยังไง')
   assert.equal(await title.innerText(), 'คำตอบจากแหล่งอ้างอิง')
@@ -55,13 +71,179 @@ try {
   assert.match(await result.locator('blockquote').innerText(), /ข้อมูลข่าวสารที่มีอยู่แล้ว/)
   await ask('รหัสทดสอบ ลองถามว่าฟ้องค่าจ้างได้ภายในกี่วัน')
   assert.equal(await title.innerText(), 'หลักฐานยังไม่พอที่จะตอบ')
+  await assertPose('abstain')
   assert.equal(await result.locator('.answer-claim').count(), 0)
   assert.ok(urls.every(url => new URL(url).origin === home.origin))
   assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]), [0, 0, ''])
   await page.reload()
   assert.equal(await field.inputValue(), '')
   assert.equal(await result.isVisible(), false)
-  console.log('Actual preview passed evidence, agency jump, practice, clarification, abstention and session reset.')
+
+  // The answer states are measured at both widths: the figure's own ink must
+  // reach the floor it stands on, the words must start at the top of the band
+  // with no box at any depth, the reader's own question must stay outside the
+  // speech, and every link the answer offers must be a 44px target.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height })
+    await ask(supplied)
+    await assertPose('answer')
+    const state = await page.evaluate(async () => {
+      const speaker = document.querySelector('#result-speaker')
+      const figure = speaker.querySelector('.speaker-figure')
+      const pose = document.querySelector('#result-pose')
+      const words = speaker.querySelector('.speaker-words')
+      const record = document.querySelector('#question-result .speaker-body')
+      const frame = document.querySelector('main.frame').getBoundingClientRect()
+      const box = node => node.getBoundingClientRect()
+      const floorTop = box(speaker).bottom - parseFloat(getComputedStyle(speaker).borderBlockEndWidth)
+
+      await pose.decode()
+      const w = Math.max(1, Math.round(box(pose).width))
+      const h = Math.max(1, Math.round(pose.naturalHeight * w / pose.naturalWidth))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(pose, 0, 0, w, h)
+      const data = ctx.getImageData(0, 0, w, h).data
+      const visible = Math.min(h, Math.round(box(figure).height))
+      let lowest = -1
+      for (let y = 0; y < visible; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 128) { lowest = y; break }
+        }
+      }
+      const colours = new Set()
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 255) colours.add(`${data[i]},${data[i + 1]},${data[i + 2]}`)
+      }
+
+      const boxed = []
+      for (const node of [words, ...words.querySelectorAll('*')]) {
+        const style = getComputedStyle(node)
+        const name = node.tagName.toLowerCase()
+        if (['borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth']
+          .some(side => parseFloat(style[side]) > 0)) boxed.push(name + ': border')
+        if (style.backgroundColor !== 'rgba(0, 0, 0, 0)') boxed.push(name + ': background')
+        for (const pseudo of ['::before', '::after']) {
+          if (getComputedStyle(node, pseudo).content !== 'none') boxed.push(name + pseudo + ': content')
+        }
+      }
+
+      const shortLinks = [...document.querySelectorAll('a[href]')]
+        .map(link => ({ text: link.textContent.trim(), height: box(link).height }))
+        .filter(link => link.height > 0 && link.height < 44)
+      const shortSummaries = [...document.querySelectorAll('#question-result summary')]
+        .map(node => ({ text: node.textContent.trim(), height: box(node).height }))
+        .filter(node => node.height > 0 && node.height < 32)
+      const shortCitations = [...document.querySelectorAll('.answer-claim summary')]
+        .map(node => ({ text: node.textContent.trim(), height: box(node).height }))
+        .filter(node => node.height > 0 && node.height < 44)
+
+      // The answer adds a surface, so the painted census has to run here too: a
+      // ground behind the record would otherwise arrive with the answer and
+      // nobody would measure it.
+      const painted = []
+      for (const node of document.querySelectorAll('*')) {
+        const colour = getComputedStyle(node).backgroundColor
+        if (colour === 'rgba(0, 0, 0, 0)') continue
+        painted.push({
+          name: node.tagName.toLowerCase() + (node.id ? '#' + node.id : '')
+            + (typeof node.className === 'string' && node.className.trim()
+              ? '.' + node.className.trim().split(/\s+/).join('.') : ''),
+          colour,
+          isRoot: node === document.documentElement || node === document.body,
+          isAction: node.matches('.ask-button, .answer-action'),
+          isControl: node.matches('textarea, input, select, button'),
+        })
+      }
+
+      return {
+        figureOnFloor: +(floorTop - box(figure).bottom).toFixed(1),
+        wordsOnFloor: +(floorTop - box(words).bottom).toFixed(1),
+        gap: +(box(words).left - box(figure).right).toFixed(1),
+        keepsProportions: Math.abs(box(pose).height - box(pose).width * pose.naturalHeight / pose.naturalWidth) < 1,
+        inkGap: visible - 1 - lowest,
+        opaqueColours: [...colours].sort(),
+        boxed,
+        recordAtFrame: Math.round(box(record).left) === Math.round(frame.left),
+        summaryInWords: !!words.querySelector('#result-summary')?.textContent.trim(),
+        askedOutside: !words.querySelector('#result-asked'),
+        shortLinks,
+        shortSummaries,
+        shortCitations,
+        painted,
+      }
+    })
+    const where = `${width} answer`
+    assert.equal(state.figureOnFloor, 0, `${where}: the figure does not stand on the floor`)
+    assert.equal(state.wordsOnFloor, 0, `${where}: the words do not stand on the floor the figure stands on`)
+    assert.ok(state.gap >= 12 && state.gap <= 32, `${where}: the words are ${state.gap}px from the figure`)
+    assert.equal(state.keepsProportions, true, `${where}: the drawing is squashed into its box`)
+    assert.ok(state.inkGap <= 2, `${where}: the figure's ink ends ${state.inkGap}px above the floor — it is floating`)
+    assert.deepEqual(state.opaqueColours, ['16,32,64'], `${where}: the figure is not the page's ink: ${state.opaqueColours.join(' | ')}`)
+    assert.deepEqual(state.boxed, [], `${where}: the words are in a box — ${state.boxed.join(', ')}`)
+    assert.equal(state.recordAtFrame, true, `${where}: the record is not on the frame edge`)
+    assert.equal(state.summaryInWords, true, `${where}: the summary is not beside him`)
+    assert.equal(state.askedOutside, true, `${where}: the reader question is inside the speech`)
+    assert.deepEqual(state.shortLinks, [], `${where}: ${state.shortLinks.length} link(s) below 44px — ${state.shortLinks.map(l => l.text).join(', ')}`)
+    assert.deepEqual(state.shortSummaries, [], `${where}: ${state.shortSummaries.length} answer disclosure(s) below 32px`)
+    assert.deepEqual(state.shortCitations, [], `${where}: ${state.shortCitations.length} citation disclosure(s) below 44px`)
+    const paper = 'rgb(255, 253, 244)'
+    const signal = 'rgb(244, 236, 54)'
+    const stray = state.painted.filter(surface =>
+      !(surface.isRoot && surface.colour === paper)
+      && !(surface.isControl && surface.colour === paper)
+      && !(surface.isAction && surface.colour === signal))
+    assert.deepEqual(stray, [], `${where}: a surface is painted that is neither the page nor its action: ${stray.map(s => `${s.name} ${s.colour}`).join(', ')}`)
+    assert.equal(await page.evaluate(() => {
+      const practice = document.querySelector('.answer-practice .speaker-pose')
+      return practice ? practice.naturalWidth > 0 : false
+    }), true, `${where}: the practice figure did not load`)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${where}: horizontal overflow`)
+  }
+
+  // Every pose asset, not only the one this state is showing. The abstention
+  // pose carries the biggest head on the page and appears in no other state, so
+  // a head-scale check that reads the answer alone can never see it.
+  const assetSrcs = [...new Set([...Object.values(expectedPose), '/dr-non-listens.webp'])].sort()
+  const assets = await page.evaluate(async (srcs) => {
+    const out = []
+    for (const src of srcs) {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      const w = img.naturalWidth
+      const h = img.naturalHeight
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(img, 0, 0)
+      const data = ctx.getImageData(0, 0, w, h).data
+      let head = 0
+      for (let y = 0; y < Math.round(h * 0.45); y++) {
+        let run = 0
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 128) {
+            run += 1
+            if (run > head) head = run
+          } else {
+            run = 0
+          }
+        }
+      }
+      out.push({ src, head, headShare: head / w })
+    }
+    return out
+  }, assetSrcs)
+  const shares = assets.map(asset => asset.headShare)
+  const spread = Math.max(...shares) / Math.min(...shares)
+  assert.ok(spread <= 1.05,
+    `the four drawings are ${Math.round((spread - 1) * 100)}% apart in head size: `
+    + assets.map(asset => `${asset.src} ${asset.head}`).join(', '))
+
+  console.log('Actual preview passed evidence, agency jump, practice, clarification, abstention, pose-per-state and session reset at 390 and 1440.')
 } finally {
   await browser.close()
 }

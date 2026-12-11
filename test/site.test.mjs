@@ -5,6 +5,7 @@ import test from 'node:test'
 const directory = new URL('../site/', import.meta.url)
 const home = await readFile(new URL('index.html', directory), 'utf8')
 const unavailable = await readFile(new URL('404.html', directory), 'utf8')
+const styles = await readFile(new URL('styles.css', directory), 'utf8')
 
 test('public directory points readers directly to verified institutional tools', () => {
   assert.match(home, /<html lang="th">/)
@@ -40,11 +41,19 @@ test('fallback channels stay in a closed disclosure after the primary links', ()
 
 test('public HTML keeps the question processor disabled and provides a static example', () => {
   assert.match(home, /data-questions="disabled"/)
-  assert.match(home, /id="ask" disabled/)
+  assert.match(home, /id="ask"[^>]*\bdisabled\b/)
   assert.match(home, /<textarea id="question"[^>]*>/)
   assert.doesNotMatch(home.match(/<textarea[^>]*>/)[0], /\bname=/)
   assert.match(home, /href="#sources" id="agency-link"/)
   assert.match(home, /id="worked-example"/)
   assert.match(home, /href="https:\/\/www\.opdc\.go\.th\/vdo-channel\/e-service_labor\/"/)
   assert.match(home, /src="\/dr-non-listens\.webp"/)
+})
+
+test('the public edition shows no control a reader can write into but not send', () => {
+  // The desk keeps its two working links and drops the field and the button:
+  // a reader must never be able to type into a question that cannot be sent.
+  assert.match(styles, /body\[data-questions="disabled"\] #question-form/)
+  assert.match(styles, /body\[data-questions="disabled"\] \.ask-button/)
+  assert.match(home, /<div class="question-actions">[\s\S]*?href="#worked-example"[\s\S]*?id="agency-link"/)
 })

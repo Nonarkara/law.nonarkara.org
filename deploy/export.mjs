@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const output = join(root, '.public-site')
-const files = ['index.html', '404.html', 'styles.css', 'plex-thai.woff2', 'plex-thai-700.woff2', 'OFL.txt', 'question.js', 'dr-non-listens.webp', 'favicon.svg']
+const files = ['index.html', '404.html', 'styles.css', 'plex-thai.woff2', 'plex-thai-700.woff2', 'OFL.txt', 'question.js', 'dr-non-listens.webp', 'dr-non-questions.webp', 'dr-non-explains.webp', 'dr-non-pauses.webp', 'favicon.svg']
 mkdirSync(output, { recursive: true })
 if (!lstatSync(output).isDirectory()) throw Error('Expected a regular export directory')
 const sources = [...files.map(name => [name, join(root, 'site', name)]), ['_headers', join(root, 'deploy/headers')]]

@@ -8,11 +8,27 @@ const status = document.querySelector('#question-status')
 const result = document.querySelector('#question-result')
 const content = document.querySelector('#result-content')
 const resultTitle = document.querySelector('#result-title')
+const resultSummary = document.querySelector('#result-summary')
+const resultAsked = document.querySelector('#result-asked')
+const resultPose = document.querySelector('#result-pose')
+const resultFigure = document.querySelector('#result-speaker .speaker-figure')
 const resultLink = document.querySelector('#result-link')
 const copy = document.querySelector('#copy-answer')
 const copyStatus = document.querySelector('#copy-status')
 const available = document.body.dataset.questions === 'enabled'
 const example = 'เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?'
+
+// The pose is part of the answer, not decoration: each state has its own
+// gesture, so the reader can tell what the system is doing before reading a
+// word of it. Explains when it has evidence, questions when it needs more,
+// pauses when it will not guess.
+const poses = {
+  answer: { src: '/dr-non-explains.webp', alt: 'ดร.นนชี้นิ้ว กำลังอธิบาย', width: 320, height: 289, ratio: '320 / 246' },
+  clarify: { src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' },
+  abstain: { src: '/dr-non-pauses.webp', alt: 'ดร.นนยกมือห้าม สงบ', width: 320, height: 313, ratio: '320 / 311' },
+}
+const practicePose = { src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' }
+
 let pending
 let copyText = ''
 
@@ -27,6 +43,22 @@ function block(label, value, className) {
   const paragraph = text('p', '', className)
   paragraph.append(text('strong', label, 'label'), ' ', value)
   return paragraph
+}
+
+function pose(figure) {
+  // The box carries the drawing's visible proportions, so the page can cut it
+  // flat at the floor rule it stands on.
+  const box = document.createElement('div')
+  box.className = 'speaker-figure'
+  box.style.setProperty('--figure-ratio', figure.ratio)
+  const image = document.createElement('img')
+  image.className = 'speaker-pose'
+  image.src = figure.src
+  image.alt = figure.alt
+  image.width = figure.width
+  image.height = figure.height
+  box.append(image)
+  return box
 }
 
 function sourceLink(source) {
@@ -61,6 +93,10 @@ function clearResult() {
   result.hidden = true
   resultLink.hidden = true
   resultTitle.textContent = 'คำตอบ'
+  resultSummary.replaceChildren()
+  resultSummary.hidden = true
+  resultAsked.replaceChildren()
+  resultAsked.hidden = true
   content.replaceChildren()
   copyText = ''
   copyStatus.textContent = ''
@@ -72,12 +108,25 @@ function showAnswer(answer, asked) {
     clarify: 'ขอรายละเอียดเพิ่ม',
     abstain: 'หลักฐานยังไม่พอที่จะตอบ',
   }[answer.kind]
-  if (typeof heading !== 'string' || typeof answer.summary !== 'string' || !Array.isArray(answer.claims) || !Array.isArray(answer.sources)) {
+  const figure = poses[answer.kind]
+  if (typeof heading !== 'string' || !figure || typeof answer.summary !== 'string' || !Array.isArray(answer.claims) || !Array.isArray(answer.sources)) {
     throw Error('Unexpected answer shape')
   }
 
   resultTitle.textContent = heading
-  const paragraphs = [block('คุณถาม', asked, 'answer-asked'), text('p', answer.summary, 'answer-summary')]
+  resultPose.src = figure.src
+  resultPose.alt = figure.alt
+  resultPose.width = figure.width
+  resultPose.height = figure.height
+  resultFigure.style.setProperty('--figure-ratio', figure.ratio)
+  // The summary is what he says, so it belongs beside him; the reader's own
+  // question stays outside the speech, in the record.
+  resultSummary.textContent = answer.summary
+  resultSummary.hidden = false
+  resultAsked.replaceChildren(text('strong', 'คุณถาม', 'label'), ' ', asked)
+  resultAsked.hidden = false
+
+  const paragraphs = []
   if (answer.action) {
     const action = text('div', '', 'answer-action')
     action.append(text('strong', 'ทำอะไรได้ตอนนี้', 'label'), text('p', answer.action))
@@ -115,13 +164,19 @@ function showAnswer(answer, asked) {
   }
   if (answer.practice?.choices?.length) {
     const practice = text('div', '', 'answer-practice')
-    practice.append(block('ลองคิดต่อ', answer.practice.prompt))
+    const speaker = text('div', '', 'speaker speaker--inset')
+    speaker.append(pose(practicePose))
+    const words = text('div', '', 'speaker-words')
+    words.append(block('ลองคิดต่อ', answer.practice.prompt, 'speaker-line'))
+    speaker.append(words)
+    const body = text('div', '', 'speaker-body')
     for (const choice of answer.practice.choices) {
       const disclosure = document.createElement('details')
       disclosure.name = 'answer-practice'
       disclosure.append(text('summary', choice.label), text('p', choice.feedback))
-      practice.append(disclosure)
+      body.append(disclosure)
     }
+    practice.append(speaker, body)
     paragraphs.push(practice)
   }
   content.replaceChildren(...paragraphs)
@@ -141,7 +196,9 @@ function stop(message) {
   status.textContent = message
 }
 
-fill.hidden = false
+// Only where a question can actually be sent. On the public build this button
+// would fill a field that cannot be submitted, which is a dead control.
+if (available) fill.hidden = false
 fill.addEventListener('click', () => {
   stop('')
   clearResult()
