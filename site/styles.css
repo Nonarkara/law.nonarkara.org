@@ -306,7 +306,8 @@ h3, p { font-size: var(--body); }
    says so, and the desk keeps the two things that do work. */
 #question-form[hidden], #ask[hidden] { display: none; }
 body[data-result] .ask-button { background: transparent; }
-.answer-followup button + button { margin-inline-start: 1rem; }
+.answer-followup { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+.answer-followup [role="status"] { flex: 0 0 100%; }
 .answer-followup button[aria-pressed="true"] { font-weight: 700; }
 .answer-followup [role="status"]:empty { display: none; }
 .worked-choices summary { min-block-size: 44px; }
@@ -565,6 +566,14 @@ details p { padding-block-end: .375rem; }
     grid-template-columns: subgrid;
     align-items: baseline;
   }
+}
+
+/* At very large Thai text on a narrow phone, keep the opening to a few
+   full Thai lines so the field still follows the face and question. */
+@media (max-width: 16em) {
+  .speaker--hero { --pose: clamp(78px, 25vw, 104px); --gap: 12px; }
+  .speaker--hero h1 { font-size: 1.55rem; }
+  .speaker--hero h2 { font-size: 1.15rem; }
 }
 
 @media print {

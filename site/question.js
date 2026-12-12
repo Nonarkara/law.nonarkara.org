@@ -130,12 +130,9 @@ function showAnswer(answer, asked) {
   resultAsked.replaceChildren(text('strong', 'คุณถาม', 'label'), ' ', asked)
   resultAsked.hidden = false
 
-  const paragraphs = []
-  if (answer.action) {
-    const action = text('div', '', 'answer-action')
-    action.append(text('strong', 'ทำอะไรได้ตอนนี้', 'label'), text('p', answer.action))
-    paragraphs.push(action)
-  }
+  const action = text('div', '', 'answer-action')
+  action.append(text('strong', 'ทำอะไรได้ตอนนี้', 'label'), text('p', answer.action))
+  const paragraphs = [action]
   const cited = new Map()
   const sources = new Map(answer.sources.map(source => [source.id, source]))
   for (const claim of answer.claims) {
@@ -160,11 +157,11 @@ function showAnswer(answer, asked) {
     help.href = '#' + helpId
     const paragraph = text('p', '', 'answer-help')
     paragraph.append(text('strong', 'ถามหน่วยงาน', 'label'), ' ', help)
-    paragraphs.push(paragraph)
+    action.append(paragraph)
   } else if (answer.kind !== 'answer') {
     const help = text('a', 'หาหน่วยงานที่ช่วยได้')
     help.href = '#sources'
-    paragraphs.push(help)
+    action.append(help)
   }
   if (answer.followup) {
     const choices = text('div', '', 'answer-followup')
@@ -181,7 +178,7 @@ function showAnswer(answer, asked) {
       choices.append(button)
     }
     choices.append(response)
-    paragraphs.push(choices)
+    action.insertBefore(choices, action.children[2] ?? null)
   }
   if (answer.practice?.choices?.length) {
     const practice = text('div', '', 'answer-practice')

@@ -105,3 +105,14 @@ test('invalid, missing, expired or unrelated references invalidate the answer pa
   assert.equal(validAnswer(wrong, date), false)
   assert.equal(validAnswer(answer, '2027-01-11'), false)
 })
+
+test('payday is context when the reader asks for help with an order', () => {
+  for (const question of [
+    'หลังจากเงินเดือนเข้า ฉันซื้อเสื้อแต่ร้านไม่ส่งของ ควรแจ้งใคร',
+    'เพิ่งได้เงินเดือนแล้วสั่งออนไลน์ ของไม่มา จะร้องเรียนกับใคร',
+  ]) {
+    const result = selectQuestion(question, date)
+    assert.equal(result.kind, 'abstain')
+    assert.equal(result.help?.href, '#consumer-agency')
+  }
+})
