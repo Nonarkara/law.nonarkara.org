@@ -43,3 +43,12 @@ test('changed or expired answer passages enter review without renewing the appro
   const redirected = await observePassage(source, async () => Response.redirect('https://example.org'), '2027-01-10')
   assert.equal(redirected.status, 'needs-review')
 })
+
+test('an agency access challenge does not masquerade as edited source text', async () => {
+  const { observePassage } = await import('../deploy/watch-directory.mjs')
+  const { evidence } = await import('../server/question/evidence.mjs')
+  const observe = await observePassage(evidence.records,
+    async () => new Response('Request unsuccessful. Incapsula incident ID: fixture'), '2026-12-12')
+  assert.equal(observe.status, 'unconfirmed')
+  assert.equal(observe.reason, 'source-access-interstitial')
+})

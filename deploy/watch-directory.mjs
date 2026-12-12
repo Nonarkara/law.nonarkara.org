@@ -79,6 +79,10 @@ export async function observePassage(source, request = fetch, today = bangkokDat
       bytes.push(Buffer.from(value))
     }
     const sourceBytes = Buffer.concat(bytes)
+    if (/Incapsula incident ID|cf-challenge|Access Denied/i.test(sourceBytes.toString('latin1')) &&
+        sourceBytes.length < 16_000) {
+      return { ...entry, status: 'unconfirmed', reason: 'source-access-interstitial' }
+    }
     const charset = response.headers.get('content-type')?.match(/charset=([\w-]+)/i)?.[1]
       ?? sourceBytes.toString('latin1').match(/charset=["']?([\w-]+)/i)?.[1]
       ?? 'utf-8'

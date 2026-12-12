@@ -119,3 +119,17 @@ test('payday is context when the reader asks for help with an order', () => {
     assert.equal(result.help?.href, '#consumer-agency')
   }
 })
+
+test('independent shopping and wage issues offer a choice without a premature claim', () => {
+  const result = selectQuestion('อยากร้องเรียนเรื่องค่าจ้างที่ยังไม่เข้าและพัสดุไม่มาส่ง ควรติดต่อใคร', date)
+  assert.equal(result.kind, 'clarify')
+  assert.deepEqual(result.claims, [])
+  assert.deepEqual(result.followup.map(choice => choice.label), ['เรื่องค่าจ้าง', 'เรื่องสินค้าที่สั่ง'])
+})
+
+test('an uncertain municipal record gets an existence check before advice', () => {
+  const result = selectQuestion('ขอข้อมูลจากเทศบาล ไม่แน่ใจว่าเขาเคยทำรายงานไว้ไหมหรือต้องทำใหม่ เริ่มอย่างไร', date)
+  assert.equal(result.kind, 'clarify')
+  assert.deepEqual(result.claims, [])
+  assert.equal(result.followup.length, 2)
+})
