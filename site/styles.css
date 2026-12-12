@@ -20,10 +20,13 @@
   --rule: #657084;
   --signal: #f4ec36;
 
-  /* five sizes, nothing between them */
-  --display: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  /* Five sizes, and the gaps between them are wide enough to rank at a glance.
+     The previous scale put display, section, lead and body within 8px of each
+     other, so every line carried the same weight and the eye had no instruction
+     about where to look first. */
+  --display: clamp(2.75rem, 1rem + 6.2vw, 6rem);
+  --section: 2rem;
   --lead: 1.25rem;
-  --section: 1.5rem;
   --body: 1rem;
   --meta: 0.875rem;
 
@@ -35,15 +38,18 @@
      is true at every width, because the record never shares the figure's
      column. Nothing is indented twice and no column is left standing empty
      beside a long record. */
-  --frame: 54rem;
+  --frame: 50rem;
   /* Pixels, not rem: the figure is a fixed drawing, so its column must not
      grow when the reader enlarges the text. At 200% text a rem-sized figure
      took 176px of a 296px frame and crushed the title beside it. */
   --pose: 104px;
   --gap: 16px;
 
-  /* one reading measure for prose inside the content column */
-  --measure: 38rem;
+  /* The record fills the frame. A 38rem measure inside a 54rem frame left a
+     256px gutter down the right of every paragraph — a quarter of the frame
+     standing empty beside the words, which is the dead space this page was
+     criticised for. */
+  --measure: 100%;
 
   font-family: "IBM Plex Sans Thai", Tahoma, "Thonburi", sans-serif;
   font-size: 100%;
@@ -101,7 +107,8 @@ textarea:focus-visible, input:focus-visible {
 h1 {
   font-size: var(--display);
   font-weight: 700;
-  line-height: 1.3;
+  /* Thai tone marks need the clearance; 1.2 is as tight as this face allows. */
+  line-height: 1.2;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -109,7 +116,9 @@ h1 {
 h2 {
   font-size: var(--section);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.3;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 h3, p { font-size: var(--body); }
@@ -182,6 +191,37 @@ h3, p { font-size: var(--body); }
   align-content: end;
   min-inline-size: 0;
 }
+
+/* The opening gives the person first weight. The figure is a third of the
+   frame and the title is set beside him at display size, so the two carry the
+   band between them — instead of a headline outweighing an avatar. */
+.speaker--hero {
+  --pose: clamp(104px, 34vw, 288px);
+  --gap: clamp(16px, 3vw, 32px);
+  border-block-end-width: 5px;
+}
+
+/* Manga tone behind the title: a halftone ground that fades out before it can
+   read as a box. It is a pseudo-element so the mask cannot reach the type. */
+.speaker--hero .speaker-words { position: relative; }
+
+.speaker--hero .speaker-words::before {
+  content: '';
+  position: absolute;
+  /* Bleeds left over the figure's column, where the air above his head is, but
+     never past the frame's right edge — that would make the page scroll. */
+  inset: 0 0 0 -1rem;
+  background-image: radial-gradient(var(--ink) 1px, transparent 1.1px);
+  background-size: 10px 10px;
+  opacity: .16;
+  /* A cloud of tone behind the title, fading on every side so it never reads
+     as a panel with an edge. */
+  -webkit-mask-image: radial-gradient(ellipse at 38% 34%, #000 22%, transparent 72%);
+  mask-image: radial-gradient(ellipse at 38% 34%, #000 22%, transparent 72%);
+  pointer-events: none;
+}
+
+.speaker--hero .speaker-words > * { position: relative; }
 
 .speaker-line {
   font-size: var(--lead);
@@ -431,11 +471,10 @@ details p { padding-block-end: .375rem; }
 .sources li {
   display: grid;
   gap: .25rem;
-  padding-block: .5rem;
-  border-block-end: 1px solid var(--rule);
+  padding-block: .75rem;
 }
 
-.sources h3 { font-weight: 700; }
+.sources h3 { font-weight: 700; font-size: var(--lead); }
 
 .sources a {
   display: inline-flex;
@@ -491,8 +530,6 @@ details p { padding-block-end: .375rem; }
 
 .practice { margin-block-start: 2rem; }
 
-.practice-body p { max-inline-size: 34rem; }
-
 /* ---------- footer ---------- */
 
 .page-footer {
@@ -516,9 +553,10 @@ details p { padding-block-end: .375rem; }
 
   /* The list is the one record that takes the whole frame, so at this width
      its rows become two columns rather than seven short lines in a wide
-     column. */
+     column. The topic column is sized to its longest entry, so the link starts
+     at one constant x instead of trailing a hole behind every short topic. */
   .sources li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     column-gap: 2rem;
     align-items: baseline;
   }
