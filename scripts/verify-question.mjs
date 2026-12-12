@@ -108,6 +108,27 @@ try {
     await page.setViewportSize({ width, height })
     await ask(supplied)
     await assertPose('answer')
+    // The practice turn is a new beat, not a continuation of the answer: it
+    // opens with a rule and air of its own. Removing its second portrait also
+    // removed the floor rule that said so, and left three flat lines at body
+    // size. One voice per answer, too — a second drawing of the same face a few
+    // lines under the answer's own figure is a stutter, not a second speaker.
+    const turn = await page.evaluate(() => {
+      const practice = document.querySelector('#question-result .answer-practice')
+      if (!practice) return null
+      const style = getComputedStyle(practice)
+      return {
+        border: parseFloat(style.borderBlockStartWidth),
+        margin: parseFloat(style.marginBlockStart),
+        padding: parseFloat(style.paddingBlockStart),
+        drawings: practice.querySelectorAll('img').length,
+      }
+    })
+    assert.ok(turn, `${width}: the answer carries no practice turn`)
+    assert.ok(turn.border >= 2, `${width}: the practice turn opens with no rule (${turn.border}px)`)
+    assert.ok(turn.margin >= 16 && turn.padding >= 16,
+      `${width}: the practice turn has no air above it (${turn.margin}px margin, ${turn.padding}px padding)`)
+    assert.equal(turn.drawings, 0, `${width}: the practice turn carries a second portrait`)
     const state = await page.evaluate(async () => {
       const speaker = document.querySelector('#result-speaker')
       const figure = speaker.querySelector('.speaker-figure')
