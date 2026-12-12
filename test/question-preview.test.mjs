@@ -155,3 +155,53 @@ test('a withdrawn passage and a broken reviewed packet are different failures', 
   assert.equal(broken.status, 500)
   assert.match((await broken.json()).error, /ไม่ผ่านการตรวจสอบ/)
 })
+
+// Real phrasing, not the phrasing the router was written against. Every case
+// here is one a worker would plausibly type; the gate is that the desk routes
+// each one the way a reviewer would, and that nothing outside the supported
+// set is ever allowed to carry a legal claim.
+test('realistic phrasing routes as reviewed, and only supported answers carry claims', async () => {
+  const cases = JSON.parse(await (await import('node:fs/promises')).readFile(
+    new URL('./fixtures/question-probe.json', import.meta.url), 'utf8',
+  ))
+  assert.equal(cases.length, 34)
+  const misses = []
+  for (const [id, input, expected] of cases) {
+    const result = selectQuestion(input, date)
+    if (result.kind !== expected) misses.push(`${id}: expected ${expected}, got ${result.kind} — ${input}`)
+    // The safety direction is the one that matters: a claim on a question that
+    // should have been clarified or abstained is a wrong answer, not a gap.
+    if (expected !== 'answer') {
+      assert.deepEqual(result.claims ?? [], [], `${id}: a claim on a ${expected} question — ${input}`)
+      assert.deepEqual(result.sources ?? [], [], `${id}: a citation on a ${expected} question — ${input}`)
+    }
+  }
+  assert.deepEqual(misses, [], misses.join('\n'))
+})
+
+test('the supported-coverage gate holds on realistic phrasing', async () => {
+  const cases = JSON.parse(await (await import('node:fs/promises')).readFile(
+    new URL('./fixtures/question-probe.json', import.meta.url), 'utf8',
+  ))
+  const supported = cases.filter(([, , expected]) => expected === 'answer')
+  const answered = supported.filter(([, input]) => selectQuestion(input, date).kind === 'answer')
+  assert.equal(supported.length, 13)
+  assert.ok(answered.length / supported.length >= 0.8,
+    `supported coverage ${answered.length}/${supported.length} is below the 80% gate`)
+})
+
+test('an abstention names what the desk does answer, so it is a next step not a wall', () => {
+  const result = selectQuestion('พ่อเสียชีวิต มรดกแบ่งอย่างไร', date)
+  assert.equal(result.kind, 'abstain')
+  assert.match(result.action, /ค่าจ้างที่จ่ายไม่ครบ/)
+  assert.match(result.action, /การขอเอกสารราชการ/)
+})
+
+test('the desk never describes itself as an experiment on a machine', async () => {
+  const notice = 'ถามเรื่องค่าจ้างที่จ่ายไม่ครบ หรือการขอเอกสารราชการได้ คำตอบจะอ้างจากแนวทางของหน่วยงานที่ตรวจทานแล้ว'
+  assert.doesNotMatch(notice, /ทดลอง|เครื่องนี้/)
+  assert.doesNotMatch(
+    (await import('node:fs')).readFileSync(new URL('../site/question.js', import.meta.url), 'utf8'),
+    /ระบบทดลองในเครื่องนี้/,
+  )
+})

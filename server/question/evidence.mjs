@@ -45,6 +45,13 @@ const asksForRuling = /(?:กี่วัน|กี่ปี|กี่บาท|
 const asksWhere = /(?:ที่ไหน|หน่วยงาน(?:ไหน|ใด|อะไร)|ช่องทาง(?:ไหน|อะไร|ติดต่อ|ร้องเรียน)|ยื่น(?:ออนไลน์|เรื่อง|คำร้อง)|ร้องเรียน(?:ออนไลน์|อย่างไร|ยังไง|กับใคร)|ติดต่อกรม|(?:ถาม|บอก|ติดต่อ|คุยกับ|แจ้ง|ปรึกษา|หา|ร้องทุกข์กับ)ใคร|ใคร(?:รับเรื่อง|ช่วยได้|ดูแล)|มีช่องทาง|รับร้องเรียน|เว็บ(?:ไหน|อะไร)|ยื่นที่ใด|แจ้ง(?:กับ)?หน่วยงาน|ติดต่อ(?:ที่ใด|ตรงไหน)|ร้อง(?:เรียน|ทุกข์)ได้ที่|เว็บรับเรื่อง|หน่วยงานที่รับเรื่อง|กรมแรงงาน|(?:ขอ|อยากรู้)ช่องทาง)/u
 const recordsProcess = /(?:เริ่ม|เขียน|ยังไง|อย่างไร|ระบุ|รายละเอียดอะไร|ข้อมูลอะไร|บอกอะไร|ใส่อะไร|ใช้คำว่าอะไร|ยื่นคำขอ|(?:บอก|ใส่|ใช้)ช่วงเวลา)/u
 const paymentProblem = /(?:ไม่ครบ|ไม่ตรง|ไม่เข้า(?:บัญชี|เลย|$)|ยังไม่(?:เข้า|ได้|จ่าย|โอน)|ไม่เต็ม(?:ตาม|ยอด|จำนวน)|หายไป|ไม่(?:ได้จ่าย|ได้รับ)|ขาด|ได้น้อย|จ่ายน้อย|จ่ายช้า|จ่ายไม่|โอนน้อย|โอนช้า|โอนไม่|จ่ายต่ำ|ถูกหัก|หักเงิน|หักไป|ยอด.{0,10}(?:ต่าง|ลดลง|ไม่เท่ากัน)|ต่ำกว่า|น้อยกว่า|ค้าง(?:จ่าย|ค่า)|ค้างอยู่|ค้างมาหลาย|ค้างมาสอง|ตกหล่น|ยอด(?:ในสลิป)?ไม่เท่า)/u
+// Two problems in one message are still two problems when the reader asks what
+// to do first rather than where to go. Without this the desk abstained on the
+// very questions it exists to disambiguate.
+const asksToChoose = /(?:เริ่มจาก|เริ่มที่|เริ่มกับ|เริ่มต้นจาก|ทำอะไรก่อน|เรื่องไหนก่อน|อันไหนก่อน|เรื่องใดก่อน|ควรเริ่ม|จะเริ่ม|ต้องเริ่ม)/u
+// An existence question names the agency and the document but never uses a
+// request verb, so the request-shaped topic pattern cannot see it.
+const agencyDocument = /(?:เทศบาล|อบต\.|หน่วยงานรัฐ|อำเภอ|สำนักงานเขต|องค์การบริหารส่วนตำบล|หน่วยงาน).{0,30}(?:เอกสาร|รายงาน|ข้อมูล|บันทึก|สำเนา|ประกาศ)/u
 
 function activeQuestion(question) {
   return question.normalize('NFKC').replace(/ํา/gu, 'ำ').replace(/\s+/g, '')
@@ -72,7 +79,7 @@ function lookup(question, date, holds) {
   const mixed = [wageContext, records, shopper, other].filter(Boolean).length > 1
   const asksAboutExistence = /(?:ไม่แน่ใจ|ไม่รู้|สงสัย|อยากรู้).{0,28}(?:มี|เคยทำ|ทำไว้|จัดทำ).{0,36}(?:ทำ.{0,12}ใหม่|สรุป.{0,8}ใหม่|แล้วหรือ|ไว้ไหม|มีไหม)/u
   if (asksForRuling.test(query)) return abstention(false)
-  if (!other && wage && (shopper || records) && asksWhere.test(query)) {
+  if (!other && wage && (shopper || records) && (asksWhere.test(query) || asksToChoose.test(query))) {
     return clarification('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
       { label: 'เรื่องค่าจ้าง', feedback: 'เทียบยอดสุทธิในสลิปกับยอดโอน หรือถามหาช่องทางค่าจ้างอีกครั้งโดยพิมพ์เฉพาะเรื่องนี้' },
       shopper
@@ -80,7 +87,7 @@ function lookup(question, date, holds) {
         : { label: 'เรื่องเอกสารราชการ', feedback: 'จดชื่อเอกสาร ช่วงเวลา และหน่วยงานที่น่าจะมีเอกสาร แล้วถามเรื่องนี้แยกอีกครั้ง' },
     ])
   }
-  if (!mixed && records && asksAboutExistence.test(query)) {
+  if (!mixed && (records || agencyDocument.test(query)) && asksAboutExistence.test(query)) {
     return clarification('เอกสารนี้มีอยู่แล้ว หรืออยากให้หน่วยงานจัดทำขึ้นใหม่?', 'ลองแยกสองกรณีก่อนร่างคำขอ', [
       { label: 'มีเอกสารอยู่แล้ว', feedback: 'จดชื่อเอกสารหรือเรื่องที่ครอบคลุม ช่วงเวลา และหน่วยงานที่เก็บเอกสาร' },
       { label: 'ยังไม่แน่ใจหรืออยากให้ทำใหม่', feedback: 'ถามหน่วยงานว่ามีเอกสารหรือข้อมูลเดิมที่ตรงกับเรื่องนี้อยู่แล้วไหม' },
@@ -144,9 +151,13 @@ function clarification(summary, action, followup) {
 function abstention(shopper) {
   return {
     kind: 'abstain', summary: 'ยังไม่มีแหล่งข้อมูลพอสำหรับตอบเรื่องนี้',
+    // An abstention that only says no is a dead end, and a dead end is what
+    // makes a working desk feel broken. Name the two subjects it does answer,
+    // which is the whole truth about this corpus, and the reader has a next
+    // move instead of a wall.
     action: shopper
       ? 'ถ้าต้องการหาช่องทางเกี่ยวกับการซื้อสินค้า ให้ดูรายการของ สคบ. ด้านล่าง'
-      : 'เลือกหน่วยงานจากรายการด้านล่าง หรือถามใหม่ทีละเรื่องโดยตัดข้อมูลส่วนตัวออก',
+      : 'ตอนนี้ตอบได้สองเรื่อง คือค่าจ้างที่จ่ายไม่ครบ และการขอเอกสารราชการ ลองถามใหม่ทีละเรื่องโดยตัดข้อมูลส่วนตัวออก หรือเลือกหน่วยงานจากรายการด้านล่าง',
     claims: [], sources: [],
     ...(shopper ? { help: consumerHelp } : {}),
   }

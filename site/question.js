@@ -208,8 +208,11 @@ fill.addEventListener('click', () => {
 })
 
 if (available) {
+  // A reader arriving at a working desk must not be told it is an experiment
+  // on someone's machine. Say what the desk answers and where the answer comes
+  // from, which is what the reviewed corpus actually supports.
   document.querySelector('#question-title').textContent = 'อยากถามเรื่องอะไร?'
-  document.querySelector('#question-notice').textContent = 'ทดลองถามเรื่องค่าจ้างหรือการขอเอกสารราชการ คำถามจะส่งไปยังระบบทดลองในเครื่องนี้'
+  document.querySelector('#question-notice').textContent = 'ถามเรื่องค่าจ้างที่จ่ายไม่ครบ หรือการขอเอกสารราชการได้ คำตอบจะอ้างจากแนวทางของหน่วยงานที่ตรวจทานแล้ว'
   form.hidden = false
   submit.hidden = false
   document.querySelector('#consent-label').hidden = false
