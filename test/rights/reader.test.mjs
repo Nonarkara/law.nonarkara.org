@@ -278,3 +278,16 @@ test('rebuilding an altered stored version preserves the current active pointer'
   await assert.rejects(build({ directory, edition }), /Stored release differs/)
   assert.deepEqual(readJson(join(directory, 'active.json')), current)
 })
+
+test('the reader serves its exit when the trusted checkout has a hidden parent', async (t) => {
+  const directory = join(setup(t), '.checkout', 'public')
+  await build({ directory, edition: await demo() })
+  const app = express()
+  app.use('/rights', createRightsReader(directory, 'preview').serve)
+  const server = app.listen(0, '127.0.0.1')
+  t.after(() => server.close())
+  await once(server, 'listening')
+  const result = await fetch(`http://127.0.0.1:${server.address().port}/rights/leave.html`)
+  assert.equal(result.status, 200)
+  assert.match(await result.text(), /หน้าว่าง/)
+})

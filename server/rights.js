@@ -76,7 +76,8 @@ export function createRightsReader(directory, target = 'public') {
 <title>อยู่ระหว่างตรวจสอบ</title><link rel="stylesheet" href="reader.css"><main class="wrapper"><h1>อยู่ระหว่างตรวจสอบ</h1>
 <p>กำลังตรวจข้อมูลฉบับนี้อีกครั้ง</p>${options ? `<h2>เรื่องที่ยังอ่านได้</h2><ul>${options}</ul>` : ''}<p><a href="leave.html">ออกจากหน้านี้</a></p></main></html>`)
     }
-    const path = join(directory, active.version, file)
+    const root = join(directory, active.version)
+    const path = join(root, file)
     if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return res.sendStatus(404)
     if (route.navigation) {
       let html = readFileSync(path, 'utf8').replace(/<!--rights:([a-z0-9-]+\.html)-->([\s\S]*?)<!--\/rights:\1-->/g,
@@ -92,7 +93,7 @@ export function createRightsReader(directory, target = 'public') {
       }
       return res.type('html').send(html)
     }
-    return res.sendFile(path, { cacheControl: false, lastModified: false, dotfiles: 'deny' })
+    return res.sendFile(file, { root, cacheControl: false, lastModified: false, dotfiles: 'deny' })
   }
   function hasEligibleLessons() {
     const info = snapshot()
