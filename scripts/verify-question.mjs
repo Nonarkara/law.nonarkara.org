@@ -163,7 +163,7 @@ try {
               ? '.' + node.className.trim().split(/\s+/).join('.') : ''),
           colour,
           isRoot: node === document.documentElement || node === document.body,
-          isAction: node.matches('.ask-button, .answer-action'),
+          isAction: node.matches('.ask-button, .answer-action, .worked-choices'),
           isControl: node.matches('textarea, input, select, button'),
         })
       }
@@ -171,12 +171,12 @@ try {
       return {
         figureOnFloor: +(floorTop - box(figure).bottom).toFixed(1),
         figureRatio: getComputedStyle(figure).aspectRatio,
-        practiceWidth: document.querySelector('.answer-practice .speaker-figure')?.getBoundingClientRect().width,
+        // One voice per answer: the answer's own figure already carries the
+        // gesture, so a second portrait of the same face a few lines below it
+        // is a stutter, not a second speaker.
+        resultFigures: [...document.querySelectorAll('#question-result .speaker-figure')]
+          .filter(node => node.getClientRects().length > 0).length,
         figureWidth: box(figure).width,
-        practiceRatio: (() => {
-          const practice = document.querySelector('.answer-practice .speaker-figure')
-          return practice ? getComputedStyle(practice).aspectRatio : null
-        })(),
         wordsOnFloor: +(floorTop - box(words).bottom).toFixed(1),
         gap: +(box(words).left - box(figure).right).toFixed(1),
         keepsProportions: Math.abs(box(pose).height - box(pose).width * pose.naturalHeight / pose.naturalWidth) < 1,
@@ -193,16 +193,13 @@ try {
       }
     })
     const where = `${width} answer`
-    assert.ok(Math.abs(state.figureWidth - state.practiceWidth) <= 2, `${where}: speakers have different widths`)
+    assert.equal(state.resultFigures, 1,
+      `${where}: the answer carries ${state.resultFigures} portraits — one voice per answer`)
     assert.equal(state.painted.filter(s => s.colour === 'rgb(244, 236, 54)' && s.isAction).length, 1,
       `${where}: expected one yellow action after answering`)
     assert.equal(state.figureOnFloor, 0, `${where}: the figure does not stand on the floor`)
     assert.notEqual(state.figureRatio, 'auto',
       `${where}: the answer figure is not cut by the floor — its aspect-ratio never applied`)
-    if (state.practiceRatio !== null) {
-      assert.notEqual(state.practiceRatio, 'auto',
-        `${where}: the practice figure is not cut by the floor — its aspect-ratio never applied`)
-    }
     assert.equal(state.wordsOnFloor, 0, `${where}: the words do not stand on the floor the figure stands on`)
     assert.ok(state.gap >= 12 && state.gap <= 32, `${where}: the words are ${state.gap}px from the figure`)
     assert.equal(state.keepsProportions, true, `${where}: the drawing is squashed into its box`)
@@ -222,10 +219,6 @@ try {
       && !(surface.isControl && surface.colour === paper)
       && !(surface.isAction && surface.colour === signal))
     assert.deepEqual(stray, [], `${where}: a surface is painted that is neither the page nor its action: ${stray.map(s => `${s.name} ${s.colour}`).join(', ')}`)
-    assert.equal(await page.evaluate(() => {
-      const practice = document.querySelector('.answer-practice .speaker-pose')
-      return practice ? practice.naturalWidth > 0 : false
-    }), true, `${where}: the practice figure did not load`)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${where}: horizontal overflow`)
   }
 

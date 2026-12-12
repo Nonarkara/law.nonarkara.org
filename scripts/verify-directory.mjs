@@ -234,7 +234,7 @@ try {
                 ? '.' + node.className.trim().split(/\s+/).join('.') : ''),
             colour,
             isRoot: node === document.documentElement || node === document.body,
-            isAction: node.matches('.ask-button, .answer-action'),
+            isAction: node.matches('.ask-button, .answer-action, .worked-choices'),
             isControl: node.matches('textarea, input, select, button'),
           })
         }
@@ -254,6 +254,12 @@ try {
           // or every row is one weight and the eye has nothing to land on.
           topicSize: parseFloat(getComputedStyle(document.querySelector('.sources h3')).fontSize),
           linkSize: parseFloat(getComputedStyle(document.querySelector('.sources a')).fontSize),
+          // The whole reading order, measured. Four headings at one size is the
+          // failure this page shipped with, so the order is asserted, not
+          // assumed.
+          nameSize: parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),
+          promiseSize: parseFloat(getComputedStyle(document.querySelector('.speaker--hero h2')).fontSize),
+          sectionSize: parseFloat(getComputedStyle(document.querySelector('.speaker:not(.speaker--hero) h2')).fontSize),
           askBottom: document.querySelector('#ask').getBoundingClientRect().bottom,
           agencyBottom: document.querySelector('#agency-link').getBoundingClientRect().bottom,
           // A control the reader can write into, on a build that cannot send
@@ -285,10 +291,12 @@ try {
       assert.equal(layout.inlineStyles, 0,
         `${size}: ${layout.inlineStyles} style attribute(s) in the markup — the live origin blocks them`)
       assert.equal(layout.deskLinks, 2, `${size}: the desk lost one of its two working links`)
-      {
-        assert.equal(layout.deadControls, 0,
-          `${size}: ${layout.deadControls} control(s) a reader can write into on a build that cannot send them`)
-      }
+      // A control the reader can write into, on a build that cannot send what
+      // they wrote, is a dead control. This pass runs with JavaScript disabled,
+      // where the question-enabled desk degrades to exactly the static page, so
+      // the assertion holds on both builds.
+      assert.equal(layout.deadControls, 0,
+        `${size}: ${layout.deadControls} control(s) a reader can write into on a build that cannot send them`)
       assert.ok(layout.exitHeight >= 44, `${size}: exit target below 44px`)
       assert.ok(layout.links.length >= 7 && layout.links.every(link => link.height >= 44), `${size}: source link targets`)
       const shortLinks = layout.allLinks.filter(link => link.height < 44)
@@ -318,6 +326,12 @@ try {
       }
       assert.ok(layout.topicSize > layout.linkSize,
         `${size}: the directory topic (${layout.topicSize}px) does not outrank its link (${layout.linkSize}px)`)
+      // name > promise > section > topic > link, at every width and text size.
+      const order = [['name', layout.nameSize], ['promise', layout.promiseSize], ['section', layout.sectionSize], ['topic', layout.topicSize], ['link', layout.linkSize]]
+      for (let i = 1; i < order.length; i++) {
+        assert.ok(order[i - 1][1] > order[i][1],
+          `${size}: the ${order[i - 1][0]} (${order[i - 1][1]}px) does not outrank the ${order[i][0]} (${order[i][1]}px)`)
+      }
       // The system is the design, so it is asserted at every width and text
       // size rather than described in a comment.
       assert.ok(layout.speakers.length >= 4, `${size}: expected at least four speaking blocks, found ${layout.speakers.length}`)
@@ -373,7 +387,11 @@ try {
         && !(surface.isAction && surface.colour === signal))
       assert.deepEqual(stray, [], `${size}: a surface is painted that is neither the page nor its action: ${stray.map(s => `${s.name} ${s.colour}`).join(', ')}`)
       const actions = layout.painted.filter(surface => surface.isAction)
-      assert.ok(actions.length <= 2, `${size}: ${actions.length} yellow action surfaces on the page`)
+      // One yellow surface marks where to act. This pass runs with script
+      // disabled: the build that cannot ask must mark its exercise, and the
+      // desk — whose ask button only exists with script — must mark nothing.
+      assert.equal(actions.length, layout.questionsEnabled ? 0 : 1,
+        `${size}: ${actions.length} yellow action surface(s) on the page`)
       console.log(`${size}: first source ends at ${Math.round(layout.links[0].bottom)}px`)
     }
   }

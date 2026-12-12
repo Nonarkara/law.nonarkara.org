@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readQuestion } from '../server/question/request.mjs'
 import { selectQuestion } from '../server/question/evidence.mjs'
+import { answerQuestion } from '../server/question/answer.mjs'
 import worker from '../deploy/worker.mjs'
 
 const origin = 'http://127.0.0.1:8472'
@@ -132,4 +133,25 @@ test('an uncertain municipal record gets an existence check before advice', () =
   assert.equal(result.kind, 'clarify')
   assert.deepEqual(result.claims, [])
   assert.equal(result.followup.length, 2)
+})
+
+test('a withdrawn passage and a broken reviewed packet are different failures', async () => {
+  const answering = 'มีช่องทางไหนยื่นคำร้องออนไลน์เรื่องค่าจ้าง'
+  assert.equal((await answerQuestion(answering, { select: selectQuestion })).status, 200)
+
+  // An unusable hold file is an outage: the desk must not answer at all.
+  assert.equal((await answerQuestion(answering, {
+    holdFile: 'hold.json', select: selectQuestion, readFile: () => 'not json',
+  })).status, 503)
+  assert.equal((await answerQuestion(answering, {
+    holdFile: 'hold.json', select: selectQuestion, readFile: () => '["no-such-passage"]',
+  })).status, 503)
+
+  // A packet that fails its own validator is a defect in the corpus. Reported
+  // as an outage it would read as infrastructure and score as a missing answer.
+  const broken = await answerQuestion(answering, {
+    select: () => { throw Error('Invalid reviewed question result') },
+  })
+  assert.equal(broken.status, 500)
+  assert.match((await broken.json()).error, /ไม่ผ่านการตรวจสอบ/)
 })

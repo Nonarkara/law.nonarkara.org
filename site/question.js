@@ -29,7 +29,6 @@ const poses = {
   clarify: { name: 'questions', src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' },
   abstain: { name: 'pauses', src: '/dr-non-pauses.webp', alt: 'ดร.นนยกมือห้าม สงบ', width: 320, height: 313, ratio: '320 / 311' },
 }
-const practicePose = { name: 'questions', src: '/dr-non-questions.webp', alt: 'ดร.นนครุ่นคิด มือเท้าคาง', width: 320, height: 324, ratio: '320 / 321' }
 
 let pending
 let copyText = ''
@@ -45,23 +44,6 @@ function block(label, value, className) {
   const paragraph = text('p', '', className)
   paragraph.append(text('strong', label, 'label'), ' ', value)
   return paragraph
-}
-
-function pose(figure) {
-  // The box carries the drawing's visible proportions, so the page can cut it
-  // flat at the floor rule it stands on. The ratio lives in the stylesheet and
-  // is selected by data-pose: the public origin blocks style attributes.
-  const box = document.createElement('div')
-  box.className = 'speaker-figure'
-  box.dataset.pose = figure.name
-  const image = document.createElement('img')
-  image.className = 'speaker-pose'
-  image.src = figure.src
-  image.alt = figure.alt
-  image.width = figure.width
-  image.height = figure.height
-  box.append(image)
-  return box
 }
 
 function sourceLink(source) {
@@ -181,20 +163,17 @@ function showAnswer(answer, asked) {
     action.insertBefore(choices, action.children[2] ?? null)
   }
   if (answer.practice?.choices?.length) {
+    // One voice per answer. The answer's own figure already carries the
+    // gesture, so a second portrait of the same face a few lines below it is a
+    // stutter, not a second speaker. The turn keeps its label and its choices.
     const practice = text('div', '', 'answer-practice')
-    const speaker = text('div', '', 'speaker')
-    speaker.append(pose(practicePose))
-    const words = text('div', '', 'speaker-words')
-    words.append(block('ลองคิดต่อ', answer.practice.prompt, 'speaker-line'))
-    speaker.append(words)
-    const body = text('div', '', 'speaker-body')
+    practice.append(block('ลองคิดต่อ', answer.practice.prompt, 'answer-practice-prompt'))
     for (const choice of answer.practice.choices) {
       const disclosure = document.createElement('details')
       disclosure.name = 'answer-practice'
       disclosure.append(text('summary', choice.label), text('p', choice.feedback))
-      body.append(disclosure)
+      practice.append(disclosure)
     }
-    practice.append(speaker, body)
     paragraphs.push(practice)
   }
   content.replaceChildren(...paragraphs)

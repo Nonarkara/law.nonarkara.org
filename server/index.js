@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRightsReader } from './rights.js'
-import { evidence, selectQuestion } from './question/evidence.mjs'
+import { answerQuestion } from './question/answer.mjs'
+import { selectQuestion } from './question/evidence.mjs'
 import { questionResponse, readQuestion } from './question/request.mjs'
 
 const preview = process.env.ASK_FIRST_PREVIEW === '1'
@@ -47,14 +48,7 @@ app.all('/api/question', async (req, res) => {
     if (input instanceof Response) {
       result = input
     } else {
-      try {
-        const ids = holdFile ? JSON.parse(readFileSync(holdFile, 'utf8')) : []
-        const known = new Set(Object.values(evidence).map(source => source.id))
-        if (!Array.isArray(ids) || ids.some(id => !known.has(id))) throw Error('Invalid question hold list')
-        result = questionResponse(selectQuestion(input.question, undefined, new Set(ids)))
-      } catch {
-        result = questionResponse({ error: 'ตอนนี้ระบบตอบคำถามไม่พร้อมใช้งาน' }, 503)
-      }
+      result = answerQuestion(input.question, { holdFile, select: selectQuestion })
     }
   }
   res.set(Object.fromEntries(result.headers)).status(result.status).send(await result.text())

@@ -24,8 +24,12 @@
      The previous scale put display, section, lead and body within 8px of each
      other, so every line carried the same weight and the eye had no instruction
      about where to look first. */
-  --display: clamp(2.75rem, 1rem + 6.2vw, 6rem);
-  --section: 2rem;
+  --display: clamp(3rem, 1rem + 6.2vw, 6rem);
+  /* The promise the hero makes sits between the page's name and the sections
+     that deliver it. When it shared the section size, four headings carried
+     one weight and the eye had nowhere to land after the title. */
+  --promise: clamp(2rem, 1.15rem + 2.3vw, 3rem);
+  --section: clamp(1.5rem, 1.05rem + 0.95vw, 2rem);
   --lead: 1.25rem;
   --body: 1rem;
   --meta: 0.875rem;
@@ -122,6 +126,8 @@ h2 {
 }
 
 h3, p { font-size: var(--body); }
+
+.speaker--hero h2 { font-size: var(--promise); }
 
 .label {
   font-size: var(--meta);
@@ -306,11 +312,22 @@ h3, p { font-size: var(--body); }
    says so, and the desk keeps the two things that do work. */
 #question-form[hidden], #ask[hidden] { display: none; }
 body[data-result] .ask-button { background: transparent; }
-.answer-followup { display: flex; flex-wrap: wrap; column-gap: 1rem; }
+.answer-followup { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .answer-followup [role="status"] { flex: 0 0 100%; }
 .answer-followup button[aria-pressed="true"] { font-weight: 700; }
 .answer-followup [role="status"]:empty { display: none; }
 .worked-choices summary { min-block-size: 44px; }
+
+/* On the build that cannot take a question, this exercise is the one thing a
+   reader can do, so it takes the page's single action surface. Without it the
+   public page paints nothing but paper and the task is indistinguishable from
+   the directory beside it. On the question desk the ask button holds that
+   role, and the exercise steps back to plain paper. */
+body[data-questions="disabled"] .worked-choices {
+  border: 2px solid var(--ink);
+  background: var(--signal);
+  padding: .75rem 1rem;
+}
 
 .question-actions a, .text-button {
   display: inline-flex;
@@ -414,9 +431,7 @@ button {
 
 .answer-practice { margin-block-start: .75rem; }
 
-.answer-practice .speaker-line { font-size: var(--body); }
-
-.answer-practice .speaker-line .label { margin-inline-end: .5rem; }
+.answer-practice-prompt .label { margin-inline-end: .5rem; }
 
 .answer-result-actions {
   display: flex;
@@ -571,6 +586,10 @@ details p { padding-block-end: .375rem; }
 /* At very large Thai text on a narrow phone, keep the opening to a few
    full Thai lines so the field still follows the face and question. */
 @media (max-width: 16em) {
+  /* Every step has to keep its order once the root doubles: name, promise,
+     section, topic, link. There is no room for wide ratios here, only for the
+     order itself. */
+  :root { --section: 1.1rem; --lead: 1.05rem; --body: 0.95rem; }
   .speaker--hero { --pose: clamp(78px, 25vw, 104px); --gap: 12px; }
   .speaker--hero h1 { font-size: 1.55rem; }
   .speaker--hero h2 { font-size: 1.15rem; }

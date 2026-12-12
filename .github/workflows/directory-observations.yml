@@ -22,5 +22,21 @@ jobs:
           name: directory-observations
           path: directory-observations.json
           retention-days: 30
-      - name: Flag destinations for a second check
-        run: node -e "const {results:r,passages:p}=require('./directory-observations.json'); console.table(p); console.table(r.map(({start,status,http})=>({start,status,http}))); if (r.some(x=>x.status!=='reachable') || p.some(x=>x.status!=='passage-found')) process.exitCode=1"
+      # Fail on what an editor must act on; warn on what only another network
+      # can settle. The OIC page answers 200 with a 958-byte access interstitial,
+      # so a gate that fails on every unconfirmed passage is red forever and
+      # teaches people to ignore red.
+      - name: Flag destinations and passages for a second check
+        run: |
+          node -e "
+            const {results:r,passages:p} = require('./directory-observations.json')
+            console.table(p)
+            console.table(r.map(({start,status,http}) => ({start,status,http})))
+            const editorial = p.filter(x => ['passage-changed','review-expired','needs-review'].includes(x.status))
+            const unconfirmed = p.filter(x => x.status === 'unconfirmed')
+            const unreachable = r.filter(x => x.status !== 'reachable')
+            if (unconfirmed.length) console.warn('Unconfirmed, check from another network: ' + unconfirmed.map(x => x.id + ' (' + (x.reason ?? x.status) + ')').join(', '))
+            if (editorial.length) console.error('Needs an editor: ' + editorial.map(x => x.id + ' (' + x.status + ')').join(', '))
+            if (unreachable.length) console.error('Unreachable destinations: ' + unreachable.map(x => x.start).join(', '))
+            if (editorial.length || unreachable.length) process.exitCode = 1
+          "
