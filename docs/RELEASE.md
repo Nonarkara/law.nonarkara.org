@@ -17,7 +17,7 @@ wrangler deploy --tag "$(git rev-parse --short HEAD)"
 node deploy/verify-live.mjs
 ```
 
-The export has a fixed inventory of five website files and a response-header file. Wrangler uploads only that directory. Request paths outside it return a Thai 404 page. The live probe checks status, exact response digests, response headers and the absence of response cookies. When checking a past revision, run the probe from the matching checkout. To revert, use the last known-good directory revision, rerun its export and deploy, then compare its live bytes. The lesson withdrawal ledger lives in the separate reader runtime and survives directory releases.
+The export has a fixed inventory in the release script. It includes the HTML, styles, Thai font files, art, browser modules, and response headers. Wrangler uploads only that directory. Request paths outside it return a Thai 404 page. The live probe checks status, exact response digests, response headers and the absence of response cookies. When checking a past revision, run the probe from the matching checkout. To revert, use the last known-good directory revision, rerun its export and deploy, then compare its live bytes. The lesson withdrawal ledger lives in the separate reader runtime and survives directory releases.
 
 ## When the first lesson clears review
 

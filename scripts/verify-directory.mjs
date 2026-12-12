@@ -276,7 +276,7 @@ try {
           reducedMotion,
           allLinks,
           exitHeight: document.querySelector('.exit').getBoundingClientRect().height,
-          links: links.map(({ top, bottom, height }) => ({ top, bottom, height })),
+          links: links.map(({ top, bottom, height, left }) => ({ top, bottom, height, left })),
         }
       })
       const size = `${width}×${height}${large ? ' at 200% text' : ''}`
@@ -285,7 +285,7 @@ try {
       assert.equal(layout.inlineStyles, 0,
         `${size}: ${layout.inlineStyles} style attribute(s) in the markup — the live origin blocks them`)
       assert.equal(layout.deskLinks, 2, `${size}: the desk lost one of its two working links`)
-      if (!layout.questionsEnabled) {
+      {
         assert.equal(layout.deadControls, 0,
           `${size}: ${layout.deadControls} control(s) a reader can write into on a build that cannot send them`)
       }
@@ -310,6 +310,11 @@ try {
         const heroShare = layout.pose.width / layout.frameWidth
         assert.ok(heroShare >= 0.25 && heroShare <= 0.6,
           `${size}: the opening figure is ${Math.round(heroShare * 100)}% of the frame — outside 25–60%`)
+      }
+      if (!large && width >= 784) {
+        const starts = layout.links.map(link => link.left)
+        assert.ok(Math.max(...starts) - Math.min(...starts) <= 2,
+          `${size}: directory links are on different columns: ${starts.join(', ')}`)
       }
       assert.ok(layout.topicSize > layout.linkSize,
         `${size}: the directory topic (${layout.topicSize}px) does not outrank its link (${layout.linkSize}px)`)

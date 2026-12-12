@@ -1,3 +1,5 @@
+import { validAnswer } from './question-result.js'
+
 const form = document.querySelector('#question-form')
 const question = document.querySelector('#question')
 const consent = document.querySelector('#consent')
@@ -85,12 +87,15 @@ function evidence(source) {
     credit.append(link)
     disclosure.append(credit)
   }
-  const meta = [source.kind, source.section, source.checked && ('ตรวจสอบ ' + source.checked)].filter(Boolean)
+  const checked = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'Asia/Bangkok' })
+    .format(new Date(source.checked + 'T00:00:00+07:00'))
+  const meta = [source.kind, source.section, 'ตรวจสอบ ' + checked].filter(Boolean)
   if (meta.length) disclosure.append(text('p', meta.join(' · '), 'source-note'))
   return disclosure
 }
 
 function clearResult() {
+  delete document.body.dataset.result
   result.hidden = true
   resultLink.hidden = true
   resultTitle.textContent = 'คำตอบ'
@@ -104,15 +109,13 @@ function clearResult() {
 }
 
 function showAnswer(answer, asked) {
+  if (!validAnswer(answer)) throw Error('Unexpected answer shape')
   const heading = {
     answer: 'คำตอบจากแหล่งอ้างอิง',
     clarify: 'ขอรายละเอียดเพิ่ม',
     abstain: 'หลักฐานยังไม่พอที่จะตอบ',
   }[answer.kind]
   const figure = poses[answer.kind]
-  if (typeof heading !== 'string' || !figure || typeof answer.summary !== 'string' || !Array.isArray(answer.claims) || !Array.isArray(answer.sources)) {
-    throw Error('Unexpected answer shape')
-  }
 
   resultTitle.textContent = heading
   resultPose.src = figure.src
@@ -163,9 +166,26 @@ function showAnswer(answer, asked) {
     help.href = '#sources'
     paragraphs.push(help)
   }
+  if (answer.followup) {
+    const choices = text('div', '', 'answer-followup')
+    const response = text('p', '')
+    response.setAttribute('role', 'status')
+    for (const choice of answer.followup) {
+      const button = text('button', choice.label, 'text-button')
+      button.type = 'button'
+      button.setAttribute('aria-pressed', 'false')
+      button.addEventListener('click', () => {
+        for (const option of choices.querySelectorAll('button')) option.setAttribute('aria-pressed', String(option === button))
+        response.textContent = choice.feedback
+      })
+      choices.append(button)
+    }
+    choices.append(response)
+    paragraphs.push(choices)
+  }
   if (answer.practice?.choices?.length) {
     const practice = text('div', '', 'answer-practice')
-    const speaker = text('div', '', 'speaker speaker--inset')
+    const speaker = text('div', '', 'speaker')
     speaker.append(pose(practicePose))
     const words = text('div', '', 'speaker-words')
     words.append(block('ลองคิดต่อ', answer.practice.prompt, 'speaker-line'))
@@ -181,10 +201,13 @@ function showAnswer(answer, asked) {
     paragraphs.push(practice)
   }
   content.replaceChildren(...paragraphs)
-  copyText = [heading, 'คุณถาม ' + asked, answer.summary, answer.action,
-    ...answer.claims.map(claim => claim.text),
-    ...Array.from(cited.values(), source => [source.title, source.section, source.excerpt, sourceLink(source)?.href].filter(Boolean).join('\n')),
+  copyText = [heading, answer.summary, answer.action,
+    ...answer.claims.map(claim => [claim.text, ...claim.sourceIds.map(id => {
+      const source = cited.get(id)
+      return [source.kind, source.title, source.section, source.excerpt, source.url, 'ตรวจสอบ ' + source.checked].filter(Boolean).join(' · ')
+    })].join('\n')),
     answer.limits].filter(Boolean).join('\n\n')
+  document.body.dataset.result = answer.kind
   result.hidden = false
   resultLink.hidden = false
 }
@@ -209,7 +232,10 @@ fill.addEventListener('click', () => {
 })
 
 if (available) {
-  document.querySelector('#question-notice').textContent = 'โหมดทดลอง ระบบจะรับข้อความเพื่อค้นแหล่งอ้างอิงและจัดทำคำตอบ'
+  document.querySelector('#question-title').textContent = 'อยากถามเรื่องอะไร?'
+  document.querySelector('#question-notice').textContent = 'ทดลองถามเรื่องค่าจ้างหรือการขอเอกสารราชการ คำถามจะส่งไปยังระบบทดลองในเครื่องนี้'
+  form.hidden = false
+  submit.hidden = false
   document.querySelector('#consent-label').hidden = false
   submit.disabled = false
 }
@@ -231,6 +257,11 @@ form.addEventListener('submit', async event => {
   submit.textContent = 'ถาม'
   cancel.hidden = false
   status.textContent = 'รับคำถามแล้ว กำลังค้นแหล่งอ้างอิง'
+  const deadline = setTimeout(() => {
+    if (pending !== request) return
+    stop('')
+    retry(504)
+  }, 8000)
   const update = setTimeout(() => {
     if (pending === request) status.textContent = 'ยังค้นแหล่งอ้างอิงอยู่ คุณหยุดรอแล้วดูตัวอย่างหรือไปยังช่องทางราชการได้'
   }, 3000)
@@ -250,11 +281,14 @@ form.addEventListener('submit', async event => {
     const answer = await response.json()
     if (pending !== request) return
     showAnswer(answer, asked)
-    status.textContent = 'อ่านผลการค้นได้แล้ว'
+    status.textContent = 'อ่านคำตอบได้แล้ว'
+    resultTitle.focus({ preventScroll: true })
+    result.scrollIntoView({ block: 'start' })
   } catch {
     if (pending === request) retry()
   } finally {
     clearTimeout(update)
+    clearTimeout(deadline)
     if (pending === request) {
       pending = undefined
       submit.disabled = false

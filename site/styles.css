@@ -242,7 +242,7 @@ h3, p { font-size: var(--body); }
 
 /* A second voice inside an answer: the practice turn. Same floor, drawn at the
    size the answer's own column can carry. */
-.speaker--inset { --pose: 88px; --gap: 16px; }
+
 
 /* ---------- question desk ---------- */
 
@@ -304,9 +304,12 @@ h3, p { font-size: var(--body); }
 /* Where a question cannot be sent there is no field to type into. A reader must
    never be able to write into a control that cannot be submitted: the notice
    says so, and the desk keeps the two things that do work. */
-body[data-questions="disabled"] #question-form,
-body[data-questions="disabled"] .ask-button,
-body[data-questions="disabled"] #cancel-question { display: none; }
+#question-form[hidden], #ask[hidden] { display: none; }
+body[data-result] .ask-button { background: transparent; }
+.answer-followup button + button { margin-inline-start: 1rem; }
+.answer-followup button[aria-pressed="true"] { font-weight: 700; }
+.answer-followup [role="status"]:empty { display: none; }
+.worked-choices summary { min-block-size: 44px; }
 
 .question-actions a, .text-button {
   display: inline-flex;
@@ -551,20 +554,23 @@ details p { padding-block-end: .375rem; }
 
   .frame { inline-size: calc(100% - 4rem); }
 
-  /* The list is the one record that takes the whole frame, so at this width
-     its rows become two columns rather than seven short lines in a wide
-     column. The topic column is sized to its longest entry, so the link starts
-     at one constant x instead of trailing a hole behind every short topic. */
-  .sources li {
-    grid-template-columns: max-content minmax(0, 1fr);
+  .sources {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 2rem;
+  }
+
+  .sources li {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: baseline;
   }
 }
 
 @media print {
   :root { --paper: #fff; --ink: #000; --ink-soft: #000; --rule: #000; --signal: transparent; }
-  .exit { display: none; }
+  .exit, #question-form, .question-actions, .answer-result-actions, #question-status { display: none; }
+  details::details-content { content-visibility: visible; }
   .answer-action { border: 2px solid #000; }
 }
 

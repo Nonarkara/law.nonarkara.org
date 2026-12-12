@@ -9,7 +9,7 @@ const options = { redirect: 'manual', signal: AbortSignal.timeout(20000), header
 for (const [path, filename, status] of [
   ['', 'index.html', 200], ['styles.css', 'styles.css', 200], ['plex-thai.woff2', 'plex-thai.woff2', 200],
   ['plex-thai-700.woff2', 'plex-thai-700.woff2', 200], ['favicon.svg', 'favicon.svg', 200],
-  ['OFL.txt', 'OFL.txt', 200], ['question.js', 'question.js', 200],
+  ['OFL.txt', 'OFL.txt', 200], ['question.js', 'question.js', 200], ['question-result.js', 'question-result.js', 200],
   // The four drawings are part of the page, not decoration around it: a
   // deployment that reached the shell but not the art would look correct to a
   // probe that only compared the shell.

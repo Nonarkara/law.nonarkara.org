@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRightsReader } from './rights.js'
-import { selectQuestion } from './question/evidence.mjs'
+import { evidence, selectQuestion } from './question/evidence.mjs'
 import { questionResponse, readQuestion } from './question/request.mjs'
 
 const preview = process.env.ASK_FIRST_PREVIEW === '1'
@@ -14,7 +14,17 @@ if (preview && host !== '127.0.0.1') throw Error('The question preview binds to 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
 const reader = createRightsReader(resolve(process.env.RIGHTS_PUBLIC_DIR ?? 'data/rights-public'))
 const app = express()
+const holdFile = process.env.ASK_FIRST_HOLD_FILE
+const publicHeaders = Object.fromEntries(readFileSync(new URL('../deploy/headers', import.meta.url), 'utf8')
+  .split('\n').filter(line => line.startsWith('  ')).map(line => {
+    const separator = line.indexOf(':')
+    return [line.slice(0, separator).trim(), line.slice(separator + 1).trim()]
+  }))
 app.disable('x-powered-by')
+app.use((_req, res, next) => {
+  res.set(publicHeaders)
+  next()
+})
 if (preview) {
   app.use((_req, res, next) => {
     res.set('X-Robots-Tag', 'noindex, noarchive')
@@ -34,7 +44,18 @@ app.all('/api/question', async (req, res) => {
       body: Readable.toWeb(req), duplex: 'half',
     })
     const input = await readQuestion(request, origin)
-    result = input instanceof Response ? input : questionResponse(selectQuestion(input.question))
+    if (input instanceof Response) {
+      result = input
+    } else {
+      try {
+        const ids = holdFile ? JSON.parse(readFileSync(holdFile, 'utf8')) : []
+        const known = new Set(Object.values(evidence).map(source => source.id))
+        if (!Array.isArray(ids) || ids.some(id => !known.has(id))) throw Error('Invalid question hold list')
+        result = questionResponse(selectQuestion(input.question, undefined, new Set(ids)))
+      } catch {
+        result = questionResponse({ error: 'ตอนนี้ระบบตอบคำถามไม่พร้อมใช้งาน' }, 503)
+      }
+    }
   }
   res.set(Object.fromEntries(result.headers)).status(result.status).send(await result.text())
 })

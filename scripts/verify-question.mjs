@@ -45,6 +45,11 @@ try {
     await result.waitFor({ state: 'visible' })
   }
 
+  for (const control of [field, consent, submit]) {
+    const box = await control.boundingBox()
+    assert.ok(box && box.y + box.height <= 844, 'The first question controls fit on a 390×844 phone')
+  }
+
   const supplied = 'สมมติว่าร้านจ่ายเงินเดือนไม่ครบ ควรเริ่มสอบถามหน่วยงานไหน'
   await ask(supplied)
   assert.equal(await title.innerText(), 'คำตอบจากแหล่งอ้างอิง')
@@ -64,6 +69,11 @@ try {
   await ask('เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?')
   assert.equal(await title.innerText(), 'ขอรายละเอียดเพิ่ม')
   await assertPose('clarify')
+  const followup = result.locator('.answer-followup')
+  await followup.getByRole('button', { name: 'ยอดตรงกัน', exact: true }).click()
+  assert.match(await followup.getByRole('status').innerText(), /สลิปกับเดือนก่อน/)
+  await followup.getByRole('button', { name: 'ยอดไม่ตรงกัน', exact: true }).click()
+  assert.match(await followup.getByRole('status').innerText(), /รายการโอนใด/)
   assert.equal(await result.locator('blockquote').count(), 0)
   await ask('จะเริ่มเขียนคำขอข้อมูลข่าวสารยังไง')
   assert.equal(await title.innerText(), 'คำตอบจากแหล่งอ้างอิง')
@@ -161,6 +171,8 @@ try {
       return {
         figureOnFloor: +(floorTop - box(figure).bottom).toFixed(1),
         figureRatio: getComputedStyle(figure).aspectRatio,
+        practiceWidth: document.querySelector('.answer-practice .speaker-figure')?.getBoundingClientRect().width,
+        figureWidth: box(figure).width,
         practiceRatio: (() => {
           const practice = document.querySelector('.answer-practice .speaker-figure')
           return practice ? getComputedStyle(practice).aspectRatio : null
@@ -181,6 +193,9 @@ try {
       }
     })
     const where = `${width} answer`
+    assert.ok(Math.abs(state.figureWidth - state.practiceWidth) <= 2, `${where}: speakers have different widths`)
+    assert.equal(state.painted.filter(s => s.colour === 'rgb(244, 236, 54)' && s.isAction).length, 1,
+      `${where}: expected one yellow action after answering`)
     assert.equal(state.figureOnFloor, 0, `${where}: the figure does not stand on the floor`)
     assert.notEqual(state.figureRatio, 'auto',
       `${where}: the answer figure is not cut by the floor — its aspect-ratio never applied`)

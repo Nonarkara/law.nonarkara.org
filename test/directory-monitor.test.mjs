@@ -31,3 +31,15 @@ test('a certificate failure or changed host stays visible without retry', async 
   }, noRetry)
   assert.equal(redirect.status, 'unexpected-destination')
 })
+
+test('changed or expired answer passages enter review without renewing the approval date', async () => {
+  const { observePassage } = await import('../deploy/watch-directory.mjs')
+  const { evidence } = await import('../server/question/evidence.mjs')
+  const source = evidence.wageService
+  const request = content => async () => new Response(content, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+  assert.equal((await observePassage(source, request('<p>' + source.excerpt + '</p>'), '2027-01-10')).status, 'passage-found')
+  assert.equal((await observePassage(source, request('updated'), '2027-01-10')).status, 'passage-changed')
+  assert.equal((await observePassage(source, request(source.excerpt), '2027-01-11')).status, 'review-expired')
+  const redirected = await observePassage(source, async () => Response.redirect('https://example.org'), '2027-01-10')
+  assert.equal(redirected.status, 'needs-review')
+})

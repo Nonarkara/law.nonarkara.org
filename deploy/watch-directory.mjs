@@ -3,6 +3,8 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
+import { evidence } from '../server/question/evidence.mjs'
+import { bangkokDate } from '../site/question-result.js'
 
 export function destinations(html) {
   const urls = new Set()
@@ -52,11 +54,51 @@ export async function observe(start, request = fetch, pause = delay) {
   return { ...await probe(start, request), firstAttempt: first }
 }
 
+// Host changes, source edits and review expiry create an editorial task.
+export async function observePassage(source, request = fetch, today = bangkokDate()) {
+  const entry = { id: source.id, start: source.url, expires: source.expires }
+  if (today >= source.expires) return { ...entry, status: 'review-expired' }
+  try {
+    const response = await request(source.url, { redirect: 'manual', signal: AbortSignal.timeout(18000) })
+    if (!response.ok) {
+      await response.body?.cancel()
+      return { ...entry, status: 'needs-review', http: response.status }
+    }
+    const reader = response.body?.getReader()
+    if (!reader) return { ...entry, status: 'unconfirmed' }
+    const bytes = []
+    let size = 0
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > 2_000_000) {
+        await reader.cancel()
+        return { ...entry, status: 'unconfirmed', reason: 'source-size' }
+      }
+      bytes.push(Buffer.from(value))
+    }
+    const sourceBytes = Buffer.concat(bytes)
+    const charset = response.headers.get('content-type')?.match(/charset=([\w-]+)/i)?.[1]
+      ?? sourceBytes.toString('latin1').match(/charset=["']?([\w-]+)/i)?.[1]
+      ?? 'utf-8'
+    const toText = value => value.replace(/<[^>]*>|&nbsp;|\s+/gi, '')
+    const html = new TextDecoder(charset === 'tis-620' ? 'windows-874' : charset).decode(sourceBytes)
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    return { ...entry, status: toText(html).includes(toText(source.excerpt)) ? 'passage-found' : 'passage-changed' }
+  } catch (error) {
+    return { ...entry, status: 'unconfirmed', reason: error.cause?.code ?? error.name }
+  }
+}
+
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8')
-  const results = await Promise.all(destinations(html).map(url => observe(url)))
+  const [results, passages] = await Promise.all([
+    Promise.all(destinations(html).map(url => observe(url))),
+    Promise.all(Object.values(evidence).map(source => observePassage(source))),
+  ])
   const observedAt = new Date().toISOString()
-  console.log(JSON.stringify({ observedAt, results }, null, 2))
+  console.log(JSON.stringify({ observedAt, results, passages }, null, 2))
   if (process.env.GITHUB_STEP_SUMMARY) {
     const rows = results.map(r => {
       const detail = r.reason ?? r.http ?? r.status
@@ -64,6 +106,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       return '- ' + r.start + ' — ' + r.status + ' · ' + detail + first
     })
     appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-      ['## Official directory check', observedAt, ...rows, '', 'Unconfirmed connections require a check from another network.', ''].join('\n'))
+      ['## Official directory check', observedAt, ...rows, '', '## Question desk passages',
+        ...passages.map(source => `- ${source.id} · ${source.status} · ${source.start}`), '', 'Unconfirmed connections require a check from another network.', ''].join('\n'))
   }
 }

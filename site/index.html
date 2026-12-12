@@ -25,21 +25,21 @@
           </div>
           <div class="speaker-words">
             <h1 id="site-title">สิทธิในชีวิตจริง</h1>
-            <h2 id="question-title">อยากถามเรื่องอะไร?</h2>
+            <h2 id="question-title">ลองเช็กเรื่องเงินเดือน</h2>
           </div>
         </div>
         <div class="speaker-body">
-          <p id="question-notice">เปิดอ่านตัวอย่างและช่องทางราชการได้ ตอนนี้ยังส่งคำถามจากหน้านี้ไม่ได้</p>
-          <form id="question-form" method="post">
+          <p id="question-notice">ลองเทียบยอดในสลิปกับเงินที่เข้าบัญชี หรือเลือกช่องทางราชการตามเรื่องของคุณ</p>
+          <form id="question-form" method="post" hidden>
             <textarea id="question" rows="2" minlength="8" maxlength="1000" required autocomplete="off" aria-labelledby="question-title" aria-describedby="privacy-note question-notice"></textarea>
             <button type="button" class="text-button" id="fill-example" hidden>ลองถามเรื่องเงินเดือนเข้าไม่ครบ</button>
             <p id="privacy-note">อย่าใส่ชื่อ เลขบัตร หรือข้อมูลที่ระบุตัวคุณได้</p>
             <label id="consent-label" hidden><input type="checkbox" id="consent" required> ยินยอมให้ส่งคำถามนี้ไปประมวลผล</label>
           </form>
           <div class="question-actions">
-            <button type="submit" class="ask-button" id="ask" form="question-form" disabled>ถาม</button>
+            <button type="submit" class="ask-button" id="ask" form="question-form" hidden disabled>ถาม</button>
             <button type="button" class="text-button" id="cancel-question" hidden>หยุดรอ</button>
-            <a href="#worked-example">ดูตัวอย่างคำตอบ</a>
+            <a href="#worked-example">ลองดูกรณีเงินเดือน</a>
             <a href="#sources" id="agency-link">หาหน่วยงานที่ช่วยได้</a>
           </div>
           <p id="question-status" role="status"></p>
@@ -91,8 +91,8 @@
             <h3>สงสัยว่าถูกเลือกปฏิบัติหรือละเมิดสิทธิมนุษยชน</h3>
             <a data-official href="https://www.nhrc.or.th/th/public-service"><span>บริการประชาชนของสำนักงานคณะกรรมการสิทธิมนุษยชนแห่งชาติ&nbsp;<span aria-hidden="true">↗</span></span></a>
           </li>
-          <li>
-            <h3>สั่งของแล้วได้ของไม่ตรงที่ตกลง</h3>
+          <li id="consumer-agency" tabindex="-1">
+            <h3>ซื้อของแล้วไม่ได้ของหรือของไม่ตรงที่ตกลง</h3>
             <a data-official href="https://complaint.ocpb.go.th/"><span>ระบบร้องทุกข์ผู้บริโภคของ สคบ.&nbsp;<span aria-hidden="true">↗</span></span></a>
           </li>
           <li>
@@ -126,24 +126,22 @@
           <img class="speaker-pose" src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย">
         </div>
         <div class="speaker-words">
-          <h2 id="example-title">ตัวอย่างจากช่องทางราชการ</h2>
+          <h2 id="example-title">ลองเทียบสลิปกับยอดโอน</h2>
         </div>
       </div>
       <div class="speaker-body">
-        <p class="answer-asked" id="example-question"><strong class="label">คุณถาม</strong> เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?</p>
-        <p><strong class="label">ทำอะไรได้ตอนนี้</strong> ลองเทียบยอดสุทธิในสลิปกับยอดที่เข้าบัญชี ถ้ายอดตรงกันแต่ต่ำกว่าที่คาด ให้ดูว่ารายการไหนในสลิปเปลี่ยนไป</p>
-        <p><strong class="label">สิ่งที่ยังบอกไม่ได้</strong> ข้อมูลเท่านี้ยังสรุปไม่ได้ว่าการจ่ายเงินผิดกฎหมายหรือไม่</p>
-        <p>กรมสวัสดิการและคุ้มครองแรงงานมีช่องทางออนไลน์สำหรับยื่นคำร้องเรื่องเงินตามกฎหมายคุ้มครองแรงงาน</p>
-        <details>
-          <summary>อ่านข้อความจากแหล่งข้อมูล</summary>
-          <blockquote>ยื่นคำร้องออนไลน์ เกี่ยวกับสิทธิได้รับเงินตามกฎหมายคุ้มครองแรงงาน</blockquote>
-          <p><a href="https://www.opdc.go.th/vdo-channel/e-service_labor/">สำนักงาน ก.พ.ร. · คู่มือบริการออนไลน์ของกรมสวัสดิการและคุ้มครองแรงงาน</a></p>
-        </details>
-        <p><a href="https://eservice.labour.go.th/eservice/">ถามหน่วยงาน · กรมสวัสดิการและคุ้มครองแรงงาน</a></p>
-        <details>
-          <summary>ลองคิดต่อเมื่อมีรายการหักใหม่</summary>
-          <p>ถ้ายอดสุทธิในสลิปตรงกับเงินที่เข้า ให้เปรียบเทียบชื่อรายการและยอดที่หักกับสลิปเดือนก่อนก่อนถามว่ารายการนั้นคืออะไร</p>
-        </details>
+        <p id="example-question">เงินเดือนเดือนนี้เข้าบัญชีน้อยกว่าที่คาด เปิดสลิปแล้วลองเทียบยอดสุทธิกับยอดโอนในรอบจ่ายเดียวกัน คุณเห็นอะไร?</p>
+        <div class="worked-choices">
+          <details name="wage-case">
+            <summary>ยอดในสลิปตรงกับยอดที่โอน</summary>
+            <p>เทียบรายการรับและรายการหักกับสลิปเดือนก่อน จดว่ารายการไหนเปลี่ยน แล้วถามฝ่ายที่ออกสลิป</p>
+          </details>
+          <details name="wage-case">
+            <summary>ยอดในสลิปกับยอดที่โอนต่างกัน</summary>
+            <p>เทียบวันที่และยอดโอนของรอบเดียวกัน แล้วถามฝ่ายที่จ่ายเงินว่ารายการโอนใดตรงกับสลิปนี้</p>
+          </details>
+        </div>
+        <p><a href="https://www.opdc.go.th/vdo-channel/e-service_labor/">อ่านคู่มือบริการจากสำนักงาน ก.พ.ร.</a> <a href="#wage-agency">ดูช่องทางของกรมสวัสดิการและคุ้มครองแรงงาน</a></p>
       </div>
     </article>
 

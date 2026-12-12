@@ -53,7 +53,7 @@ test('public HTML keeps the question processor disabled and provides a static ex
 test('the public edition shows no control a reader can write into but not send', () => {
   // The desk keeps its two working links and drops the field and the button:
   // a reader must never be able to type into a question that cannot be sent.
-  assert.match(styles, /body\[data-questions="disabled"\] #question-form/)
-  assert.match(styles, /body\[data-questions="disabled"\] \.ask-button/)
+  assert.match(styles, /#question-form\[hidden\]/)
+  assert.match(styles, /#ask\[hidden\]/)
   assert.match(home, /<div class="question-actions">[\s\S]*?href="#worked-example"[\s\S]*?id="agency-link"/)
 })

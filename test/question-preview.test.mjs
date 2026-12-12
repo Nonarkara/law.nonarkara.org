@@ -32,7 +32,7 @@ test('an answer uses only the matched verified source; data expires without a re
 test('clarification and abstention have no legal claims or citations', () => {
   const result = selectQuestion(question, date)
   assert.equal(result.kind, 'clarify')
-  assert.equal(result.practice.choices.length, 2)
+  assert.equal(result.followup.length, 2)
   for (const q of ['ฟ้องค่าจ้างได้ภายในกี่วัน', 'ขอข้อมูลข่าวสาร ต้องเปิดเผยภายในกี่วัน', 'ค่าจ้างกับหมายศาลยื่นออนไลน์ได้ไหม']) {
     const result = selectQuestion(q, date)
     assert.equal(result.kind, 'abstain')
@@ -66,4 +66,42 @@ test('thirty fictional Thai prompts exercise supported and deliberately unsuppor
       assert.deepEqual(answer.sources, [], id)
     }
   }
+})
+
+test('a negated wage reference cannot outrank the active consumer question', () => {
+  const result = selectQuestion('ไม่ใช่เรื่องเงินเดือน อยากรู้ว่าซื้อของแล้วไม่ได้ของร้องเรียนที่ไหน', date)
+  assert.equal(result.kind, 'abstain')
+  assert.equal(result.help?.href, '#consumer-agency')
+  assert.deepEqual(result.claims, [])
+})
+
+test('the desk recognizes an ordinary wage paraphrase', () => {
+  const result = selectQuestion('เงินเดือนขาดไปสองพัน ควรถามใครดี', date)
+  assert.equal(result.kind, 'answer')
+  assert.equal(result.help?.href, '#wage-agency')
+})
+
+test('the evidence cutoff is in Bangkok and withdrawing a passage fails closed by topic', async () => {
+  const { bangkokDate } = await import('../site/question-result.js')
+  const wages = 'มีช่องทางไหนยื่นคำร้องออนไลน์เรื่องค่าจ้าง'
+  assert.equal(bangkokDate(new Date('2027-01-10T16:59:59Z')), '2027-01-10')
+  assert.equal(bangkokDate(new Date('2027-01-10T17:00:00Z')), '2027-01-11')
+  assert.equal(selectQuestion(wages, '2027-01-10').kind, 'answer')
+  assert.equal(selectQuestion(wages, '2027-01-11').kind, 'abstain')
+  const held = new Set(['opdc-wages-service'])
+  assert.deepEqual(selectQuestion(wages, date, held).claims, [])
+  assert.equal(selectQuestion('อยากขอเอกสารราชการ ต้องระบุอะไรบ้าง', date, held).kind, 'answer')
+})
+
+test('invalid, missing, expired or unrelated references invalidate the answer packet', async () => {
+  const { validAnswer } = await import('../site/question-result.js')
+  const answer = selectQuestion('มีช่องทางไหนยื่นคำร้องออนไลน์เรื่องค่าจ้าง', date)
+  assert.equal(validAnswer(answer, date), true)
+  const missing = structuredClone(answer)
+  missing.claims[0].sourceIds = ['oic-records-guidance']
+  assert.equal(validAnswer(missing, date), false)
+  const wrong = structuredClone(answer)
+  wrong.sources[0].url = 'https://example.org/'
+  assert.equal(validAnswer(wrong, date), false)
+  assert.equal(validAnswer(answer, '2027-01-11'), false)
 })
