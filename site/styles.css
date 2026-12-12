@@ -24,13 +24,15 @@
      The previous scale put display, section, lead and body within 8px of each
      other, so every line carried the same weight and the eye had no instruction
      about where to look first. */
-  --display: clamp(3rem, 1rem + 6.2vw, 6rem);
-  /* The promise the hero makes sits between the page's name and the sections
-     that deliver it. When it shared the section size, four headings carried
-     one weight and the eye had nowhere to land after the title. */
-  --promise: clamp(2rem, 1.15rem + 2.3vw, 3rem);
-  --section: clamp(1.5rem, 1.05rem + 0.95vw, 2rem);
-  --lead: 1.25rem;
+  /* Four levels, each a full 1.5x step above the one below it. Five levels
+     cannot hold that floor on a 366px phone — the fifth has to be either
+     smaller than body text or larger than the page name — so the directory's
+     topic and its link share the body size and are separated by weight and
+     underline instead. The law names "16px to 20px is not hierarchy"; this
+     ladder never asks a reader to see a 1.25x step. */
+  --display: clamp(3.375rem, 1rem + 6.2vw, 6rem);
+  --promise: clamp(2.25rem, 1rem + 2.3vw, 3.375rem);
+  --section: clamp(1.5rem, 0.6rem + 1.2vw, 2.25rem);
   --body: 1rem;
   --meta: 0.875rem;
 
@@ -200,9 +202,13 @@ h3, p { font-size: var(--body); }
 
 /* The opening gives the person first weight. The figure is a third of the
    frame and the title is set beside him at display size, so the two carry the
-   band between them — instead of a headline outweighing an avatar. */
+   band between them — instead of a headline outweighing an avatar.
+   The ceiling is in rem, not px: a reader who enlarges text gets a larger
+   figure rather than a fixed 288px one that shrinks against a 121px title and
+   stops being a third of the frame. At 100% text 18rem is exactly the 288px
+   this has always been. */
 .speaker--hero {
-  --pose: clamp(104px, 34vw, 288px);
+  --pose: clamp(104px, 34vw, 18rem);
   --gap: clamp(16px, 3vw, 32px);
   border-block-end-width: 5px;
 }
@@ -230,7 +236,7 @@ h3, p { font-size: var(--body); }
 .speaker--hero .speaker-words > * { position: relative; }
 
 .speaker-line {
-  font-size: var(--lead);
+  font-size: var(--body);
   line-height: 1.5;
 }
 
@@ -275,7 +281,7 @@ h3, p { font-size: var(--body); }
 }
 
 #question-notice {
-  font-size: var(--lead);
+  font-size: var(--body);
   line-height: 1.5;
 }
 
@@ -400,7 +406,7 @@ button {
 .answer-asked .label { margin-inline-end: .5rem; }
 
 .answer-summary {
-  font-size: var(--lead);
+  font-size: var(--body);
   font-weight: 700;
   line-height: 1.5;
 }
@@ -429,9 +435,26 @@ button {
   margin-inline-end: .5rem;
 }
 
-.answer-practice { margin-block-start: .75rem; }
+/* The practice turn is a new beat in the answer, not a continuation of it.
+   Removing its second portrait also removed the floor rule that said so, and
+   left three flat lines at body size. The rule comes back; the figure does not. */
+.answer-practice {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 2px solid var(--ink);
+}
+
+.answer-practice-prompt { font-weight: 700; }
 
 .answer-practice-prompt .label { margin-inline-end: .5rem; }
+
+/* An onward link appended straight to the action box matches none of the
+   44px rules, so the abstention's only next step shipped at 27px. */
+.answer-action > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
 
 .answer-result-actions {
   display: flex;
@@ -493,7 +516,7 @@ details p { padding-block-end: .375rem; }
   padding-block: .75rem;
 }
 
-.sources h3 { font-weight: 700; font-size: var(--lead); }
+.sources h3 { font-weight: 700; }
 
 .sources a {
   display: inline-flex;
@@ -565,6 +588,13 @@ details p { padding-block-end: .375rem; }
 
 /* ---------- wide screens ---------- */
 
+/* The breakpoint is deliberately in rem. A media query's rem resolves against
+   the reader's default font size, so a reader who doubles it is treated as
+   having a narrower screen: the two-column directory opens into one, and the
+   frame keeps the same measure in characters instead of the same measure in
+   pixels. A px breakpoint would hold the desktop layout and hand that reader
+   32px text in 690px columns. Browser zoom is unaffected — it scales CSS
+   pixels, so the query still flips at the same physical width. */
 @media (min-width: 49rem) {
   :root { --pose: 128px; --gap: 28px; }
 
@@ -583,16 +613,15 @@ details p { padding-block-end: .375rem; }
   }
 }
 
-/* At very large Thai text on a narrow phone, keep the opening to a few
-   full Thai lines so the field still follows the face and question. */
+/* At very large Thai text on a narrow phone, the figure yields so the words can
+   grow. The type ladder is not touched here: every step is a ratio in rem, so
+   it scales with the root and keeps its 1.5x floor at any text size.
+   Every figure yields, and the opening yields least: at 390px with 200% text
+   the hero alone used to drop to 97.5px against three 104px figures below it,
+   which inverts the one rule the opening exists to keep. */
 @media (max-width: 16em) {
-  /* Every step has to keep its order once the root doubles: name, promise,
-     section, topic, link. There is no room for wide ratios here, only for the
-     order itself. */
-  :root { --section: 1.1rem; --lead: 1.05rem; --body: 0.95rem; }
-  .speaker--hero { --pose: clamp(78px, 25vw, 104px); --gap: 12px; }
-  .speaker--hero h1 { font-size: 1.55rem; }
-  .speaker--hero h2 { font-size: 1.15rem; }
+  :root { --pose: clamp(78px, 25vw, 104px); --gap: 12px; }
+  .speaker--hero { --pose: clamp(88px, 28vw, 120px); --gap: 12px; }
 }
 
 @media print {

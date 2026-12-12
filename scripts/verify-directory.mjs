@@ -259,8 +259,19 @@ try {
           // assumed.
           nameSize: parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),
           promiseSize: parseFloat(getComputedStyle(document.querySelector('.speaker--hero h2')).fontSize),
-          sectionSize: parseFloat(getComputedStyle(document.querySelector('.speaker:not(.speaker--hero) h2')).fontSize),
-          askBottom: document.querySelector('#ask').getBoundingClientRect().bottom,
+          // The first non-hero speaker in document order is #result-title, inside
+          // the hidden result section. Measure a heading that is actually on screen.
+          sectionSize: parseFloat(getComputedStyle(
+            [...document.querySelectorAll('.speaker:not(.speaker--hero) h2')]
+              .find(node => node.getClientRects().length > 0)).fontSize),
+          topicWeight: getComputedStyle(document.querySelector('.sources h3')).fontWeight,
+          linkWeight: getComputedStyle(document.querySelector('.sources a')).fontWeight,
+          // The census has to see invisible paint too, or a yellow surface moved
+          // onto a hidden control counts as an action the reader can never see.
+          paintedVisible: [...document.querySelectorAll('*')].filter(node =>
+            node.getClientRects().length > 0 && getComputedStyle(node).backgroundColor !== 'rgba(0, 0, 0, 0)'
+            && node.matches('.ask-button, .answer-action, .worked-choices'))
+            .map(node => node.className),
           agencyBottom: document.querySelector('#agency-link').getBoundingClientRect().bottom,
           // A control the reader can write into, on a build that cannot send
           // what they wrote, is a dead control. The desk keeps its two working
@@ -305,9 +316,34 @@ try {
       const broken = layout.poses.filter(pose => !pose.loaded).map(pose => pose.src)
       assert.deepEqual(broken, [], `${size}: a pose failed to load: ${broken.join(', ')}`)
       assert.ok(layout.poses.length >= 4, `${size}: expected a pose on every speaking section, found ${layout.poses.length}`)
+      // The opening carries the first weight, at every width and text size. At
+      // 390 with 200% text the hero was 97.5px against three 104px figures
+      // below it, and the share window below could not see the inversion.
+      const below = layout.poses.filter(pose => !pose.src.endsWith('dr-non-listens.webp'))
+      assert.ok(below.length >= 3, `${size}: expected figures below the opening, found ${below.length}`)
+      const widest = below.reduce((most, pose) => Math.max(most, pose.width), 0)
+      assert.ok(layout.pose.width > widest,
+        `${size}: the opening figure (${layout.pose.width}px) is not the largest — a figure below it is ${widest}px`)
+      // The public page has four speaking sections and four drawings, so no
+      // drawing may appear twice there. The desk has a fifth slot — the answer
+      // pose, which has to match the state it is answering in — so one repeat
+      // is structural there and is not asserted.
+      if (!layout.questionsEnabled) {
+        const sources = layout.poses.map(pose => pose.src)
+        assert.equal(new Set(sources).size, sources.length,
+          `${size}: the same drawing appears twice on the public page: ${sources.join(', ')}`)
+      }
       if (!large) {
-        assert.ok(layout.askBottom <= height, `${size}: submit is below the first screen`)
-        assert.ok(layout.agencyBottom <= height, `${size}: agency shortcut is below the first screen`)
+        // There is no submit button to measure here. This gate runs with script
+        // disabled, where the ask button is hidden on both builds, so the
+        // assertion was either vacuous (a hidden rect is 0, and 0 <= height) or,
+        // once it demanded a real rect, simply wrong: it failed the desk, whose
+        // button is legitimately hidden until script runs. The question gate
+        // measures the desk with script running and asserts there that the
+        // field, the consent box and the submit button all fit on the first
+        // screen, at both widths.
+        assert.ok(layout.agencyBottom > 0 && layout.agencyBottom <= height,
+          `${size}: the agency shortcut is not on the first screen`)
         // The style contract: in a scene with commissioned art the first weight
         // is the person. A figure that is a seventh of the frame beside a
         // headline twice its height is an avatar, not a person — and one that
@@ -324,13 +360,19 @@ try {
         assert.ok(Math.max(...starts) - Math.min(...starts) <= 2,
           `${size}: directory links are on different columns: ${starts.join(', ')}`)
       }
-      assert.ok(layout.topicSize > layout.linkSize,
-        `${size}: the directory topic (${layout.topicSize}px) does not outrank its link (${layout.linkSize}px)`)
-      // name > promise > section > topic > link, at every width and text size.
-      const order = [['name', layout.nameSize], ['promise', layout.promiseSize], ['section', layout.sectionSize], ['topic', layout.topicSize], ['link', layout.linkSize]]
+      // Five levels cannot hold a 1.5x floor on a 366px phone, so the topic and
+      // its link are one level and the topic outranks it by weight instead.
+      assert.ok(Number(layout.topicWeight) > Number(layout.linkWeight),
+        `${size}: the directory topic (weight ${layout.topicWeight}) does not outrank its link (weight ${layout.linkWeight})`)
+      assert.equal(layout.topicSize, layout.linkSize,
+        `${size}: the topic (${layout.topicSize}px) and its link (${layout.linkSize}px) are meant to be one level`)
+      // name > promise > section > row, each a full 1.5x step. An assertion of
+      // mere order passed a build collapsed to 1.01x, so the ratio is asserted.
+      const order = [['name', layout.nameSize], ['promise', layout.promiseSize], ['section', layout.sectionSize], ['row', layout.linkSize]]
       for (let i = 1; i < order.length; i++) {
-        assert.ok(order[i - 1][1] > order[i][1],
-          `${size}: the ${order[i - 1][0]} (${order[i - 1][1]}px) does not outrank the ${order[i][0]} (${order[i][1]}px)`)
+        const ratio = order[i - 1][1] / order[i][1]
+        assert.ok(ratio >= 1.5,
+          `${size}: the ${order[i - 1][0]} (${order[i - 1][1]}px) is only ${ratio.toFixed(3)}x the ${order[i][0]} (${order[i][1]}px) — the floor is 1.5x`)
       }
       // The system is the design, so it is asserted at every width and text
       // size rather than described in a comment.
@@ -386,10 +428,13 @@ try {
         && !(surface.isControl && surface.colour === paper)
         && !(surface.isAction && surface.colour === signal))
       assert.deepEqual(stray, [], `${size}: a surface is painted that is neither the page nor its action: ${stray.map(s => `${s.name} ${s.colour}`).join(', ')}`)
-      const actions = layout.painted.filter(surface => surface.isAction)
-      // One yellow surface marks where to act. This pass runs with script
-      // disabled: the build that cannot ask must mark its exercise, and the
-      // desk — whose ask button only exists with script — must mark nothing.
+      // One yellow surface marks where to act, and it has to be one the reader
+      // can actually see. Counting painted-but-hidden surfaces let a build that
+      // marks nothing pass, so visibility and identity are both asserted.
+      const expected = layout.questionsEnabled ? [] : ['worked-choices']
+      assert.deepEqual(layout.paintedVisible, expected,
+        `${size}: the visible action surface(s) are ${JSON.stringify(layout.paintedVisible)}, expected ${JSON.stringify(expected)}`)
+      const actions = layout.painted.filter(surface => surface.isAction && surface.colour === signal)
       assert.equal(actions.length, layout.questionsEnabled ? 0 : 1,
         `${size}: ${actions.length} yellow action surface(s) on the page`)
       console.log(`${size}: first source ends at ${Math.round(layout.links[0].bottom)}px`)

@@ -1,0 +1,54 @@
+name: Geometry gates
+# The directory and question gates are the only things that measure the rendered
+# page: hierarchy ratios, the single action surface, one voice per answer, tap
+# targets in all three answer states. They were a manual ritual, so a commit
+# that broke any of them left CI green. This job runs them on every push.
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # The gates take a Playwright entry and a browser path as arguments, so the
+      # browser is installed here rather than pinned into the project's own
+      # dependencies.
+      - name: Install a browser
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Measure the public build and the question desk
+        shell: bash
+        run: |
+          set -euo pipefail
+          node deploy/export.mjs
+          # One committed server for both CI and every local measurement, so a
+          # gate can never be pointed at a different server than it was written
+          # against. The desk needs no data directory: it serves site/ and the
+          # reviewed router, and data/ is not in the repository.
+          node scripts/serve-public.mjs "$PWD/.public-site" 8502 &
+          static=$!
+          ASK_FIRST_PREVIEW=1 PORT=8501 node server/index.js &
+          desk=$!
+          trap 'kill "$static" "$desk" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8502/ >/dev/null
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8501/ >/dev/null
+          entry="$PWD/node_modules/playwright/index.mjs"
+          browser="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          echo "=== public build ==="
+          node scripts/verify-directory.mjs http://127.0.0.1:8502 "$entry" "$browser"
+          echo "=== question desk ==="
+          node scripts/verify-directory.mjs http://127.0.0.1:8501 "$entry" "$browser"
+          node scripts/verify-question.mjs http://127.0.0.1:8501 "$entry" "$browser"

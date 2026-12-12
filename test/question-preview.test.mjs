@@ -164,7 +164,7 @@ test('realistic phrasing routes as reviewed, and only supported answers carry cl
   const cases = JSON.parse(await (await import('node:fs/promises')).readFile(
     new URL('./fixtures/question-probe.json', import.meta.url), 'utf8',
   ))
-  assert.equal(cases.length, 34)
+  assert.equal(cases.length, 38)
   const misses = []
   for (const [id, input, expected] of cases) {
     const result = selectQuestion(input, date)
@@ -185,7 +185,7 @@ test('the supported-coverage gate holds on realistic phrasing', async () => {
   ))
   const supported = cases.filter(([, , expected]) => expected === 'answer')
   const answered = supported.filter(([, input]) => selectQuestion(input, date).kind === 'answer')
-  assert.equal(supported.length, 13)
+  assert.equal(supported.length, 16)
   assert.ok(answered.length / supported.length >= 0.8,
     `supported coverage ${answered.length}/${supported.length} is below the 80% gate`)
 })
@@ -204,4 +204,23 @@ test('the desk never describes itself as an experiment on a machine', async () =
     (await import('node:fs')).readFileSync(new URL('../site/question.js', import.meta.url), 'utf8'),
     /ระบบทดลองในเครื่องนี้/,
   )
+})
+
+// A reader who asks about wages and happens to mention an agency and a document
+// must keep their wage answer and its onward link. An existence detector that
+// fires on a bare mention takes the referral away and asks about a document the
+// reader never raised.
+test('a bare agency-and-document mention never diverts a wage or shopper question', () => {
+  for (const [input, kind, href] of [
+    ['เงินเดือนจ่ายช้า จะร้องเรียนที่ไหน ไม่แน่ใจว่าเทศบาลมีเอกสารรายงานไว้ไหม', 'answer', '#wage-agency'],
+    ['ค่าจ้างเข้าไม่ครบ จะยื่นคำร้องที่ไหน ไม่แน่ใจว่าเทศบาลมีเอกสารรายงานไว้ไหม', 'answer', '#wage-agency'],
+    ['เงินเดือนโอนน้อย มีช่องทางไหน อยากรู้ว่าหน่วยงานรัฐจัดทำบันทึกไว้แล้วหรือยัง', 'answer', '#wage-agency'],
+    ['ซื้อของที่ร้านไม่ส่ง ควรร้องเรียนที่ไหน ไม่แน่ใจว่าเทศบาลมีเอกสารรายงานไว้ไหม', 'abstain', '#consumer-agency'],
+  ]) {
+    const result = selectQuestion(input, date)
+    assert.equal(result.kind, kind, input)
+    assert.equal(result.help?.href ?? null, href, `${input} lost its onward link`)
+  }
+  // A pure existence question is still an existence question.
+  assert.equal(selectQuestion('ไม่แน่ใจว่าเทศบาลเคยทำรายงานไว้ไหม หรือต้องขอให้ทำใหม่', date).kind, 'clarify')
 })

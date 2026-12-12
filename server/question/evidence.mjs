@@ -87,7 +87,12 @@ function lookup(question, date, holds) {
         : { label: 'เรื่องเอกสารราชการ', feedback: 'จดชื่อเอกสาร ช่วงเวลา และหน่วยงานที่น่าจะมีเอกสาร แล้วถามเรื่องนี้แยกอีกครั้ง' },
     ])
   }
-  if (!mixed && (records || agencyDocument.test(query)) && asksAboutExistence.test(query)) {
+  // An existence question is only an existence question when the reader is not
+  // actually asking about wages or a purchase. Without this guard a wage
+  // question that happens to mention an agency and a document was diverted into
+  // a clarification about a document the reader never raised, and lost the one
+  // onward link the desk could give them.
+  if (!mixed && !wage && !shopper && (records || agencyDocument.test(query)) && asksAboutExistence.test(query)) {
     return clarification('เอกสารนี้มีอยู่แล้ว หรืออยากให้หน่วยงานจัดทำขึ้นใหม่?', 'ลองแยกสองกรณีก่อนร่างคำขอ', [
       { label: 'มีเอกสารอยู่แล้ว', feedback: 'จดชื่อเอกสารหรือเรื่องที่ครอบคลุม ช่วงเวลา และหน่วยงานที่เก็บเอกสาร' },
       { label: 'ยังไม่แน่ใจหรืออยากให้ทำใหม่', feedback: 'ถามหน่วยงานว่ามีเอกสารหรือข้อมูลเดิมที่ตรงกับเรื่องนี้อยู่แล้วไหม' },

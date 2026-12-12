@@ -45,10 +45,21 @@ try {
     await result.waitFor({ state: 'visible' })
   }
 
-  for (const control of [field, consent, submit]) {
-    const box = await control.boundingBox()
-    assert.ok(box && box.y + box.height <= 844, 'The first question controls fit on a 390×844 phone')
+  // The first screen has to hold the whole question: the field, the consent box
+  // and the submit button, at both widths the desk is measured at. This is the
+  // assertion the directory gate cannot make — it runs without script, where the
+  // submit button is hidden on both builds and its rect is 0.
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height })
+    await page.reload()
+    for (const control of [field, consent, submit]) {
+      const box = await control.boundingBox()
+      assert.ok(box && box.y + box.height <= height,
+        `the first question controls fit on a ${width}×${height} screen`)
+    }
   }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
 
   const supplied = 'สมมติว่าร้านจ่ายเงินเดือนไม่ครบ ควรเริ่มสอบถามหน่วยงานไหน'
   await ask(supplied)
@@ -220,6 +231,29 @@ try {
       && !(surface.isAction && surface.colour === signal))
     assert.deepEqual(stray, [], `${where}: a surface is painted that is neither the page nor its action: ${stray.map(s => `${s.name} ${s.colour}`).join(', ')}`)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${where}: horizontal overflow`)
+
+    // Every state, every control. The abstention's only onward link was 27px
+    // and the gate measured only the answer state, so it shipped green. Links
+    // and buttons carry the 44px target; a dense choice keeps the 32px floor the
+    // style contract names for it, so nothing can regress below either.
+    for (const [kind, asked] of [
+      ['answer', supplied],
+      ['clarify', 'เงินเดือนเดือนนี้เข้าไม่ครบ ควรเริ่มเช็กอะไร?'],
+      ['abstain', 'รหัสทดสอบ ลองถามว่าฟ้องค่าจ้างได้ภายในกี่วัน'],
+    ]) {
+      await ask(asked)
+      const short = await page.evaluate(() => [...document.querySelectorAll('#question-result a[href], #question-result button, #question-result summary')]
+        .filter(node => node.getClientRects().length > 0)
+        .map(node => {
+          const height = Math.round(node.getBoundingClientRect().height)
+          return { text: node.textContent.trim().slice(0, 24), height, floor: node.tagName === 'SUMMARY' ? 32 : 44 }
+        })
+        .filter(node => node.height < node.floor))
+      assert.deepEqual(short, [],
+        `${width} ${kind}: ${short.length} control(s) below their floor — ${short.map(l => `${l.text} ${l.height}px < ${l.floor}px`).join(', ')}`)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+      assert.equal(overflow, false, `${width} ${kind}: horizontal overflow`)
+    }
   }
 
   // Every pose asset, not only the one this state is showing. The abstention
