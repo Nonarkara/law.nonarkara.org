@@ -100,6 +100,9 @@ test('invalid, missing, expired or unrelated references invalidate the answer pa
   const missing = structuredClone(answer)
   missing.claims[0].sourceIds = ['oic-records-guidance']
   assert.equal(validAnswer(missing, date), false)
+  const mispaired = structuredClone(missing)
+  mispaired.sources = selectQuestion('อยากขอเอกสารราชการ ต้องระบุอะไรบ้าง', date).sources
+  assert.equal(validAnswer(mispaired, date), false)
   const wrong = structuredClone(answer)
   wrong.sources[0].url = 'https://example.org/'
   assert.equal(validAnswer(wrong, date), false)

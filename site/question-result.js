@@ -5,6 +5,11 @@ const paths = new Map([
   ['oic-records-guidance', 'https://www.oic.go.th/content/cmt_gov.html'],
 ])
 
+const claimSources = new Map([
+  ['wage-portal', 'opdc-wages-service'],
+  ['records-intake', 'oic-records-guidance'],
+])
+
 export function bangkokDate(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
@@ -34,11 +39,10 @@ export function validAnswer(answer, today = bangkokDate()) {
   }
   const used = new Set()
   for (const claim of answer.claims) {
-    if (!nonempty(claim?.text) || !Array.isArray(claim.sourceIds) || !claim.sourceIds.length) return false
-    for (const id of claim.sourceIds) {
-      if (!ids.has(id)) return false
-      used.add(id)
-    }
+    const source = claimSources.get(claim?.id)
+    if (!source || !nonempty(claim.text) || !Array.isArray(claim.sourceIds) ||
+        claim.sourceIds.length !== 1 || claim.sourceIds[0] !== source || !ids.has(source)) return false
+    used.add(source)
   }
   return used.size === ids.size
 }
