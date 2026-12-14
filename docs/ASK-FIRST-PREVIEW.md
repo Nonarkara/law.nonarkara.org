@@ -32,10 +32,19 @@ One family, IBM Plex Sans Thai, in two real weights: `plex-thai.woff2` (400) and
 
 ## Reading and release checks
 
-The opening figure takes 25–60% of its frame at default text. Answer and practice share the secondary scale. The directory stacks on phones and at enlarged text where columns no longer fit. Rows share the desktop columns. At 200% text, the document may scroll and the exit stays accessible. The static fallback and enabled desk also use the same two current local Thai font weights.
+The opening figure takes 25–60% of its frame at default text. The result portrait speaks for the answer, with practice following as a short text turn. The directory stacks on phones and at enlarged text where columns no longer fit. Rows share the desktop columns. At 200% text, the document may scroll and the exit stays accessible. The static fallback and enabled desk also use the same two current local Thai font weights.
 
 The preview uses a curated local lookup, with a separately runnable fixture replay of Non-Writer retrieval. The public Worker continues serving the no-script case and directory. The example practices checking two records and links to the agency's own reference. It can work when the associated answer has expired or been held because it carries no quoted service claim.
 
 The question endpoint reads an optional private file from `ASK_FIRST_HOLD_FILE` per request. Use a JSON array of source IDs, such as `["opdc-wages-service"]`. Initialize the file to `[]` before starting with that flag. Replace it atomically to hold a passage before review. The desk withdraws dependent claims on the next request and leaves other eligible topics available. To clear an approved hold, return its ID to review first and update the file after review. An invalid or missing configured file makes the endpoint temporarily unavailable. Source observation reports a missing or expired passage without extending the review date.
 
 The production checks verify the static asset inventory and Thai 404. The first-screen and answer-state verifiers exercise the rendered interaction. Run the private replay using the pinned snapshot. Before a public question pilot, bring the blind comparison, Thai legal review, reader pilot and release approval described in the candidate plan.
+
+
+## Clarifications and reviewed editions
+
+The local desk answers from the two approved guidance sources in `server/question/catalogue.mjs`. A clarification offers two authored choices. Clicking one sends the original question and its choice ID to the same local endpoint. The server resolves the original clarification again and accepts only its offered choices. It checks expiry and the hold file again before returning a claim. The page keeps the other choice available and clears the question and choices on reset, exit or restored navigation.
+
+The public browser bundle carries hashes of the authored preview packets in `site/question-result.js`. An edition seal binds the whole packet, including the summary, action, quotation, authority, reference URL, date, choices and practice. Update a seal only as part of reviewing the catalogue change. The normal test suite verifies that the checked-in seals still match. The seal records the authored text revision under test. Thai legal sign-off and source approval have their own review process.
+
+The private Non-Writer replay test passes a candidate passage into this same gate. The candidate must match the approved URL and exact excerpt. A candidate from the same page with different text does not produce a claim. Normal preview answering works from the local catalogue.

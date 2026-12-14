@@ -5,7 +5,16 @@ import { createHash } from 'node:crypto'
 
 const host = 'https://law.nonarkara.org/'
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-const options = { redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { 'Cache-Control': 'no-cache' } }
+async function fetchPublic(url) {
+  try {
+    const response = await fetch(url, {
+      redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { 'Cache-Control': 'no-cache' },
+    })
+    return { response, bytes: await response.arrayBuffer() }
+  } catch (error) {
+    throw Error(`Could not verify ${url}: ${error.message}`, { cause: error })
+  }
+}
 for (const [path, filename, status] of [
   ['', 'index.html', 200], ['styles.css', 'styles.css', 200], ['plex-thai.woff2', 'plex-thai.woff2', 200],
   ['plex-thai-700.woff2', 'plex-thai-700.woff2', 200], ['favicon.svg', 'favicon.svg', 200],
@@ -20,9 +29,9 @@ for (const [path, filename, status] of [
   ['rights/not-released.html', '404.html', 404],
   ['data/active.json', '404.html', 404], ['.git/config', '404.html', 404],
 ]) {
-  const response = await fetch(new URL(path, host), options)
+  const { response, bytes } = await fetchPublic(new URL(path, host))
   assert.equal(response.status, status, path)
-  const digest = hash(new Uint8Array(await response.arrayBuffer()))
+  const digest = hash(new Uint8Array(bytes))
   assert.equal(digest, hash(await readFile(new URL('../site/' + filename, import.meta.url))), path + ' content')
   assert.equal(response.headers.get('referrer-policy'), 'no-referrer')
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
@@ -30,7 +39,7 @@ for (const [path, filename, status] of [
   assert.equal(response.headers.get('set-cookie'), null)
   console.log(status, '/' + path, digest.slice(0, 16))
 }
-const redirect = await fetch(host.replace('https:', 'http:'), options)
+const { response: redirect } = await fetchPublic(host.replace('https:', 'http:'))
 assert.equal(redirect.status, 308, 'HTTP must upgrade to HTTPS')
 assert.equal(redirect.headers.get('location'), host)
 console.log('308', 'HTTP to HTTPS')

@@ -224,3 +224,60 @@ test('a bare agency-and-document mention never diverts a wage or shopper questio
   // A pure existence question is still an existence question.
   assert.equal(selectQuestion('ไม่แน่ใจว่าเทศบาลเคยทำรายงานไว้ไหม หรือต้องขอให้ทำใหม่', date).kind, 'clarify')
 })
+
+test('refund destinations depend on the underlying transaction', () => {
+  const bank = selectQuestion('ธนาคารหักค่าธรรมเนียม อยากขอคืนเงิน ต้องติดต่อใคร', date)
+  const shop = selectQuestion('ร้านส่งสินค้าไม่ตรง อยากขอคืนเงิน ต้องติดต่อใคร', date)
+  const debt = selectQuestion('อยากขอเงินคืนจากเพื่อนที่ยืมไป จะติดต่อใคร', date)
+  assert.equal(bank.help.href, '#bank-agency')
+  assert.equal(shop.help.href, '#consumer-agency')
+  assert.equal(debt.help, undefined)
+  for (const result of [bank, shop, debt]) assert.deepEqual(result.claims, [])
+})
+
+test('the wage action changes when the reader asks for a filing site', () => {
+  const first = 'ที่ทำงานยังโอนค่าแรงมาไม่ครบ '
+  assert.equal(selectQuestion(first + 'ขอเว็บที่รับแจ้งเรื่องค่าแรงหน่อย', date).edition, 'wage')
+  assert.equal(selectQuestion(first + 'อยากเช็กยอดก่อน', date).edition, 'comparePay')
+})
+
+test('a continuation must belong to its clarification and observes a new hold', async () => {
+  const q = 'ขอข้อมูลจากเทศบาล ไม่แน่ใจว่าเขาเคยทำรายงานไว้ไหมหรือต้องทำใหม่ เริ่มอย่างไร'
+  const sendChoice = async (choice, held = []) => {
+    const reply = await answerQuestion(q, {
+      select: selectQuestion, choice, holdFile: 'hold.json', readFile: () => JSON.stringify(held),
+    })
+    return { status: reply.status, packet: await reply.json() }
+  }
+  assert.equal((await sendChoice('wage')).status, 400)
+  assert.equal((await sendChoice('records')).packet.edition, 'records')
+  assert.equal((await sendChoice('findRecords')).packet.edition, 'findRecords')
+  const withdrawn = await sendChoice('records', ['oic-records-guidance'])
+  assert.equal(withdrawn.packet.edition, 'generic')
+  assert.deepEqual(withdrawn.packet.claims, [])
+  const invalid = await readQuestion(request({ question: q, choice: 1, consent: true }), origin)
+  assert.equal(invalid.status, 400)
+})
+
+test('each reviewed edition is sealed and changing content invalidates it', async () => {
+  const { verifiedAnswer } = await import('../site/question-result.js')
+  const { editions, reviewedResult } = await import('../server/question/catalogue.mjs')
+  for (const id of Object.keys(editions)) assert.equal(await verifiedAnswer(reviewedResult(id, date), date), true, id)
+
+  const answer = reviewedResult('wage', date)
+  for (const field of ['summary', 'action', 'limits']) {
+    const changed = { ...answer, [field]: 'ข้อความทดสอบ' }
+    assert.equal(await verifiedAnswer(changed, date), false, field)
+  }
+  for (const field of ['excerpt', 'title', 'expires']) {
+    const changed = structuredClone(answer)
+    changed.sources[0][field] = field === 'expires' ? '2027-02-31' : 'ข้อความทดสอบ'
+    assert.equal(await verifiedAnswer(changed, date), false, field)
+  }
+  const practice = structuredClone(answer)
+  practice.practice.choices[0].feedback = 'ข้อความทดสอบ'
+  assert.equal(await verifiedAnswer(practice, date), false)
+  const revised = structuredClone(answer)
+  revised.claims[0].text = 'ข้อความทดสอบ'
+  assert.equal(await verifiedAnswer(revised, date), false)
+})

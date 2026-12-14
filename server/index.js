@@ -48,7 +48,7 @@ app.all('/api/question', async (req, res) => {
     if (input instanceof Response) {
       result = input
     } else {
-      result = answerQuestion(input.question, { holdFile, select: selectQuestion })
+      result = await answerQuestion(input.question, { holdFile, select: selectQuestion, choice: input.choice })
     }
   }
   res.set(Object.fromEntries(result.headers)).status(result.status).send(await result.text())

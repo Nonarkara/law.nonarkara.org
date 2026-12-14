@@ -1,4 +1,4 @@
-import { validAnswer } from './question-result.js'
+import { verifiedAnswer } from './question-result.js'
 
 const form = document.querySelector('#question-form')
 const question = document.querySelector('#question')
@@ -31,6 +31,7 @@ const poses = {
 }
 
 let pending
+let followupThread
 let copyText = ''
 
 function text(tag, value, className) {
@@ -86,18 +87,19 @@ function clearResult() {
   resultAsked.replaceChildren()
   resultAsked.hidden = true
   content.replaceChildren()
+  followupThread = undefined
   copyText = ''
   copyStatus.textContent = ''
 }
 
-function showAnswer(answer, asked) {
-  if (!validAnswer(answer)) throw Error('Unexpected answer shape')
+function showAnswer(answer, asked, chosen) {
   const heading = {
     answer: 'คำตอบจากแหล่งอ้างอิง',
+    next: 'ขั้นต่อไป',
     clarify: 'ขอรายละเอียดเพิ่ม',
     abstain: 'หลักฐานยังไม่พอที่จะตอบ',
   }[answer.kind]
-  const figure = poses[answer.kind]
+  const figure = poses[answer.kind === 'next' ? 'answer' : answer.kind]
 
   resultTitle.textContent = heading
   resultPose.src = figure.src
@@ -134,9 +136,11 @@ function showAnswer(answer, asked) {
   const helpId = typeof referral?.href === 'string' && /^#[a-z][a-z0-9-]*$/.test(referral.href)
     ? referral.href.slice(1)
     : ''
-  if (helpId && document.getElementById(helpId)?.matches('.directory li, .directory #sources') && typeof referral.label === 'string') {
+  const listed = helpId && document.getElementById(helpId)?.matches('.directory li, .directory #sources')
+  const citedDestination = answer.sources.some(source => source.url === referral?.href)
+  if ((listed || citedDestination) && typeof referral.label === 'string') {
     const help = text('a', referral.label)
-    help.href = '#' + helpId
+    help.href = referral.href
     const paragraph = text('p', '', 'answer-help')
     paragraph.append(text('strong', 'ถามหน่วยงาน', 'label'), ' ', help)
     action.append(paragraph)
@@ -145,22 +149,26 @@ function showAnswer(answer, asked) {
     help.href = '#sources'
     action.append(help)
   }
-  if (answer.followup) {
+  if (answer.followup) followupThread = { asked, choices: answer.followup }
+  if (followupThread) {
     const choices = text('div', '', 'answer-followup')
+    if (chosen) choices.setAttribute('aria-label', 'เปลี่ยนตัวเลือก')
     const response = text('p', '')
     response.setAttribute('role', 'status')
-    for (const choice of answer.followup) {
+    response.id = 'continuation-status'
+    for (const choice of followupThread.choices) {
       const button = text('button', choice.label, 'text-button')
       button.type = 'button'
-      button.setAttribute('aria-pressed', 'false')
+      button.setAttribute('aria-pressed', String(choice.id === chosen))
       button.addEventListener('click', () => {
-        for (const option of choices.querySelectorAll('button')) option.setAttribute('aria-pressed', String(option === button))
-        response.textContent = choice.feedback
+        if (!followupThread || pending || !consent.checked) return
+        void askQuestion(followupThread.asked, choice.id)
       })
       choices.append(button)
     }
     choices.append(response)
-    action.insertBefore(choices, action.children[2] ?? null)
+    if (chosen) action.append(choices)
+    else action.insertBefore(choices, action.children[2] ?? null)
   }
   if (answer.practice?.choices?.length) {
     // One voice per answer. The answer's own figure already carries the
@@ -219,7 +227,7 @@ if (available) {
   submit.disabled = false
 }
 
-form.addEventListener('submit', async event => {
+form.addEventListener('submit', event => {
   event.preventDefault()
   const asked = question.value.trim()
   if (!available || pending || !consent.checked) return
@@ -230,41 +238,48 @@ form.addEventListener('submit', async event => {
   }
 
   clearResult()
+  void askQuestion(asked)
+})
+
+async function askQuestion(asked, choice) {
+  const progress = choice ? document.querySelector('#continuation-status') : status
   const request = new AbortController()
   pending = request
   submit.disabled = true
   submit.textContent = 'ถาม'
-  cancel.hidden = false
-  status.textContent = 'รับคำถามแล้ว กำลังค้นแหล่งอ้างอิง'
+  cancel.hidden = !!choice
+  progress.textContent = choice ? 'กำลังเปิดขั้นต่อไป' : 'รับคำถามแล้ว กำลังค้นแหล่งอ้างอิง'
   const deadline = setTimeout(() => {
     if (pending !== request) return
     stop('')
-    retry(504)
+    retry(504, progress)
   }, 8000)
   const update = setTimeout(() => {
-    if (pending === request) status.textContent = 'ยังค้นแหล่งอ้างอิงอยู่ คุณหยุดรอแล้วดูตัวอย่างหรือไปยังช่องทางราชการได้'
+    if (pending === request) progress.textContent = 'ยังค้นแหล่งอ้างอิงอยู่ คุณหยุดรอแล้วดูตัวอย่างหรือไปยังช่องทางราชการได้'
   }, 3000)
   try {
     const response = await fetch('/api/question', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: asked, consent: true }),
+      body: JSON.stringify({ question: asked, consent: true, ...(choice ? { choice } : {}) }),
       cache: 'no-store',
       credentials: 'same-origin',
       signal: request.signal,
     })
     if (!response.ok) {
-      if (pending === request) retry(response.status)
+      if (pending === request) retry(response.status, progress)
       return
     }
     const answer = await response.json()
+    const approved = await verifiedAnswer(answer)
     if (pending !== request) return
-    showAnswer(answer, asked)
+    if (!approved) throw Error('Unexpected or unreviewed answer')
+    showAnswer(answer, asked, choice)
     status.textContent = 'อ่านคำตอบได้แล้ว'
     resultTitle.focus({ preventScroll: true })
     result.scrollIntoView({ block: 'start' })
   } catch {
-    if (pending === request) retry()
+    if (pending === request) retry(undefined, progress)
   } finally {
     clearTimeout(update)
     clearTimeout(deadline)
@@ -274,15 +289,19 @@ form.addEventListener('submit', async event => {
       cancel.hidden = true
     }
   }
-})
+}
 
-function retry(code) {
+function retry(code, progress) {
   const messages = {
     400: 'ตรวจคำถามและการยินยอมก่อนส่งอีกครั้ง',
     413: 'คำถามยาวเกินไป ลองย่อให้เหลือไม่เกิน 1,000 ตัวอักษร',
     429: 'ส่งคำถามได้จำกัดในช่วงนี้ ลองใหม่ในภายหลัง',
     503: 'ตอนนี้ระบบตอบคำถามไม่พร้อมใช้งาน',
     504: 'ระบบใช้เวลานานเกินไป ข้อความของคุณยังอยู่ในช่องคำถาม',
+  }
+  if (progress !== status) {
+    progress.textContent = 'เปิดขั้นต่อไปไม่ได้ ลองเลือกอีกครั้ง'
+    return
   }
   clearResult()
   status.textContent = messages[code] ?? 'ส่งคำถามไม่สำเร็จ ข้อความของคุณยังอยู่ในช่องคำถาม'
@@ -314,6 +333,8 @@ function resetQuestion() {
   submit.textContent = 'ถาม'
 }
 window.addEventListener('pagehide', resetQuestion)
+window.addEventListener('pageshow', event => { if (event.persisted) resetQuestion() })
+for (const exit of document.querySelectorAll('a.exit')) exit.addEventListener('click', resetQuestion)
 document.querySelector('#new-question').addEventListener('click', () => {
   resetQuestion()
   question.focus()

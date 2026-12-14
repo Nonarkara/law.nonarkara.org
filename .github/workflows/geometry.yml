@@ -27,8 +27,8 @@ jobs:
       - name: Install a browser
         run: |
           set -euo pipefail
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npm install --no-save playwright@1.64.1
+          ./node_modules/.bin/playwright install --with-deps chromium
       - name: Measure the public build and the question desk
         shell: bash
         run: |
@@ -47,8 +47,4 @@ jobs:
           curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8501/ >/dev/null
           entry="$PWD/node_modules/playwright/index.mjs"
           browser="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          echo "=== public build ==="
-          node scripts/verify-directory.mjs http://127.0.0.1:8502 "$entry" "$browser"
-          echo "=== question desk ==="
-          node scripts/verify-directory.mjs http://127.0.0.1:8501 "$entry" "$browser"
-          node scripts/verify-question.mjs http://127.0.0.1:8501 "$entry" "$browser"
+          bash scripts/verify-geometry.sh http://127.0.0.1:8502 http://127.0.0.1:8501 "$entry" "$browser"

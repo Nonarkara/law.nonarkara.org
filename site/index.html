@@ -34,7 +34,7 @@
             <textarea id="question" rows="2" minlength="8" maxlength="1000" required autocomplete="off" aria-labelledby="question-title" aria-describedby="privacy-note question-notice"></textarea>
             <button type="button" class="text-button" id="fill-example" hidden>ลองถามเรื่องเงินเดือนเข้าไม่ครบ</button>
             <p id="privacy-note">อย่าใส่ชื่อ เลขบัตร หรือข้อมูลที่ระบุตัวคุณได้</p>
-            <label id="consent-label" hidden><input type="checkbox" id="consent" required> ยินยอมให้ส่งคำถามนี้ไปประมวลผล</label>
+            <label id="consent-label" hidden><input type="checkbox" id="consent" required> ยินยอมให้ส่งคำถามไปยังระบบในเครื่องนี้</label>
           </form>
           <div class="question-actions">
             <button type="submit" class="ask-button" id="ask" form="question-form" hidden disabled>ถาม</button>
@@ -95,7 +95,7 @@
             <h3>ซื้อของแล้วไม่ได้ของหรือของไม่ตรงที่ตกลง</h3>
             <a data-official href="https://complaint.ocpb.go.th/"><span>ระบบร้องทุกข์ผู้บริโภคของ สคบ.&nbsp;<span aria-hidden="true">↗</span></span></a>
           </li>
-          <li>
+          <li id="bank-agency" tabindex="-1">
             <h3>สงสัยค่าธรรมเนียมที่ธนาคารเรียกเก็บ</h3>
             <a data-official href="https://www.bot.or.th/th/helps-complaints.html"><span>หน้าช่วยเหลือและร้องเรียนของธนาคารแห่งประเทศไทย&nbsp;<span aria-hidden="true">↗</span></span></a>
           </li>

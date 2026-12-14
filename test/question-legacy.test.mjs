@@ -90,3 +90,18 @@ pinned('missing or cancelled fixtures cannot become candidate passages', async (
   } })
   await assert.rejects(cancelled({ question, signal: controller.signal }), { name: 'AbortError' })
 })
+
+pinned('a legacy candidate enables only an exact reviewed passage', async () => {
+  const { answerQuestion } = await import('../server/question/answer.mjs')
+  const { evidence, selectQuestion } = await import('../server/question/evidence.mjs')
+  const source = evidence.wageService
+  const q = 'มีช่องทางไหนยื่นคำร้องออนไลน์เรื่องค่าจ้าง'
+  const run = async content => {
+    const lookup = createLegacyLookup({ directory, fixtures: {
+      iapp: { grounded: false }, web: { results: [{ url: source.url, title: source.title, content }] },
+    } })
+    return (await answerQuestion(q, { select: selectQuestion, lookup })).json()
+  }
+  assert.equal((await run(source.excerpt)).sources[0]?.id, source.id)
+  assert.deepEqual((await run('ข้อความอื่นในเว็บเดียวกัน')).claims, [])
+})

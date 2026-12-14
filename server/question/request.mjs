@@ -43,7 +43,10 @@ export async function readQuestion(request, origin) {
     if (/@[\w.-]+\.[a-z]{2,}|(?:[0-9๐-๙][ .-]*){10,}/iu.test(question)) {
       return questionResponse({ error: 'ลบเลขประจำตัว เบอร์โทร หรืออีเมลก่อนส่ง' }, 400)
     }
-    return { question, consent: true }
+    if (data.choice !== undefined && (typeof data.choice !== 'string' || !/^[a-zA-Z]{1,24}$/u.test(data.choice))) {
+      return questionResponse({ error: 'เลือกคำตอบจากตัวเลือกที่แสดง' }, 400)
+    }
+    return { question, consent: true, ...(data.choice === undefined ? {} : { choice: data.choice }) }
   } catch {
     return questionResponse({ error: 'อ่านคำถามไม่ได้ ลองส่งใหม่' }, 400)
   }

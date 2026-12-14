@@ -1,4 +1,5 @@
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
 const nonempty = value => typeof value === 'string' && value.trim().length > 0
 const paths = new Map([
   ['opdc-wages-service', 'https://www.opdc.go.th/vdo-channel/e-service_labor/'],
@@ -21,11 +22,16 @@ function validChoices(choices) {
 }
 
 export function validAnswer(answer, today = bangkokDate()) {
-  if (!answer || !['answer', 'clarify', 'abstain'].includes(answer.kind) ||
+  if (!answer || !['answer', 'clarify', 'abstain', 'next'].includes(answer.kind) ||
       !nonempty(answer.summary) || !nonempty(answer.action) ||
       !Array.isArray(answer.claims) || !Array.isArray(answer.sources)) return false
   if (answer.practice && (!nonempty(answer.practice.prompt) || !validChoices(answer.practice.choices))) return false
-  if (answer.followup && (answer.kind !== 'clarify' || !validChoices(answer.followup))) return false
+  if (answer.kind === 'clarify') {
+    const choices = answer.followup
+    if (!Array.isArray(choices) || choices.length !== 2 ||
+        !choices.every(choice => nonempty(choice?.id) && nonempty(choice?.label)) ||
+        choices[0].id === choices[1].id || choices[0].label === choices[1].label) return false
+  } else if (answer.followup) return false
   if (answer.kind !== 'answer') return !answer.claims.length && !answer.sources.length
   if (!answer.claims.length || !answer.sources.length || !nonempty(answer.limits)) return false
 
@@ -45,4 +51,45 @@ export function validAnswer(answer, today = bangkokDate()) {
     used.add(source)
   }
   return used.size === ids.size
+}
+
+
+// Review seals cover the entire authored result, including choices, destinations
+// and the dates. Keep only digests in the public browser bundle.
+const reviewedDigests = new Map([
+  ['wage', '5dd8b925cd1ac77d13d7338ea607ea84f44ed228375f73c6aa68ccb6db3510a0'],
+  ['records', '99bc96c60031f41490cf27ef9d8c2d8a6d782ae69b0b7933ba511f82bbadc725'],
+  ['generic', '6f1539f5d2baf6d4ad51c0052d36f9a285921a71d50b0d0734c1fbaea377b894'],
+  ['consumer', 'dce0acc36044d7fbec513a45b63cae0f8ecf06b2ea48ef529f42801ba81e2c1f'],
+  ['bank', '9c63353d3d5ebec8378dc223871f74686f7070212192ab642bf64b859450246b'],
+  ['wageShop', '1d85802b79ca78c5ea8806f0e2d5501e294faeb676e717954010d21b9672695d'],
+  ['wageRecords', '8532ba2025c9105dce734d20aa59983d9e276ac516dad951502f991911e954fe'],
+  ['wageBank', 'f36b22698cbbd1944588ca627cb7c45b9f147d1df0b3772c1368e834574efa1e'],
+  ['bankShop', 'd4a1a1b6d68deaee03908c0c6f21d23850c9497c714af45c25a8378a8cf6f162'],
+  ['recordsExist', '5738e882f8561ebc7f1b45c725b06a31e9abc11e43b476e6a00e40c2d5e64ef1'],
+  ['payRelation', '9f5155a3b91d9a62aada68a1a7fcff8db3b725b0590c20e6db4cd7e340b42fb6'],
+  ['comparePay', '284ce2fac2c54d724911a6768f7c7509e607e6d736c223d5bdd89a87759f0008'],
+  ['payMatches', '4f0e3e7c9b56e512c343a1299a23e16d62d6101e77d4c655bb9c3d2d192f0762'],
+  ['payDiffers', '11268c08d1ccb4d4389b205988273b27221e13f18e87cec233f925c877ef17cd'],
+  ['findRecords', '5970edf829963521756cd6f5a928e847bf2baefe79af087a33ba908648319f9c'],
+  ['otherDebt', '944509adbebe49e9822de6b4e8f552524a71f0e9f4c15b1dcf2e064263e313c8'],
+])
+
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
+  }
+  return JSON.stringify(value)
+}
+
+export async function editionDigest(packet) {
+  const bytes = new TextEncoder().encode(canonical(packet))
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export async function verifiedAnswer(answer, today = bangkokDate()) {
+  if (!validAnswer(answer, today) || !reviewedDigests.has(answer.edition)) return false
+  return reviewedDigests.get(answer.edition) === await editionDigest(answer)
 }

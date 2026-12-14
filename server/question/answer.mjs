@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { evidence } from './evidence.mjs'
+import { evidence } from './catalogue.mjs'
+import { verifiedAnswer } from '../../site/question-result.js'
 import { questionResponse } from './request.mjs'
 
 const known = new Set(Object.values(evidence).map(source => source.id))
@@ -10,7 +11,7 @@ const known = new Set(Object.values(evidence).map(source => source.id))
 // defect in the corpus, and it has to stay visible as one — reported as an
 // outage it would read as infrastructure, and the scoring harness would count
 // it as a missing answer rather than a wrong one.
-export function answerQuestion(question, { holdFile, select, readFile = readFileSync } = {}) {
+export async function answerQuestion(question, { holdFile, select, choice, lookup, readFile = readFileSync } = {}) {
   let holds = new Set()
   if (holdFile) {
     let ids
@@ -25,7 +26,14 @@ export function answerQuestion(question, { holdFile, select, readFile = readFile
     holds = new Set(ids)
   }
   try {
-    return questionResponse(select(question, undefined, holds))
+    let packet = select(question, undefined, holds, choice)
+    if (!packet) return questionResponse({ error: 'ตัวเลือกนี้ใช้กับคำถามนี้ไม่ได้' }, 400)
+    if (lookup && packet.kind === 'answer') {
+      const candidates = await lookup({ question, signal: AbortSignal.timeout(4000) })
+      packet = select(question, undefined, holds, choice, candidates)
+    }
+    if (!await verifiedAnswer(packet)) throw Error('Invalid edition digest')
+    return questionResponse(packet)
   } catch (error) {
     console.error('Reviewed question result failed validation', error)
     return questionResponse({ error: 'คำตอบที่ตรวจทานแล้วไม่ผ่านการตรวจสอบ' }, 500)
