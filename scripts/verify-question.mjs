@@ -59,6 +59,15 @@ try {
     }
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  const chrome = await page.context().newCDPSession(page)
+  await chrome.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    const box = await field.boundingBox()
+    assert.ok(box && box.y < 844, `${width} at enlarged Thai text: field is below the first screen`)
+    if (width === 390) assert.ok(box.y + box.height <= 844, '390: enlarged field is cut off')
+  }
+  await chrome.send('Page.setFontSizes', { fontSizes: { standard: 16 } })
   await page.reload()
 
   const supplied = 'สมมติว่าร้านจ่ายเงินเดือนไม่ครบ ควรเริ่มสอบถามหน่วยงานไหน'

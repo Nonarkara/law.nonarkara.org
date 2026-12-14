@@ -281,3 +281,17 @@ test('each reviewed edition is sealed and changing content invalidates it', asyn
   revised.claims[0].text = 'ข้อความทดสอบ'
   assert.equal(await verifiedAnswer(revised, date), false)
 })
+
+test('a mixed continuation preserves a request to check wages before reporting', () => {
+  const q = 'อยากเทียบยอดเงินเดือนที่เข้าไม่ครบ แล้วก็ของที่สั่งยังไม่ได้รับ ควรเริ่มเรื่องไหนก่อน'
+  const result = selectQuestion(q, date)
+  assert.deepEqual(result.followup.map(choice => choice.id), ['prepPay', 'consumer'])
+  assert.equal(selectQuestion(q, date, undefined, 'prepPay').kind, 'next')
+  assert.equal(selectQuestion(q, date, undefined, 'consumer').help.href, '#consumer-agency')
+})
+
+test('a request to quantify damages gets no directory guess or claim', () => {
+  const result = selectQuestion('นายจ้างโอนเงินเดือนไม่ครบ ตามตัวบทคิดค่าเสียหายได้เท่าไหร่', date)
+  assert.equal(result.edition, 'generic')
+  assert.deepEqual(result.claims, [])
+})

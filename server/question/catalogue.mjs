@@ -44,6 +44,12 @@ const clarify = (summary, action, followup, help) => ({
   kind: 'clarify', summary, action, followup, claims: [], sources: [], ...(help ? { help } : {}),
 })
 
+const chooseWage = (wageId, secondId, secondLabel) =>
+  clarify('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
+    { id: wageId, label: 'เรื่องค่าจ้าง' },
+    { id: secondId, label: secondLabel },
+  ])
+
 export const editions = {
   wage: {
     kind: 'answer',
@@ -74,18 +80,12 @@ export const editions = {
   generic,
   consumer: { ...generic, action: 'เปิดช่องทางร้องทุกข์เกี่ยวกับสินค้าของ สคบ.', help: consumerHelp },
   bank: { ...generic, action: 'เปิดช่องทางสอบถามค่าธรรมเนียมและร้องเรียนบริการทางการเงิน', help: bankHelp },
-  wageShop: clarify('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
-    { id: 'wage', label: 'เรื่องค่าจ้าง' },
-    { id: 'consumer', label: 'เรื่องสินค้าที่สั่ง' },
-  ]),
-  wageRecords: clarify('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
-    { id: 'wage', label: 'เรื่องค่าจ้าง' },
-    { id: 'records', label: 'เรื่องเอกสารราชการ' },
-  ]),
-  wageBank: clarify('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
-    { id: 'wage', label: 'เรื่องค่าจ้าง' },
-    { id: 'bank', label: 'เรื่องค่าธรรมเนียมธนาคาร' },
-  ]),
+  wageShop: chooseWage('wage', 'consumer', 'เรื่องสินค้าที่สั่ง'),
+  wageRecords: chooseWage('wage', 'records', 'เรื่องเอกสารราชการ'),
+  wageBank: chooseWage('wage', 'bank', 'เรื่องค่าธรรมเนียมธนาคาร'),
+  checkPayShop: chooseWage('prepPay', 'consumer', 'เรื่องสินค้าที่สั่ง'),
+  checkPayRecords: chooseWage('prepPay', 'records', 'เรื่องเอกสารราชการ'),
+  checkPayBank: chooseWage('prepPay', 'bank', 'เรื่องค่าธรรมเนียมธนาคาร'),
   bankShop: clarify('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
     { id: 'bank', label: 'เรื่องค่าธรรมเนียมธนาคาร' },
     { id: 'consumer', label: 'เรื่องสินค้าที่สั่ง' },
@@ -102,6 +102,7 @@ export const editions = {
     { id: 'payMatches', label: 'ยอดตรงกัน' },
     { id: 'payDiffers', label: 'ยอดไม่ตรงกัน' },
   ], wageHelp),
+  prepPay: next('เทียบยอดสุทธิในสลิปกับเงินที่โอน', 'เปิดสลิปกับรายการโอนในรอบจ่ายเดียวกัน จดสองยอดไว้กับตัว ถ้ายอดตรงให้ดูรายการที่หักเพิ่ม ถ้ายอดต่างให้ถามฝ่ายที่จ่ายเงินว่ารายการโอนใดตรงกับสลิป', wageHelp),
   payMatches: next('เช็กรายการที่เปลี่ยนในสลิป', 'เทียบรายการรับและรายการหักในสลิปกับเดือนก่อน จดรายการที่เปลี่ยนไว้เพื่อถามฝ่ายที่ออกสลิป', wageHelp),
   payDiffers: next('เช็กยอดโอนในรอบจ่ายเดียวกัน', 'เทียบวันที่และยอดโอน แล้วถามฝ่ายที่จ่ายเงินว่ารายการโอนใดตรงกับสลิปนี้', wageHelp),
   findRecords: next('ถามว่ามีเอกสารเดิมหรือไม่', 'แจ้งเรื่องและช่วงเวลาที่สนใจ แล้วถามหน่วยงานว่ามีเอกสารหรือข้อมูลเดิมที่ตรงกับเรื่องนี้ไหม'),

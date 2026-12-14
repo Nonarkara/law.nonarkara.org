@@ -395,6 +395,12 @@ button {
    a margin instead of two lines. */
 
 .question-result, .worked-example { margin-block: 0 2rem; }
+.question-result { scroll-margin-block-start: .5rem; }
+#result-title:focus-visible {
+  justify-self: start;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
 
 /* The reader's own question, echoed back. It is context, not the answer, so it
    stays at body size and soft ink even though it sits in the speaker's slot. */
@@ -613,15 +619,16 @@ details p { padding-block-end: .375rem; }
   }
 }
 
-/* At very large Thai text on a narrow phone, the figure yields so the words can
-   grow. The type ladder is not touched here: every step is a ratio in rem, so
-   it scales with the root and keeps its 1.5x floor at any text size.
-   Every figure yields, and the opening yields least: at 390px with 200% text
-   the hero alone used to drop to 97.5px against three 104px figures below it,
-   which inverts the one rule the opening exists to keep. */
+/* Below 16em the title and question still grow from their phone sizes.
+   A smaller scale step keeps the full portrait and the first question in view. */
 @media (max-width: 16em) {
   :root { --pose: clamp(78px, 25vw, 104px); --gap: 12px; }
-  .speaker--hero { --pose: clamp(88px, 28vw, 120px); --gap: 12px; }
+  .speaker--hero {
+    --pose: clamp(88px, 28vw, 120px);
+    --gap: 12px;
+    --display: 1.875rem;
+    --promise: 1.3125rem;
+  }
 }
 
 @media print {
