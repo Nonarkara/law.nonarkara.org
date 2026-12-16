@@ -47,6 +47,8 @@ npm run check:sources -- --review-file "$RIGHTS_REVIEW_FILE" --out data/rights-m
 npm run review:queue -- --review-file "$RIGHTS_REVIEW_FILE" --out data/rights-monitor
 ```
 
+A populated public edition requires initialized `source-state.json` and `withdrawals.json` beside `active.json`. The directory may start empty on a new installation. Record two explicit empty objects only when the operator has verified it is a first release with no outstanding holds. An active public lesson installation that has lost either file withholds its lesson, text, art and navigation routes. The homepage still supplies the agency directory and worked example. Recover from the latest authoritative editorial state before restoring routes. Reconcile newer withdrawals against any older backup before using it.
+
 For a withdrawal, atomically replace `withdrawals.json` in the serving directory with a JSON object mapping a lesson, claim, source, referral or asset ID to a truthy record. Preserve other entries. The public server reads this file on each request. A withdrawn route returns HTTP 410, navigation hides its link, and editions that depend on a held source also disappear. Approved text, illustrated and artwork routes respond to holds and expiry. If you switch `active.json` to an older approved release, leave the current withdrawals and source state in place.
 
 ## Use the live domain for an approved edition

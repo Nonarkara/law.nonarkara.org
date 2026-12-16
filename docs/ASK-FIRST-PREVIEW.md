@@ -48,3 +48,8 @@ The local desk answers from the two approved guidance sources in `server/questio
 The public browser bundle carries hashes of the authored preview packets in `site/question-result.js`. An edition seal binds the whole packet, including the summary, action, quotation, authority, reference URL, date, choices and practice. Update a seal only as part of reviewing the catalogue change. The normal test suite verifies that the checked-in seals still match. The seal records the authored text revision under test. Thai legal sign-off and source approval have their own review process.
 
 The private Non-Writer replay test passes a candidate passage into this same gate. The candidate must match the approved URL and exact excerpt. A candidate from the same page with different text does not produce a claim. Normal preview answering works from the local catalogue.
+
+
+For a combined private question and lesson preview, set `RIGHTS_PREVIEW_DIR` to a completed preview build when starting with `ASK_FIRST_PREVIEW=1`. The homepage labels this library as a trial. The draft stories and their local files use an operator-supplied input. Preview routes remain loopback only.
+
+A worker who mentions a missing payslip or a reason they cannot safely approach the employer gets a way to prepare using information already available to them. The comparison also offers that choice. Copying includes the source and official destination when present. It omits the reader’s question. The question is also omitted from the printed result.
