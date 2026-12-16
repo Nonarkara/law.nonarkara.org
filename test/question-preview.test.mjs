@@ -326,3 +326,9 @@ test('reporting wishes and a merely mentioned bank keep their separate scopes', 
   assert.equal(selectQuestion('เงินเดือนโดนหักโดยนายจ้าง ยอดเข้าธนาคารน้อยลง ควรเช็กตรงไหน', date).edition, 'comparePay')
   assert.equal(selectQuestion('เรื่องค่าจ้างของนายจ้าง ยังจ่ายไม่ครบ ขอทางยื่นเรื่อง', date, new Set(['opdc-wages-service'])).edition, 'generic')
 })
+
+test('an account charge after payday remains an account charge', () => {
+  const packet = selectQuestion('ธนาคารตัดค่าฟีบัญชีหลังเงินเดือนเข้า จะขอเงินคืนติดต่อใคร', date)
+  assert.equal(packet.edition, 'bank')
+  assert.equal(packet.help.href, '#bank-agency')
+})
