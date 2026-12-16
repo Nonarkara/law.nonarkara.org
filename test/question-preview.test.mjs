@@ -33,7 +33,7 @@ test('an answer uses only the matched verified source; data expires without a re
 test('clarification and abstention have no legal claims or citations', () => {
   const result = selectQuestion(question, date)
   assert.equal(result.kind, 'clarify')
-  assert.equal(result.followup.length, 2)
+  assert.equal(result.followup.length, 3)
   for (const q of ['ฟ้องค่าจ้างได้ภายในกี่วัน', 'ขอข้อมูลข่าวสาร ต้องเปิดเผยภายในกี่วัน', 'ค่าจ้างกับหมายศาลยื่นออนไลน์ได้ไหม']) {
     const result = selectQuestion(q, date)
     assert.equal(result.kind, 'abstain')
@@ -294,4 +294,35 @@ test('a request to quantify damages gets no directory guess or claim', () => {
   const result = selectQuestion('นายจ้างโอนเงินเดือนไม่ครบ ตามตัวบทคิดค่าเสียหายได้เท่าไหร่', date)
   assert.equal(result.edition, 'generic')
   assert.deepEqual(result.claims, [])
+})
+
+test('wage prep works without a payslip or safely approaching the employer', () => {
+  for (const input of [
+    'นายจ้างจ่ายค่าแรงไม่ครบ ไม่มีสลิป ควรเริ่มเช็กอะไร',
+    'ค่าแรงโอนมาไม่ครบ กลัวโดนเอาคืนถ้าถามนายจ้าง ควรเริ่มตรงไหน',
+    'นายจ้างจ่ายค่าแรงไม่ครบ ไม่มีสลิป ไม่กล้าถามหัวหน้า ควรเริ่มเช็กอะไร',
+  ]) {
+    const packet = selectQuestion(input, date)
+    assert.equal(packet.edition, 'payIndependently', input)
+    assert.match(packet.action, /ถ้าดูได้อย่างปลอดภัย/)
+    assert.equal(packet.help.href, '#wage-agency')
+  }
+  const packet = selectQuestion(question, date)
+  assert.equal(packet.edition, 'comparePay')
+  assert.ok(packet.followup.some(({ id }) => id === 'payIndependently'))
+  assert.equal(selectQuestion(question, date, undefined, 'payIndependently').kind, 'next')
+})
+
+test('topic mentions do not turn a calculation into wage preparation', () => {
+  for (const input of [
+    'นายจ้างโอนค่าแรงขาด ช่วยคำนวณเงินที่จะเรียกเพิ่มหน่อย',
+    'ค่าแรงค้างอยู่ เอายอดมาคิดยอดที่ต้องชดเชยให้หน่อย',
+    'ขอข้อมูลจากเทศบาล ถ้าเขาปฏิเสธอุทธรณ์ได้ถึงเมื่อไหร่',
+  ]) assert.equal(selectQuestion(input, date).edition, 'generic', input)
+})
+
+test('reporting wishes and a merely mentioned bank keep their separate scopes', () => {
+  assert.equal(selectQuestion('เงินเดือนไม่เข้า ไม่ได้จะร้องเรียน ขอเช็กยอดกับรายการธนาคารก่อน', date).edition, 'comparePay')
+  assert.equal(selectQuestion('เงินเดือนโดนหักโดยนายจ้าง ยอดเข้าธนาคารน้อยลง ควรเช็กตรงไหน', date).edition, 'comparePay')
+  assert.equal(selectQuestion('เรื่องค่าจ้างของนายจ้าง ยังจ่ายไม่ครบ ขอทางยื่นเรื่อง', date, new Set(['opdc-wages-service'])).edition, 'generic')
 })

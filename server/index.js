@@ -13,7 +13,10 @@ const host = process.env.HOST ?? '127.0.0.1'
 if (preview && host !== '127.0.0.1') throw Error('The question preview binds to loopback only')
 
 const site = fileURLToPath(new URL('../site/', import.meta.url))
-const reader = createRightsReader(resolve(process.env.RIGHTS_PUBLIC_DIR ?? 'data/rights-public'))
+const draftLessons = preview && process.env.RIGHTS_PREVIEW_DIR
+const reader = draftLessons
+  ? createRightsReader(resolve(draftLessons), 'preview')
+  : createRightsReader(resolve(process.env.RIGHTS_PUBLIC_DIR ?? 'data/rights-public'))
 const app = express()
 const holdFile = process.env.ASK_FIRST_HOLD_FILE
 const publicHeaders = Object.fromEntries(readFileSync(new URL('../deploy/headers', import.meta.url), 'utf8')
@@ -56,14 +59,21 @@ app.all('/api/question', async (req, res) => {
 
 app.get('/', (_req, res) => {
   const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8')
-  const guide = reader.hasEligibleLessons() ? '<a href="/rights/">อ่านบทเรียนที่ตรวจแล้ว</a>' : ''
+  const label = draftLessons ? 'ลองอ่านบทเรียนฉบับทดลอง' : 'อ่านบทเรียนที่ตรวจแล้ว'
+  const guide = reader.hasEligibleLessons() ? `<a class="lesson-entry" href="/rights/">${label}</a>` : ''
+  const lessonLinks = [['wages', 'ลองอ่านเรื่องเงินเดือนของเมย์'], ['public-record', 'ลองอ่านเรื่องเอกสารของดาว']]
+    .filter(([id]) => reader.hasLesson(id))
+    .map(([id, title]) => `<a class="lesson-entry" data-lesson="${id}" href="/rights/${id}.html" hidden>${title}</a>`).join('')
   const entry = preview ? html.replace('data-questions="disabled"', 'data-questions="enabled"') : html
-  res.set('Cache-Control', 'no-store').type('html').send(entry.replace('<!-- approved-lessons -->', guide))
+  res.set('Cache-Control', 'no-store').type('html').send(entry.replace('<!-- approved-lessons -->', guide).replace('<!-- answer-lessons -->', lessonLinks))
 })
 app.get('/index.html', (_req, res) => res.redirect(308, '/'))
 app.get(/^\/rights$/, (_req, res) => res.redirect(308, '/rights/'))
 app.use('/rights', reader.serve)
 app.use(express.static(site, { index: false }))
+app.use((_req, res) => {
+  res.status(404).sendFile('404.html', { root: site })
+})
 
 const port = Number(process.env.PORT ?? 8469)
 app.listen(port, host, function () {

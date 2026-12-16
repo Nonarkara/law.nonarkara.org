@@ -15,6 +15,7 @@ const resultAsked = document.querySelector('#result-asked')
 const resultPose = document.querySelector('#result-pose')
 const resultFigure = document.querySelector('#result-speaker .speaker-figure')
 const resultLink = document.querySelector('#result-link')
+const studyLinks = document.querySelectorAll('[data-lesson]')
 const copy = document.querySelector('#copy-answer')
 const copyStatus = document.querySelector('#copy-status')
 const available = document.body.dataset.questions === 'enabled'
@@ -81,6 +82,7 @@ function clearResult() {
   delete document.body.dataset.result
   result.hidden = true
   resultLink.hidden = true
+  for (const link of studyLinks) link.hidden = true
   resultTitle.textContent = 'คำตอบ'
   resultSummary.replaceChildren()
   resultSummary.hidden = true
@@ -138,12 +140,15 @@ function showAnswer(answer, asked, chosen) {
     : ''
   const listed = helpId && document.getElementById(helpId)?.matches('.directory li, .directory #sources')
   const citedDestination = answer.sources.some(source => source.url === referral?.href)
+  let copyReferral
   if ((listed || citedDestination) && typeof referral.label === 'string') {
     const help = text('a', referral.label)
     help.href = referral.href
     const paragraph = text('p', '', 'answer-help')
     paragraph.append(text('strong', 'ถามหน่วยงาน', 'label'), ' ', help)
     action.append(paragraph)
+    const official = listed ? document.getElementById(helpId)?.querySelector('a[data-official]')?.href : help.href
+    if (official) copyReferral = referral.label + ' · ' + official
   } else if (answer.kind !== 'answer') {
     const help = text('a', 'หาหน่วยงานที่ช่วยได้')
     help.href = '#sources'
@@ -185,12 +190,16 @@ function showAnswer(answer, asked, chosen) {
     paragraphs.push(practice)
   }
   content.replaceChildren(...paragraphs)
+  const lesson = answer.sources.some(source => source.id === 'oic-records-guidance') ? 'public-record'
+    : answer.kind !== 'abstain' && answer.help?.href === '#wage-agency' ? 'wages'
+    : undefined
+  for (const link of studyLinks) link.hidden = link.dataset.lesson !== lesson
   copyText = [heading, answer.summary, answer.action,
     ...answer.claims.map(claim => [claim.text, ...claim.sourceIds.map(id => {
       const source = cited.get(id)
       return [source.kind, source.title, source.section, source.excerpt, source.url, 'ตรวจสอบ ' + source.checked].filter(Boolean).join(' · ')
     })].join('\n')),
-    answer.limits].filter(Boolean).join('\n\n')
+    answer.limits, copyReferral].filter(Boolean).join('\n\n')
   document.body.dataset.result = answer.kind
   result.hidden = false
   resultLink.hidden = false

@@ -50,6 +50,11 @@ const chooseWage = (wageId, secondId, secondLabel) =>
     { id: secondId, label: secondLabel },
   ])
 
+const chooseTopic = (first, second) => clarify('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
+  { id: first, label: { bank: 'เรื่องค่าธรรมเนียมธนาคาร', records: 'เรื่องเอกสารราชการ' }[first] },
+  { id: second, label: { bank: 'เรื่องค่าธรรมเนียมธนาคาร', consumer: 'เรื่องสินค้าที่สั่ง' }[second] },
+])
+
 export const editions = {
   wage: {
     kind: 'answer',
@@ -86,10 +91,12 @@ export const editions = {
   checkPayShop: chooseWage('prepPay', 'consumer', 'เรื่องสินค้าที่สั่ง'),
   checkPayRecords: chooseWage('prepPay', 'records', 'เรื่องเอกสารราชการ'),
   checkPayBank: chooseWage('prepPay', 'bank', 'เรื่องค่าธรรมเนียมธนาคาร'),
-  bankShop: clarify('อยากเริ่มจากเรื่องไหนก่อน?', 'เลือกเรื่องที่จะเช็กก่อน', [
-    { id: 'bank', label: 'เรื่องค่าธรรมเนียมธนาคาร' },
-    { id: 'consumer', label: 'เรื่องสินค้าที่สั่ง' },
-  ]),
+  independentPayShop: chooseWage('payIndependently', 'consumer', 'เรื่องสินค้าที่สั่ง'),
+  independentPayRecords: chooseWage('payIndependently', 'records', 'เรื่องเอกสารราชการ'),
+  independentPayBank: chooseWage('payIndependently', 'bank', 'เรื่องค่าธรรมเนียมธนาคาร'),
+  bankShop: chooseTopic('bank', 'consumer'),
+  recordsBank: chooseTopic('records', 'bank'),
+  recordsShop: chooseTopic('records', 'consumer'),
   recordsExist: clarify('เอกสารนี้มีอยู่แล้ว หรืออยากให้หน่วยงานจัดทำขึ้นใหม่?', 'เลือกกรณีที่ตรงกับสิ่งที่ต้องการ', [
     { id: 'records', label: 'มีเอกสารอยู่แล้ว' },
     { id: 'findRecords', label: 'ยังไม่แน่ใจหรืออยากให้ทำใหม่' },
@@ -101,7 +108,9 @@ export const editions = {
   comparePay: clarify('ยอดในสลิปตรงกับยอดที่เข้าบัญชีไหม?', 'เทียบยอดสุทธิในสลิปกับเงินที่เข้าบัญชีรอบเดียวกัน', [
     { id: 'payMatches', label: 'ยอดตรงกัน' },
     { id: 'payDiffers', label: 'ยอดไม่ตรงกัน' },
+    { id: 'payIndependently', label: 'ไม่มีสลิปหรือไม่สะดวกถามที่ทำงาน' },
   ], wageHelp),
+  payIndependently: next('เริ่มจากข้อมูลที่คุณมีและดูได้เอง', 'ถ้าดูได้อย่างปลอดภัย จดวันนัดจ่ายกับวันที่และยอดเงินที่เห็นในรายการโอนรอบนั้นไว้กับตัว ช่องไหนยังไม่รู้ให้เว้นไว้ ถ้าดูไม่ได้หรือได้เงินสด ใช้ช่องทางของกรมด้านล่างถามว่าควรเตรียมข้อมูลอะไร โดยเริ่มได้จากเรื่องที่คุณจำได้', wageHelp),
   prepPay: next('เทียบยอดสุทธิในสลิปกับเงินที่โอน', 'เปิดสลิปกับรายการโอนในรอบจ่ายเดียวกัน จดสองยอดไว้กับตัว ถ้ายอดตรงให้ดูรายการที่หักเพิ่ม ถ้ายอดต่างให้ถามฝ่ายที่จ่ายเงินว่ารายการโอนใดตรงกับสลิป', wageHelp),
   payMatches: next('เช็กรายการที่เปลี่ยนในสลิป', 'เทียบรายการรับและรายการหักในสลิปกับเดือนก่อน จดรายการที่เปลี่ยนไว้เพื่อถามฝ่ายที่ออกสลิป', wageHelp),
   payDiffers: next('เช็กยอดโอนในรอบจ่ายเดียวกัน', 'เทียบวันที่และยอดโอน แล้วถามฝ่ายที่จ่ายเงินว่ารายการโอนใดตรงกับสลิปนี้', wageHelp),

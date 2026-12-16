@@ -1,9 +1,10 @@
 import { availableReferrals, escape, forRoute, groups, study } from './catalogue.mjs'
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { atomicJson, contentDirectory, dependencyIds, hash, load, readJson, readerAssets, referralFor, reviewExpirations, thaiDate, today, validate } from './model.mjs'
 
+const siteAssets = fileURLToPath(new URL('../../site/', import.meta.url))
 const noLeak = '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,noarchive">'
 const editionMark = (edition, draft) => draft ? 'ฉบับทดลองอ่าน · เรื่องสมมติ' : `ฉบับ ${escape(edition.edition)}`
 const asset = (name, alt = '', attr = '') => `<img src="${escape(name)}" width="508" height="508" alt="${escape(alt)}" ${attr}>`
@@ -30,7 +31,7 @@ ${content}
 const header = `<header class="top"><div class="wrapper"><a class="brand" href="index.html" aria-label="Non-Laws · สิทธิในชีวิตจริง"><span class="brand-en">Non-Laws ·&nbsp;</span>สิทธิในชีวิตจริง</a>
 <nav aria-label="ทางลัด"><a href="help.html">หาคนช่วย</a><a href="leave.html" data-exit>ออกจากหน้านี้</a></nav></div></header>`
 const footer = `<footer class="footer"><div class="wrapper">
-<a href="index.html">เลือกเรื่องอื่น</a><a href="study.html">เรียนเอง 4 ครั้ง</a><a href="leave.html" data-exit>ออกจากหน้านี้</a>
+<a href="index.html">เลือกเรื่องอื่น</a><a href="study.html">แบบฝึกอ่านสิทธิ</a><a href="leave.html" data-exit>ออกจากหน้านี้</a>
 <p>การออกจากหน้านี้อาจยังทิ้งร่องรอยบนอุปกรณ์</p></div></footer><script src="reader.js" defer></script>`
 
 function practices(lesson, evidence) {
@@ -108,11 +109,13 @@ function helpPage(referrals, draft) {
 }
 
 function coursePage(lessons, draft) {
-  return page('เรียนเอง 4 ครั้ง', `${header}<main class="wrapper">
-    <header class="intro"><h1>เรียนเอง 4 ครั้ง</h1><p>ครั้งละประมาณ 15–25 นาที อ่านคนเดียวหรือสลับบทกับเพื่อนก็ได้</p></header>
-    <ol class="study-list">${study.map(([title, task], index) => `<li><h2>${title}</h2><p>${task}</p>
-      <ul>${lessons.slice(index * 2, index * 2 + 2).map(({ id, title }) =>
-        forRoute(`${id}.html`, `<li><a href="${id}.html#practice">${escape(title)}</a></li>`)).join('')}</ul></li>`).join('')}</ol>
+  const links = lessons.map(({ id, title, description }) =>
+    forRoute(`${id}.html`, `<li><a href="${id}.html#practice">${escape(title)}</a><p>${escape(description)}</p></li>`))
+  return page('แบบฝึกอ่านสิทธิ', `${header}<main class="wrapper">
+    <header class="intro"><h1>แบบฝึกอ่านสิทธิ</h1><p>เลือกเรื่องหนึ่ง ลองตอบก่อนเปิดเฉลย แล้วดูว่าอะไรทำให้คำตอบเปลี่ยน</p></header>
+    <ul class="study-lessons">${links.join('')}</ul>
+    <details class="study-method"><summary>วิธีฝึกกับเพื่อน</summary>
+    <ol class="study-list">${study.map(([title, task]) => `<li><strong>${title}</strong> ${task}</li>`).join('')}</ol></details>
 </main>${footer}`, { draft })
 }
 
@@ -148,7 +151,7 @@ export async function build({ directory, target = 'preview', state = {}, edition
     !state[lesson.id]?.held && !(lesson.sources ?? []).some((id) => state[id]?.held) &&
     !lesson.claims.some((id) => state[id]?.held || state[edition.claims.find((c) => c.id === id)?.source]?.held))
   const output = {}
-  const resources = new Set(['reader.css', 'reader.js', 'plex-thai.woff2', 'OFL.txt'])
+  const resources = new Set(['reader.css', 'reader.js', 'plex-thai.woff2', 'plex-thai-700.woff2', 'OFL.txt'])
   const routes = {}
   const mediaOwners = new Map()
   const always = { dependencies: [], expires: null }
@@ -219,7 +222,8 @@ export async function build({ directory, target = 'preview', state = {}, edition
     const digests = []
     for (const [name, data] of Object.entries(output)) writeFileSync(join(stage, name), data)
     for (const resource of resources) {
-      const bytes = resource.endsWith('.webp') ? readArt(resource) : readFileSync(join(readerAssets, resource))
+      const origin = resource.endsWith('.woff2') ? siteAssets : readerAssets
+      const bytes = resource.endsWith('.webp') ? readArt(resource) : readFileSync(join(origin, resource))
       writeFileSync(join(stage, resource), bytes)
       digests.push(hash(bytes))
     }

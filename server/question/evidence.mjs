@@ -4,14 +4,17 @@ import { editions, reviewedResult } from './catalogue.mjs'
 export { evidence } from './catalogue.mjs'
 
 const wageTopic = /(?:ค่าจ้าง|ค่าแรง|เงินเดือน|ค่าทำงาน|สลิป(?:เงิน|ค่าจ้าง|ค่าแรง)?|ค่าโอที)/u
+const missingSlip = /(?:ไม่(?:มี|ได้(?:รับ)?|เจอ)|หาไม่เจอ|ร้านไม่(?:แจก|ให้|ออก))(?:(?:ใบ|เอกสาร)(?:แจ้ง|แสดง|รับ|การจ่าย)?เงินเดือน|(?:ใบ)?สลิ[ปพ]|ใบจ่าย(?:เงิน|ค่าจ้าง))|สลิ[ปพ](?:หาย|ยังไม่มา|ยังไม่มี|ไม่ได้รับ)/u
+const unsafeContact = /(?:ไม่กล้า|ไม่ปลอดภัย|เสี่ยง|กลัว|ไม่สะดวก|ไม่อยากเผชิญหน้า).{0,40}(?:ถาม|คุย|แจ้ง|นายจ้าง|หัวหน้า|เจ้าของร้าน|โดนไล่|เอาคืน|ถูกขู่)|(?:ถาม|คุย).{0,24}(?:อาจ|กลัว|เสี่ยง).{0,16}(?:ถูกไล่|โดนไล่|เอาคืน|ไม่ปลอดภัย)/u
 const employer = /(?:นายจ้าง|บริษัท|ที่ทำงาน|ร้านที่ทำงาน|ฝ่ายบุคคล)/u
 const recordsTopic = /(?:ขอ(?:ดู|อ่าน)?ข้อมูลข่าวสาร|ขอ(?:ดู|อ่าน|สำเนา)?เอกสาร(?:จาก)?ราชการ|ขอข้อมูลจาก(?:หน่วยงานรัฐ|เทศบาล|อำเภอ)|ขอ(?:ดู|อ่าน|สำเนา)?เอกสารของหน่วยงาน|(?:ขอ|อยากได้|อยากดู).{0,26}(?:รายงาน|เอกสาร|ข้อมูล|บันทึก|สำเนา|ประกาศ).{0,28}(?:เทศบาล|อบต\.|หน่วยงานรัฐ|อำเภอ|สำนักงานเขต|องค์การบริหารส่วนตำบล))/u
 const consumerTopic = /(?:ซื้อ(?:ของ|สินค้า|เสื้อ|โทรศัพท์|ผ่าน|ทางเน็ต|ออนไลน์)|สั่ง(?:ของ|สินค้า|ออนไลน์|ทางเน็ต|เสื้อ|โทรศัพท์|ไปแล้ว|ซื้อ)|ของที่.{0,12}สั่ง|ซื้อ.{1,18}(?:ออนไลน์|ร้านไม่ส่ง)|ส่ง(?:มา|ของ)?ผิด|ซื้อ.{1,24}(?:จากร้าน|ทางเน็ต|ในแอป|เสียหาย|ตอนส่ง)|สั่ง.{1,28}(?:ทางเน็ต|ออนไลน์|ไม่ได้ของ|ได้ของเสียหาย)|ผู้ขาย|ค่าสินค้า|(?:กดสั่ง|คำสั่งซื้อ|ยอดสั่งซื้อ)|สินค้า|ร้านค้า|ร้านออนไลน์|ผู้บริโภค|พัสดุ|ของไม่(?:ส่ง|มา|ถึง|ตรง)|ไม่ส่งของ|ไม่ได้รับของ|ซื้อ.{1,22}(?:ไม่ส่ง|ส่งผิด|ไม่ได้รับ|ของไม่มา))/u
 const otherTopic = /(?:หมายศาล|ตำรวจจับ|ทำร้าย|อาวุธ|โกง|มรดก|เช่าบ้าน|เลิกจ้าง|ค่าชดเชย|ภาษี)/u
 const asksForRuling = /(?:กี่วัน|กี่ปี|กี่บาท|ต้องจ่าย|ต้องเปิดเผย|ผิดกฎหมาย|ฟ้อง|ข้อยกเว้น|ฉบับเก่า|ยกเลิก|ถูกไหม|ใช่ไหม|มาตรา(?:ที่)?(?:[๐-๙0-9]+|ไหน|ใด|อะไร)|บทบัญญัติ|ตามตัวบท|กฎหมายกำหนดให้|กฎหมายข้อ(?:ไหน|ใด|อะไร)|ตามกฎหมาย.{0,24}(?:ดอกเบี้ย|กี่|เท่าไ)|ดอกเบี้ย.{0,15}(?:ค้าง|เท่าไ|กี่|ตามกฎหมาย)|[เเ]รียกดอกเบี้ย|คิดดอกเบี้ย|ค่าชดใช้|ชด(?:ใช้|เชย).{0,18}(?:เท่าไ|จำนวน|เรียก|กี่)|ค่าเสียหาย|เป็นเงินเท่าไ|ขอคืนได้เท่าไ|มีสิทธิ(?:ได้|รับ)|(?:ได้|ต้องจ่าย|จ่ายเพิ่ม)เท่าไ(?:ร|หร่))/u
+const remedyCalculation = /(?:คำนวณ|คำนวน|คิดเลข|ช่วยคิดยอด|คิดยอด|รวมยอด).{0,35}(?:เรียก|ชดเชย|ดอกเบี้ย|ต้องจ่าย|เงินเพิ่ม|ยอดที่(?:จะ|ควร)ได้)|(?:อุทธรณ์|ยื่นฟ้อง|ขาดอายุความ).{0,44}(?:เมื่อไหร่|วันไหน|วันสุดท้าย|ทันไหม|นับจาก)/u
 const asksWhere = /(?:ที่ไหน|หน่วยงาน(?:ไหน|ใด|อะไร)|ช่องทาง(?:ไหน|อะไร|ติดต่อ|ร้องเรียน)|ยื่น(?:ออนไลน์|เรื่อง|คำร้อง)|ร้องเรียน(?:ออนไลน์|อย่างไร|ยังไง|กับใคร)|ติดต่อกรม|(?:ถาม|บอก|ติดต่อ|คุยกับ|แจ้ง|ปรึกษา|หา|ร้องทุกข์กับ)ใคร|ใคร(?:รับเรื่อง|ช่วยได้|ดูแล)|มีช่องทาง|รับร้องเรียน|เว็บ(?:ไหน|อะไร)|ยื่นที่ใด|แจ้ง(?:กับ)?หน่วยงาน|ติดต่อ(?:ที่ใด|ตรงไหน)|ร้อง(?:เรียน|ทุกข์)ได้ที่|เว็บรับเรื่อง|หน่วยงานที่รับเรื่อง|กรมแรงงาน|(?:ขอ|อยากรู้)ช่องทาง)/u
 const recordsProcess = /(?:เริ่ม|เขียน|ยังไง|อย่างไร|ระบุ|รายละเอียดอะไร|ข้อมูลอะไร|บอกอะไร|ใส่อะไร|ใช้คำว่าอะไร|ยื่นคำขอ|(?:บอก|ใส่|ใช้)ช่วงเวลา)/u
-const paymentProblem = /(?:ยังค้าง|ติดค่า(?:แรง|จ้าง)|ค้าง(?:หนึ่ง|สอง|สาม|[0-9๐-๙])|ไม่หมด|ไม่เต็มงวด|ดูแปลก|ไม่ได้ยอดเดิม|จ่ายมาแค่|ได้นิดเดียว|น้อยลง|รับมาไม่เต็ม|ยอดขาด|ไม่ครบ|ไม่ตรง|ไม่เข้า(?:บัญชี|เลย|$)|ยังไม่(?:เข้า|ได้|จ่าย|โอน)|ไม่เต็ม(?:ตาม|ยอด|จำนวน)|หายไป|ไม่(?:ได้จ่าย|ได้รับ)|ขาด|เข้าไม่เท่าเดิม|ยอด.{0,5}ไม่เท่าเดิม|ได้น้อย|จ่ายน้อย|จ่ายช้า|จ่ายไม่|โอนน้อย|โอนช้า|โอนไม่|จ่ายต่ำ|ถูกหัก|หักเงิน|หักไป|ยอด.{0,10}(?:ต่าง|ลดลง|ไม่เท่ากัน)|ต่ำกว่า|น้อยกว่า|ค้าง(?:จ่าย|ค่า)|ค้างอยู่|ค้างมาหลาย|ค้างมาสอง|ตกหล่น|ยอด(?:ในสลิป)?ไม่เท่า)/u
+const paymentProblem = /(?:ยังค้าง|ติดค่า(?:แรง|จ้าง)|ค้าง(?:หนึ่ง|สอง|สาม|[0-9๐-๙])|ไม่หมด|ไม่เต็มงวด|ดูแปลก|ไม่ได้ยอดเดิม|จ่ายมาแค่|ได้นิดเดียว|น้อยลง|รับมาไม่เต็ม|ยอดขาด|ไม่ครบ|ไม่ตรง|ไม่เข้า(?:บัญชี|เลย|ไม่ได้|อยาก|ขอ|$)|ยังไม่(?:เข้า|ได้|จ่าย|โอน)|ไม่เต็ม(?:ตาม|ยอด|จำนวน)|หายไป|ไม่(?:ได้จ่าย|ได้รับ)|ขาด|เข้าไม่เท่าเดิม|ยอด.{0,5}ไม่เท่าเดิม|ได้น้อย|จ่ายน้อย|จ่ายช้า|จ่ายไม่|โอนน้อย|โอนช้า|โอนไม่|จ่ายต่ำ|ถูกหัก|หักเงิน|หักไป|ยอด.{0,10}(?:ต่าง|ลดลง|ไม่เท่ากัน)|ต่ำกว่า|น้อยกว่า|ค้าง(?:จ่าย|ค่า)|ค้างอยู่|ค้างมาหลาย|ค้างมาสอง|ตกหล่น|ยอด(?:ในสลิป)?ไม่เท่า)/u
 // Two problems in one message are still two problems when the reader asks what
 // to do first rather than where to go. Without this the desk abstained on the
 // very questions it exists to disambiguate.
@@ -52,7 +55,9 @@ function interpret(question) {
   const wage = payProblem || (wageTopic.test(query) && /(?:ยื่น(?:ออนไลน์|คำร้อง)|ร้องเรียนเรื่อง|คำร้องเรื่อง|แจ้งเรื่อง)/u.test(query))
   const records = recordsTopic.test(query) || (recordObject.test(query) && custodian.test(query) &&
     /(?:ขอ(?:ดู|อ่าน|สำเนา|ข้อมูล|เอกสาร|รายงาน)|อยากอ่าน|อยากดู|อยากได้|อยากทราบ|จะดู|ดูได้ไหม)/u.test(query))
-  const bank = clauses.some(clause => bankTopic.test(clause) && bankIssue.test(clause))
+  const bank = clauses.some(clause => bankTopic.test(clause) && bankIssue.test(clause) &&
+    (!reportsWageProblem(clause) || /(?:ค่าธรรมเนียม|ค่าฟี|ค่ารักษาบัญชี|ค่ารายปี|(?:แบงก์|ธนาคาร|บัตร).{0,12}(?:หัก|ชาร์จ|เรียกเก็บ))/u.test(clause)))
+  const contactRequest = !/(?:ไม่ได้จะ|ยังไม่อยาก|ไม่ขอ)(?:ร้องเรียน|ยื่นเรื่อง|แจ้งเรื่อง)/u.test(query)
   // A refund names an action. It does not identify the underlying transaction.
   const shopper = consumerTopic.test(query) && consumerIssue.test(query) &&
     (!bank || /(?:สินค้า|ร้านค้า|ร้านไม่ส่ง|ร้านออนไลน์|พัสดุ|สั่งของ|สั่งไป|ของที่.{0,12}สั่ง|ไม่ได้รับของ)/u.test(query))
@@ -62,8 +67,9 @@ function interpret(question) {
     || /(?:มี.{0,22}(?:อยู่แล้ว|เก็บไว้).{0,16}(?:ไหม|หรือ)|(?:จัดทำ|ทำ|สรุป|รวบรวม).{0,8}(?:ขึ้นใหม่|ให้ใหม่)|(?:ไม่รู้|ไม่แน่ใจ)ว่ามี.{1,16}เดิมไหม)/u.test(query)
   return {
     query, wage, payProblem, records, bank, shopper,
-    wantsRuling: asksForRuling.test(query),
-    wantsDestination: asksWhereToGo,
+    wantsRuling: asksForRuling.test(query) || remedyCalculation.test(query),
+    wantsDestination: asksWhereToGo && contactRequest,
+    needsIndependentPayCheck: missingSlip.test(query) || unsafeContact.test(query),
     wantsPayCheck: clauses.some(clause => wageTopic.test(clause) &&
       /(?:เช็ก|เช็ค|ตรวจ|เทียบ|ดูยอด|ดูสลิป|ดูอะไร|ดูตรงไหน|ดูยังไง)/u.test(clause)),
     wantsFirstStep: asksToChoose.test(query) || /(?:เริ่ม|ก่อนดี)/u.test(query),
@@ -75,11 +81,16 @@ function interpret(question) {
 
 function route(intent) {
   const { query, wage, payProblem, records, bank, shopper, wantsRuling, wantsDestination,
-    wantsFirstStep, wantsRecordDetails, uncertainRecord, wantsPayCheck, unrelated } = intent
+    wantsFirstStep, wantsRecordDetails, uncertainRecord, wantsPayCheck, needsIndependentPayCheck, unrelated } = intent
   if (wantsRuling || unrelated) return 'generic'
 
   const issues = [wage, records, bank, shopper].filter(Boolean).length
   if (issues === 2 && (wantsDestination || wantsFirstStep || wantsPayCheck)) {
+    if (wage && needsIndependentPayCheck) {
+      if (records) return 'independentPayRecords'
+      if (bank) return 'independentPayBank'
+      if (shopper) return 'independentPayShop'
+    }
     if (wage && wantsPayCheck) {
       if (records) return 'checkPayRecords'
       if (bank) return 'checkPayBank'
@@ -89,13 +100,15 @@ function route(intent) {
     if (wage && bank) return 'wageBank'
     if (wage && shopper) return 'wageShop'
     if (bank && shopper) return 'bankShop'
+    if (records && bank) return 'recordsBank'
+    if (records && shopper) return 'recordsShop'
   }
   if (issues > 1) return 'generic'
 
   if (bank) return 'bank'
   if (shopper) return 'consumer'
   if (wage && wantsDestination) return 'wage'
-  if (payProblem) return 'comparePay'
+  if (payProblem) return needsIndependentPayCheck ? 'payIndependently' : 'comparePay'
   if (uncertainRecord) return 'recordsExist'
   if (records && (wantsRecordDetails || wantsDestination)) {
     return wageTopic.test(query) ? 'generic' : 'records'

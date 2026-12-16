@@ -3,10 +3,17 @@
   src: url("plex-thai.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
-  unicode-range: U+0E00-0E7F;
+
+}
+@font-face {
+  font-family: Plex Thai;
+  src: url("plex-thai-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
 }
 :root {
   color-scheme: light;
+  font-synthesis: none;
   --paper: #fffdf4;
   --navy: #102040;
   --ink: #111a2a;
@@ -109,6 +116,11 @@ details > :not(summary) { margin: 0 .5rem .55rem 1.2rem; }
   details:not([open]) > :not(summary) { display: block; }
   .action { background: white; border-bottom: 1px solid black; }
 }
+.study-lessons { max-width: 42rem; list-style: none; margin: 0; padding: 0; }
+.study-lessons li { padding-block: .35rem .75rem; }
+.study-lessons a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.study-method { margin-block: .75rem 1.25rem; max-width: 42rem; }
+.study-method > summary { min-height: 44px; padding-block: .5rem; }
 .study-list { max-width: 42rem; padding-inline-start: 1.35rem; }
 .study-list li { padding: .5rem 0 1rem; }
 .study-link { margin-top: .6rem; }

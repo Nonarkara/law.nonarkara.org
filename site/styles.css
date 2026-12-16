@@ -335,7 +335,7 @@ body[data-questions="disabled"] .worked-choices {
   padding: .75rem 1rem;
 }
 
-.question-actions a, .text-button {
+.question-actions a, .text-button, .lesson-entry:not([hidden]) {
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
@@ -633,9 +633,11 @@ details p { padding-block-end: .375rem; }
 
 @media print {
   :root { --paper: #fff; --ink: #000; --ink-soft: #000; --rule: #000; --signal: transparent; }
-  .exit, #question-form, .question-actions, .answer-result-actions, #question-status { display: none; }
+  .exit, #question-form, .question-actions, .answer-result-actions, #question-status,
+  #result-asked, .answer-followup, .lesson-entry { display: none; }
   details::details-content { content-visibility: visible; }
   .answer-action { border: 2px solid #000; }
+  .answer-claim a::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
 }
 
 /* The page ships no motion, so this block is inert today. It is here so that

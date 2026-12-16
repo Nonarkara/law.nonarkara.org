@@ -102,6 +102,11 @@ try {
   }
   await choose('ยอดตรงกัน', 'เทียบรายการรับและรายการหักในสลิปกับเดือนก่อน')
   await choose('ยอดไม่ตรงกัน', 'เทียบวันที่และยอดโอน')
+  await choose('ไม่มีสลิปหรือไม่สะดวกถามที่ทำงาน', 'ถ้าดูได้อย่างปลอดภัย')
+  await ask('นายจ้างจ่ายค่าแรงไม่ครบ ไม่มีสลิป ไม่กล้าถามหัวหน้า ควรเริ่มเช็กอะไร')
+  assert.equal(await title.innerText(), 'ขั้นต่อไป')
+  assert.match(await result.locator('.answer-action').innerText(), /ถ้าดูได้อย่างปลอดภัย/)
+  assert.equal(await result.locator('.answer-followup').count(), 0)
   assert.equal(await result.locator('blockquote').count(), 0)
   await ask('จะเริ่มเขียนคำขอข้อมูลข่าวสารยังไง')
   assert.equal(await title.innerText(), 'คำตอบจากแหล่งอ้างอิง')

@@ -149,6 +149,8 @@ test('review ledger enables one checked edition and invalidates changed text', a
   approved.lessons.find(({ id }) => id === lesson.id).art = lesson.art
   const options = { directory: dir, target: 'public', only: ['demo-meeting'], edition: approved, input: dir }
   const out = await build(options)
+  atomicJson(dir, 'source-state.json', {})
+  atomicJson(dir, 'withdrawals.json', {})
   const reader = createRightsReader(dir)
   const app = express()
   app.use('/rights', reader.serve)
@@ -159,6 +161,28 @@ test('review ledger enables one checked edition and invalidates changed text', a
   assert.equal(reader.hasEligibleLessons(), true)
   assert.equal((await request('demo-meeting.html')).status, 200)
   assert.equal((await request('fixture.webp')).status, 200)
+  const study = await (await request('study.html')).text()
+  assert.match(study, /demo-meeting\.html#practice/)
+  assert.doesNotMatch(study, /<ul><\/ul>/)
+  for (const name of ['source-state.json', 'withdrawals.json']) {
+    const other = name === 'source-state.json' ? 'withdrawals.json' : 'source-state.json'
+    atomicJson(dir, other, {})
+    for (const corrupt of [null, '{', '[]', '{"demo-meeting":null}']) {
+      if (corrupt === null) rmSync(join(dir, name), { force: true })
+      else writeFileSync(join(dir, name), corrupt)
+      assert.equal(reader.hasEligibleLessons(), false, name)
+      for (const route of ['demo-meeting.html', 'demo-meeting-text.html', 'fixture.webp', 'study.html']) {
+        assert.equal((await request(route)).status, 404, name + ' ' + route)
+      }
+    }
+    atomicJson(dir, name, {})
+  }
+  atomicJson(dir, 'withdrawals.json', { 'demo-meeting': true })
+  assert.equal((await request('demo-meeting-text.html')).status, 410)
+  const withdrawnStudy = await (await request('study.html')).text()
+  assert.doesNotMatch(withdrawnStudy, /#practice/)
+  assert.match(withdrawnStudy, /ยังไม่มีบทฝึก/)
+  atomicJson(dir, 'withdrawals.json', {})
   const publicPointer = readJson(join(dir, 'active.json'))
   publicPointer.routes['demo-meeting.html'].expires = '2000-01-01'
   publicPointer.routes['demo-meeting-text.html'].expires = '2000-01-01'
@@ -216,6 +240,8 @@ test('public help follows the approval that covers its exact referral', async (t
     ({ lesson: lesson.id, role, reviewer: 'Fixture', digest: reviewDigest(edition, lesson),
       approvedOn: date, expires: '2070-01-01' }))
   await build({ directory, target: 'public', only: [lesson.id], edition })
+  atomicJson(directory, 'source-state.json', {})
+  atomicJson(directory, 'withdrawals.json', {})
   const app = express()
   app.use('/rights', createRightsReader(directory).serve)
   const server = app.listen(0, '127.0.0.1')

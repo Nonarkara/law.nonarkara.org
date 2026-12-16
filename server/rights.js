@@ -21,11 +21,18 @@ export function createRightsReader(directory, target = 'public') {
           || (route.owners !== undefined && (!Array.isArray(route.owners)
             || !route.owners.every((owner) => typeof owner === 'string' && Object.hasOwn(active.routes, owner))))) return null
       }
-      const state = readJson(join(directory, 'source-state.json'), {})
-      const withdrawals = readJson(join(directory, 'withdrawals.json'), {})
+      // An empty bootstrap and a private preview can run before the operator
+      // initializes state. A populated public edition requires both ledgers.
+      const needsState = target === 'public' && Object.entries(active.routes).some(([name, route]) => textEdition(name, route))
+      const fallback = needsState ? undefined : {}
+      const state = readJson(join(directory, 'source-state.json'), fallback)
+      const withdrawals = readJson(join(directory, 'withdrawals.json'), fallback)
       if (!isRecord(state) || !isRecord(withdrawals)
         || !Object.values(state).every((entry) => isRecord(entry)
-          && (entry.effectiveFrom == null || validDate(entry.effectiveFrom)))) return null
+          && (!Object.hasOwn(entry, 'held') || typeof entry.held === 'boolean')
+          && (entry.effectiveFrom == null || validDate(entry.effectiveFrom)))
+        || !Object.values(withdrawals).every((entry) => typeof entry === 'boolean'
+          || validDate(entry) || isRecord(entry))) return null
       return { active, state, withdrawals }
     } catch {
       return null
@@ -91,6 +98,12 @@ export function createRightsReader(directory, target = 'public') {
           html = html.replace('<div class="topics"></div>', '<p>กำลังตรวจบทเรียนฉบับถัดไป <a href="help.html">ดูช่องทางช่วยเหลือ</a></p>')
         }
       }
+      if (file === 'study.html') {
+        const emptyStudy = '<p>ยังไม่มีบทฝึกให้เปิดตอนนี้ <a href="index.html">ดูบทเรียนล่าสุด</a></p>'
+        html = html.replace(/<li><h2>[^<]+<\/h2><p>[^<]+<\/p>\s*<ul><\/ul><\/li>/g, '')
+          .replace(/<ol class="study-list">\s*<\/ol>/g, emptyStudy)
+          .replace(/<ul class="study-lessons">\s*<\/ul>/g, emptyStudy)
+      }
       return res.type('html').send(html)
     }
     return res.sendFile(file, { root, cacheControl: false, lastModified: false, dotfiles: 'deny' })
@@ -102,7 +115,11 @@ export function createRightsReader(directory, target = 'public') {
     return Object.entries(info.active.routes).some(([name, entry]) =>
       textEdition(name, entry) && available(name, info, date))
   }
-  return { enabled: () => !!snapshot(), hasEligibleLessons, serve }
+  function hasLesson(id) {
+    const info = snapshot()
+    return !!info && available(id + '.html', info, today())
+  }
+  return { enabled: () => !!snapshot(), hasEligibleLessons, hasLesson, serve }
 }
 
 const escape = (s) => s.replace(/[&<>"']/g, (char) =>
