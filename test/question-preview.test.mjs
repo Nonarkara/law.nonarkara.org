@@ -332,3 +332,9 @@ test('an account charge after payday remains an account charge', () => {
   assert.equal(packet.edition, 'bank')
   assert.equal(packet.help.href, '#bank-agency')
 })
+
+test('the slip comparison stays connected across a contrast clause', () => {
+  const packet = selectQuestion('สลิปเขียนไว้อย่างหนึ่ง แต่เงินที่โอนจริงขาดไป 850 บาท ขอช่องทางร้องเรียนได้ไหม', date)
+  assert.equal(packet.edition, 'wage')
+  assert.equal(packet.help.href, '#wage-agency')
+})

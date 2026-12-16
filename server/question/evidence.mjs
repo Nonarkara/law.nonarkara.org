@@ -30,9 +30,11 @@ function activeQuestion(question) {
     .replace(/(?:พอ|หลังจาก|เพิ่ง|วัน)(?:ได้เงินเดือน|เงินเดือนเข้า|เงินเดือนออก)(?=.{0,24}(?:สั่ง|ซื้อ))/gu, '')
 }
 
+const slipTransferMismatch = /สลิป.{0,34}(?:ยอด|เงิน).{0,10}(?:โอน|เข้า).{0,12}(?:ขาด|ไม่ตรง|ต่างกัน)/u
+
 function reportsWageProblem(query) {
   // Keep a payday mentioned in passing out of a complaint about a purchase.
-  if (/สลิป.{0,34}(?:ยอด|เงิน).{0,10}(?:โอน|เข้า).{0,12}(?:ขาด|ไม่ตรง|ต่างกัน)/u.test(query)) return true
+  if (slipTransferMismatch.test(query)) return true
   return query.split(/(?:แต่|ส่วนอีกเรื่อง|อีกเรื่องคือ|แล้วก็|สั่งซื้อ|ซื้อของ|สั่งของ|ซื้อเสื้อ|ร้านส่ง)/u).some(part => {
     const topic = wageTopic.test(part) || (employer.test(part) && /(?:จ่าย|โอน|หัก)/u.test(part))
     return topic && paymentProblem.test(part)
@@ -55,8 +57,11 @@ function interpret(question) {
     .replace(/(?:ยัง)?ไม่ได้(?:กด)?(?:สั่ง|ซื้อ)[^?]{0,18}?(?=แต่)/gu, '')
     .replace(/(?:ไม่ได้ถาม|ไม่ขอถาม|ไม่อยากรู้)ว่า.{1,65}?(?:แค่|แต่|ขอเพียง)/gu, '')
   const clauses = query.split(issueBreak)
-  const payProblem = clauses.some(clause => reportsWageProblem(clause) &&
-    (!bankCharge.test(clause) || independentWageLoss.test(clause)))
+  // A slip and the transfer it describes can be compared across “แต่” even
+  // when neither half alone states a wage discrepancy.
+  const payProblem = (!bankCharge.test(query) && slipTransferMismatch.test(query)) ||
+    clauses.some(clause => reportsWageProblem(clause) &&
+      (!bankCharge.test(clause) || independentWageLoss.test(clause)))
   const wage = payProblem || clauses.some(clause => !bankCharge.test(clause) && wageTopic.test(clause) &&
     /(?:ยื่น(?:ออนไลน์|คำร้อง)|ร้องเรียนเรื่อง|คำร้องเรื่อง|แจ้งเรื่อง|ร้องทุกข์เรื่อง)/u.test(clause))
   const records = recordsTopic.test(query) || (recordObject.test(query) && custodian.test(query) &&
