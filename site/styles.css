@@ -335,7 +335,7 @@ body[data-questions="disabled"] .worked-choices {
   padding: .75rem 1rem;
 }
 
-.question-actions a, .text-button, .lesson-entry:not([hidden]) {
+.question-actions a, .text-button, .lesson-entry:not([hidden]), .correction a {
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
@@ -591,6 +591,8 @@ details p { padding-block-end: .375rem; }
   font-size: var(--meta);
   color: var(--ink-soft);
 }
+
+.correction span { display: block; }
 
 /* ---------- wide screens ---------- */
 
