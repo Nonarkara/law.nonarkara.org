@@ -621,16 +621,21 @@ details p { padding-block-end: .375rem; }
   }
 }
 
-/* Below 16em the title and question still grow from their phone sizes.
-   A smaller scale step keeps the full portrait and the first question in view. */
+/* At very large Thai text on a narrow phone every figure yields so the words
+   can grow, and the opening yields least — the opening must stay the largest
+   figure on the page.
+   The type ladder is deliberately not touched here. Every step is a ratio in
+   rem, so it scales with the root and keeps its 1.5x floor at any text size.
+   Shrinking the opening's own steps was tried and rejected: at 200% text the
+   body is 32px, so a section heading is 48px, and the compact steps put the
+   hero's promise at 42px — smaller than a section heading below it. That
+   inverts the hierarchy the whole page is built on, and no gate should be
+   rewritten to permit it. A tall opening is the honest cost of a real ladder
+   at enlarged text: the reader sees a complete title screen and scrolls to
+   the question, and the exit stays reachable. */
 @media (max-width: 16em) {
   :root { --pose: clamp(78px, 25vw, 104px); --gap: 12px; }
-  .speaker--hero {
-    --pose: clamp(88px, 28vw, 120px);
-    --gap: 12px;
-    --display: 1.875rem;
-    --promise: 1.3125rem;
-  }
+  .speaker--hero { --pose: clamp(88px, 28vw, 120px); --gap: 12px; }
 }
 
 @media print {

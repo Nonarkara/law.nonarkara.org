@@ -272,9 +272,8 @@ try {
             node.getClientRects().length > 0 && getComputedStyle(node).backgroundColor !== 'rgba(0, 0, 0, 0)'
             && node.matches('.ask-button, .answer-action, .worked-choices'))
             .map(node => node.className),
+          nameBottom: document.querySelector('h1').getBoundingClientRect().bottom,
           openingBottom: document.querySelector('.speaker--hero').getBoundingClientRect().bottom,
-          portraitTop: document.querySelector('.listener').getBoundingClientRect().top,
-          compactTitle: matchMedia('(max-width: 16em)').matches,
           agencyBottom: document.querySelector('#agency-link').getBoundingClientRect().bottom,
           // A control the reader can write into, on a build that cannot send
           // what they wrote, is a dead control. The desk keeps its two working
@@ -369,22 +368,25 @@ try {
         `${size}: the directory topic (weight ${layout.topicWeight}) does not outrank its link (weight ${layout.linkWeight})`)
       assert.equal(layout.topicSize, layout.linkSize,
         `${size}: the topic (${layout.topicSize}px) and its link (${layout.linkSize}px) are meant to be one level`)
-      // name > promise > section > row, each a full 1.5x step. An assertion of
-      // mere order passed a build collapsed to 1.01x, so the ratio is asserted.
-      const order = [['section', layout.sectionSize], ['row', layout.linkSize]]
-      if (layout.compactTitle) {
-        assert.ok(layout.nameSize >= 60 && layout.promiseSize >= 42 && layout.nameSize > layout.promiseSize,
-          `${size}: the title and question must both grow at enlarged text`)
-        assert.ok(layout.openingBottom <= height * .55 && layout.portraitTop < height * .55,
-          `${size}: the enlarged opening exceeds 55% of the screen`)
-      } else {
-        order.unshift(['name', layout.nameSize], ['promise', layout.promiseSize])
-      }
+      // name > promise > section > row, each a full 1.5x step, at every width
+      // and every text size. An assertion of mere order passed a build
+      // collapsed to 1.01x, so the ratio is asserted. An exemption for
+      // enlarged text was tried and removed: it let the hero's promise fall
+      // to 42px under a 48px section heading, which is the inversion the
+      // floor exists to prevent.
+      const order = [['name', layout.nameSize], ['promise', layout.promiseSize], ['section', layout.sectionSize], ['row', layout.linkSize]]
       for (let i = 1; i < order.length; i++) {
         const ratio = order[i - 1][1] / order[i][1]
         assert.ok(ratio >= 1.5,
           `${size}: the ${order[i - 1][0]} (${order[i - 1][1]}px) is only ${ratio.toFixed(3)}x the ${order[i][0]} (${order[i][1]}px) — the floor is 1.5x`)
       }
+      // The opening may be tall at enlarged text — that is the cost of a real
+      // ladder — but the reader must always be able to see what page they are
+      // on without scrolling, and the opening must never become a wall.
+      assert.ok(layout.nameBottom <= height,
+        `${size}: the page name ends at ${Math.round(layout.nameBottom)}px, below the first screen`)
+      assert.ok(layout.openingBottom <= height * 2,
+        `${size}: the opening runs to ${Math.round(layout.openingBottom)}px, more than two screens`)
       // The system is the design, so it is asserted at every width and text
       // size rather than described in a comment.
       assert.ok(layout.speakers.length >= 4, `${size}: expected at least four speaking blocks, found ${layout.speakers.length}`)

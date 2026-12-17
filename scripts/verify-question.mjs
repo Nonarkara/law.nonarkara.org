@@ -59,13 +59,28 @@ try {
     }
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  // Enlarged text on a narrow phone. The field cannot sit on the first screen
+  // here without breaking the type floor: at 200% the body is 32px, so a
+  // section heading is 48px, the promise 72px and the page name 108px, and
+  // that opening is taller than a screen. What has to hold instead is that
+  // the reader can still see which page they are on, that nothing runs off
+  // the side, and that every control keeps its 44px target.
   const chrome = await page.context().newCDPSession(page)
   await chrome.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 })
-    const box = await field.boundingBox()
-    assert.ok(box && box.y < 844, `${width} at enlarged Thai text: field is below the first screen`)
-    if (width === 390) assert.ok(box.y + box.height <= 844, '390: enlarged field is cut off')
+    const enlarged = await page.evaluate(() => ({
+      titleTop: document.querySelector('h1').getBoundingClientRect().top,
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      short: [...document.querySelectorAll('#question, #ask, .question-actions a')]
+        .filter(node => node.getClientRects().length > 0)
+        .map(node => Math.round(node.getBoundingClientRect().height))
+        .filter(height => height < 44),
+    }))
+    assert.ok(enlarged.titleTop < 844, `${width} at enlarged text: the page name is below the first screen`)
+    assert.equal(enlarged.overflow, false, `${width} at enlarged text: horizontal overflow`)
+    assert.deepEqual(enlarged.short, [],
+      `${width} at enlarged text: ${enlarged.short.length} control(s) below 44px — ${enlarged.short.join(', ')}`)
   }
   await chrome.send('Page.setFontSizes', { fontSizes: { standard: 16 } })
   await page.reload()
