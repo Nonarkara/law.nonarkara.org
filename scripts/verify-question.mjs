@@ -314,6 +314,68 @@ try {
     }
   }
 
+  // Print has never been measured, and it is a real path: a reader prints the
+  // answer and carries it to an agency. The paper has to stand on its own — the
+  // citation's URL written out, the disclosure content open — and it must not
+  // carry the reader's own question, which is the one thing on the screen that
+  // is theirs and nobody else's.
+  await page.setViewportSize({ width: 794, height: 1123 })
+  await ask(supplied)
+  await result.locator('.answer-claim summary').click()
+  // A closed disclosure hides its content through `content-visibility` on the
+  // slot, not through a zero-height box: the <p> inside a closed <details>
+  // still reports its full 32px rect. So the first version of this check —
+  // "height === 0" — read 0 on every page in both media and could never fail.
+  // checkVisibility() is the measure that actually discriminates, and it is
+  // read on screen as well as in print so the gate proves its own instrument
+  // before it believes the paper: the same disclosures must read hidden on
+  // screen and visible on paper.
+  const readDisclosures = () => page.evaluate(() => {
+    const closed = [...document.querySelectorAll('details:not([open]) > p')]
+      .filter(node => node.closest('details').checkVisibility())
+    return {
+      closed: closed.length,
+      inAnswer: closed.filter(node => node.closest('#question-result')).length,
+      hidden: closed.filter(node => !node.checkVisibility()).length,
+    }
+  })
+  const onScreen = await readDisclosures()
+  await page.emulateMedia({ media: 'print' })
+  const printed = await page.evaluate(() => {
+    const shown = node => node.getClientRects().length > 0
+    const closed = [...document.querySelectorAll('details:not([open]) > p')]
+      .filter(node => node.closest('details').checkVisibility())
+    return {
+      asked: shown(document.querySelector('#result-asked')),
+      form: shown(document.querySelector('#question-form')),
+      actions: shown(document.querySelector('.answer-result-actions')),
+      exits: [...document.querySelectorAll('.exit')].filter(shown).length,
+      yellow: [...document.querySelectorAll('*')].filter(node => shown(node)
+        && getComputedStyle(node).backgroundColor === 'rgb(244, 236, 54)').length,
+      urlPrinted: [...document.querySelectorAll('.answer-claim a')]
+        .some(node => (getComputedStyle(node, '::after').content ?? '').includes('http')),
+      disclosures: closed.length,
+      hiddenContent: closed.filter(node => !node.checkVisibility()).length,
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    }
+  })
+  await page.emulateMedia({ media: 'screen' })
+  assert.ok(onScreen.inAnswer > 0,
+    'print: the answer carries no closed disclosure, so the open-on-paper claim was never tested')
+  assert.equal(onScreen.closed - onScreen.hidden, 0,
+    `screen: ${onScreen.closed - onScreen.hidden} of ${onScreen.closed} closed disclosure(s) leak their content on screen`)
+  assert.equal(printed.disclosures, onScreen.closed,
+    `print: ${printed.disclosures} disclosure(s) on the paper, ${onScreen.closed} on the screen`)
+  assert.equal(printed.asked, false, 'print: the reader\'s own question is on the paper')
+  assert.equal(printed.form, false, 'print: the question form is on the paper')
+  assert.equal(printed.actions, false, 'print: answer buttons are on the paper')
+  assert.equal(printed.exits, 0, `print: ${printed.exits} exit link(s) on the paper`)
+  assert.equal(printed.yellow, 0, `print: ${printed.yellow} action surface(s) on the paper`)
+  assert.equal(printed.urlPrinted, true, 'print: the citation prints without its URL')
+  assert.equal(printed.hiddenContent, 0,
+    `print: ${printed.hiddenContent} of ${printed.disclosures} disclosure(s) print closed`)
+  assert.equal(printed.overflow, false, 'print: horizontal overflow')
+
   // Every pose asset, not only the one this state is showing. The abstention
   // pose carries the biggest head on the page and appears in no other state, so
   // a head-scale check that reads the answer alone can never see it.
@@ -354,7 +416,7 @@ try {
     `the four drawings are ${Math.round((spread - 1) * 100)}% apart in head size: `
     + assets.map(asset => `${asset.src} ${asset.head}`).join(', '))
 
-  console.log('Actual preview passed evidence, agency jump, practice, clarification, abstention, pose-per-state and session reset at 390 and 1440.')
+  console.log('Actual preview passed evidence, agency jump, practice, clarification, abstention, pose-per-state, print and session reset at 390 and 1440.')
 } finally {
   await browser.close()
 }
