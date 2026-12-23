@@ -52,3 +52,65 @@ test('an agency access challenge does not masquerade as edited source text', asy
   assert.equal(observe.status, 'unconfirmed')
   assert.equal(observe.reason, 'source-access-interstitial')
 })
+
+// A server that refuses us is not a source that changed. The weekly check ran
+// red for five weeks on a wage source a real network reads as passage-found,
+// because the runner's address is refused by the agency's WAF.
+test('a refusal is distinguished from a source that moved or is gone', async () => {
+  const { observePassage, observe } = await import('../deploy/watch-directory.mjs')
+  const { evidence } = await import('../server/question/evidence.mjs')
+  const noRetry = () => assert.fail('unexpected retry')
+
+  for (const status of [401, 403, 429, 500, 503]) {
+    const passage = await observePassage(evidence.wageService,
+      async () => new Response(null, { status }), '2027-01-10')
+    assert.equal(passage.status, 'unconfirmed', `passage ${status}`)
+    assert.equal(passage.reason, 'source-refused', `passage ${status}`)
+
+    const destination = await observe(start, async () => new Response(null, { status }), noRetry)
+    assert.equal(destination.status, 'unconfirmed', `destination ${status}`)
+    assert.equal(destination.reason, 'destination-refused', `destination ${status}`)
+  }
+
+  // A source that moved or is gone is still an editorial task.
+  for (const status of [404, 410]) {
+    const passage = await observePassage(evidence.wageService,
+      async () => new Response(null, { status }), '2027-01-10')
+    assert.equal(passage.status, 'needs-review', `passage ${status}`)
+  }
+  const moved = await observe(start, async () => new Response(null, { status: 404 }), noRetry)
+  assert.equal(moved.status, 'needs-review')
+})
+
+test('the weekly verdict fails on what an editor must act on, and warns on what it was refused', async () => {
+  const { summarise, lines } = await import('../deploy/report-observations.mjs')
+
+  const clean = summarise({
+    results: [{ start: 'https://agency.go.th/', status: 'reachable', http: 200 }],
+    passages: [{ id: 'wage', status: 'passage-found' }],
+  })
+  assert.equal(clean.failed, false)
+  assert.deepEqual(lines(clean), [])
+
+  // Refused from this network: a warning, not a failure — nobody can act on it.
+  const refused = summarise({
+    results: [{ start: 'https://agency.go.th/', status: 'unconfirmed', http: 403 }],
+    passages: [{ id: 'wage', status: 'unconfirmed', reason: 'source-refused' }],
+  })
+  assert.equal(refused.failed, false)
+  assert.equal(refused.unconfirmedPassages.length, 1)
+  assert.equal(refused.unconfirmedDestinations.length, 1)
+  assert.equal(lines(refused).every(line => line.level === 'warn'), true)
+
+  // The verdict must still be able to fail.
+  for (const status of ['passage-changed', 'review-expired', 'needs-review']) {
+    const verdict = summarise({ results: [], passages: [{ id: 'wage', status }] })
+    assert.equal(verdict.failed, true, status)
+    assert.equal(verdict.needsEditor.length, 1, status)
+  }
+  for (const status of ['needs-review', 'unexpected-destination', 'redirect-limit']) {
+    const verdict = summarise({ results: [{ start: 'https://agency.go.th/', status }], passages: [] })
+    assert.equal(verdict.failed, true, status)
+    assert.equal(verdict.brokenDestinations.length, 1, status)
+  }
+})

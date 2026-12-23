@@ -20,6 +20,16 @@ export function destinations(html) {
 const allowed = url => url.protocol === 'https:' && !url.username && !url.password && !url.port
   && (url.hostname.endsWith('.go.th') || ['www.bot.or.th', 'www.nhrc.or.th'].includes(url.hostname))
 
+// A server that refuses us is not a source that changed. A WAF block, a rate
+// limit or a server error means this run could not look, and the passage may be
+// exactly where it was — so the run says so instead of raising an editorial
+// task nobody can act on. Only a response that says the resource moved or is
+// gone is editorial: a redirect on a cited source, a 404, a 410.
+// This was not a theoretical distinction. The weekly check ran red for five
+// weeks on a wage source that a real network reads as passage-found, because
+// the runner's address is refused by the agency's WAF.
+export const refused = status => status === 401 || status === 403 || status === 429 || status >= 500
+
 async function probe(start, request) {
   const signal = AbortSignal.timeout(18000)
   const path = []
@@ -38,7 +48,8 @@ async function probe(start, request) {
         continue
       }
       return { start, path, http: response.status, final: url.origin + url.pathname,
-        status: response.ok ? 'reachable' : 'needs-review' }
+        status: response.ok ? 'reachable' : refused(response.status) ? 'unconfirmed' : 'needs-review',
+        ...(!response.ok && refused(response.status) ? { reason: 'destination-refused' } : {}) }
     }
     return { start, path, status: 'redirect-limit' }
   } catch (error) {
@@ -62,6 +73,7 @@ export async function observePassage(source, request = fetch, today = bangkokDat
     const response = await request(source.url, { redirect: 'manual', signal: AbortSignal.timeout(18000) })
     if (!response.ok) {
       await response.body?.cancel()
+      if (refused(response.status)) return { ...entry, status: 'unconfirmed', reason: 'source-refused', http: response.status }
       return { ...entry, status: 'needs-review', http: response.status }
     }
     const reader = response.body?.getReader()
