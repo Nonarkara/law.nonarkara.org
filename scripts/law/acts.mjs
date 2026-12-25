@@ -1,0 +1,25 @@
+// The acts the site quotes. `doc` is the identifier the Council of State uses in its own public page address.
+export const acts = {
+  LPA: { short: 'พ.ร.บ.คุ้มครองแรงงาน', doc: 'ZGN3NXk0eENvNjBSdjRnT2NsdjFTQT09' },
+  CCC: { short: 'ป.พ.พ.', doc: 'Qko1NGNVa1FhMG9hTTNGcU9sTGxydz09' },
+  PC: { short: 'ป.อ.', doc: 'K2dTMURyaDllOXJVWVZqZGJLK09pdz09' },
+  CRPC: { short: 'ป.วิ.อ.', doc: 'UVdzUTNzUFZlT3VBOEw2allVWTZxZz09' },
+  CPA: { short: 'พ.ร.บ.คุ้มครองผู้บริโภค', doc: 'c1VEQWc4b1NqSitjNFZ6bExqS0ZZZz09' },
+  DCA: { short: 'พ.ร.บ.การทวงถามหนี้', doc: 'ZmhCcWNLa3lqNUo2TkRWaUE1eFNvUT09' },
+  LTA: { short: 'พ.ร.บ.จราจรทางบก', doc: 'M1hxSnpiL1ZlRzFBYlFjZGwrUlZrdz09' },
+  PDPA: { short: 'พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล', doc: 'RnVUTE4zOWxlNzExbDlEQjRwRCtrUT09' },
+  OIA: { short: 'พ.ร.บ.ข้อมูลข่าวสารของราชการ', doc: 'Nmh2RnBRYW1vRVlCUXVhZXZ0TlB5QT09' },
+  CCA: { short: 'พ.ร.บ.คอมพิวเตอร์', doc: 'ZC9wWkVOT1ZpQVpCRnQ2UVk1K0k4Zz09' },
+  TCD: { short: 'พ.ร.ก.ปราบอาชญากรรมทางเทคโนโลยี', doc: 'dmZ6WnVSUk44M1pmaml6WGpGMlYyZz09' },
+  DSA: { short: 'พ.ร.บ.ขายตรงและตลาดแบบตรง', doc: 'NWFCL2xWSUZwOWVyTEUvTzdDMEF2dz09' },
+  WCA: { short: 'พ.ร.บ.เงินทดแทน', doc: 'SWxpV2NWRzZCK29xZ3VvWTYxWGNhQT09' },
+  SSA: { short: 'พ.ร.บ.ประกันสังคม', doc: 'alJWY29wVXFRUUo0WkF2MTEwSndpQT09' },
+  LCA: { short: 'พ.ร.บ.จัดตั้งศาลแรงงานฯ', doc: 'Y1BPam1zSFpJeGZzSDVpbUQwVnJMdz09' },
+  CCPA: { short: 'พ.ร.บ.วิธีพิจารณาคดีผู้บริโภค', doc: 'YUpvUUJ0Njc3NkQvczdieno3M0c5UT09' },
+  PHA: { short: 'พ.ร.บ.การสาธารณสุข', doc: 'bmdYQlJOQkI3U0hNUTVWRThuU09ZUT09' },
+  DVA: { short: 'พ.ร.บ.คุ้มครองผู้ถูกกระทำด้วยความรุนแรงในครอบครัว', doc: 'd2RRVzI1MDBLVHlUUEpvVFNIbXR4UT09' },
+  RVA: { short: 'พ.ร.บ.คุ้มครองผู้ประสบภัยจากรถ', doc: 'bXpJcXIvUlQyZ2YyQlhEalBlL0Y3dz09' },
+  IRA: { short: 'พ.ร.บ.ห้ามเรียกดอกเบี้ยเกินอัตรา', doc: 'QzVCZkVQUDFQQ1VUbHNFTXkvdTBmdz09' },
+  CVPC: { short: 'ป.วิ.พ.', doc: 'MWFUTGhYZnlKbitCM2Y2SkM3Y3pNdz09' },
+}
+export const actUrl = (doc) => `https://searchlaw.ocs.go.th/council-of-state/#/public/doc/${doc}`

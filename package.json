@@ -16,6 +16,7 @@
     "smoke": "node scripts/rights/smoke.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "express": "^5.1.0"
   },
   "engines": {
