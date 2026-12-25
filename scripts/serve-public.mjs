@@ -1,12 +1,14 @@
-// Serve the exported public directory so the build that cannot ask can be
-// inspected, gated and screenshotted. The geometry workflow and every local
-// measurement of the disabled build run through this one file, so a gate can
-// never be pointed at a different server than the one it was written against.
+// Serves an exported directory the way the public host does, for looking, gating and screenshots.
+// /api/question answers only when ANTHROPIC_API_KEY is set in your shell; it runs the Worker's own handler.
 //
 // Usage: node scripts/serve-public.mjs <dir> <port>
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
+import { Readable } from 'node:stream'
+import Anthropic from '@anthropic-ai/sdk'
+import { BudgetCore } from '../server/ask/budget.mjs'
+import { handleQuestion } from '../server/ask/handle.mjs'
 
 const [dir, port] = process.argv.slice(2)
 if (!dir || !port) {
@@ -24,9 +26,24 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
 }
 
+const memory = new Map()
+const budget = new BudgetCore({
+  get: async (key) => memory.get(key),
+  put: async (key, value) => { for (const [k, v] of typeof key === 'string' ? [[key, value]] : Object.entries(key)) memory.set(k, v) },
+  deleteAll: async () => memory.clear(),
+})
+const client = process.env.ANTHROPIC_API_KEY ? new Anthropic({ maxRetries: 1 }) : undefined
+
 createServer(async (request, response) => {
+  if (request.url === '/api/question') {
+    const origin = `http://${request.headers.host}`
+    const reply = await handleQuestion(new Request(origin + request.url, { method: request.method, headers: request.headers, ...(request.method === 'POST' ? { body: Readable.toWeb(request), duplex: 'half' } : {}) }), origin,
+      { client, budget, dailyDollars: 5, address: '127.0.0.1' })
+    response.writeHead(reply.status, Object.fromEntries(reply.headers)).end(await reply.text())
+    return
+  }
   const path = decodeURIComponent(new URL(request.url, 'http://x').pathname)
-  const file = normalize(join(root, path === '/' ? 'index.html' : path))
+  const file = normalize(join(root, path === '/' ? 'index.html' : extname(path) ? path : `${path}.html`))
   if (!file.startsWith(root)) {
     response.writeHead(403).end()
     return

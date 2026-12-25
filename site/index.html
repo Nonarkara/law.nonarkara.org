@@ -4,175 +4,81 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="รวมทางไปยังหน่วยงานและฐานข้อมูลกฎหมายไทย เริ่มจากเรื่องความเป็นธรรม ค่าแรง การซื้อของ บริการการเงิน หรือการขอความช่วยเหลือด้านคดี">
-  <title>สิทธิในชีวิตจริง</title>
+  <meta name="description" content="เล่าปัญหาที่เจอ แล้วดูว่าต้องทำอะไร ไปที่ไหน ภายในเมื่อไร พร้อมกฎหมายที่ใช้ตอบ">
+  <title>เกิดอะไรขึ้น? · สิทธิในชีวิตจริง</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/question.js"></script>
 </head>
 <body data-questions="disabled">
-  <header class="page-header frame">
-    <span>แหล่งกฎหมายไทย</span>
+  <header class="frame">
+    <a href="/">สิทธิในชีวิตจริง</a>
     <a class="exit" href="https://www.google.com/" rel="noreferrer">ออกจากหน้านี้ <span aria-hidden="true">↗</span></a>
   </header>
 
   <main class="frame">
-    <section aria-labelledby="site-title">
-      <section class="question-desk question-panel" aria-labelledby="question-title">
-        <div class="speaker speaker--hero">
-          <div class="speaker-figure" data-pose="listens">
-            <img class="speaker-pose listener" src="/dr-non-listens.webp" width="320" height="255" alt="ดร.นนยกมือข้างหู ตั้งใจฟัง">
-          </div>
-          <div class="speaker-words">
-            <h1 id="site-title">สิทธิในชีวิตจริง</h1>
-            <h2 id="question-title">เช็กยอดเงินเดือน</h2>
-          </div>
-        </div>
-        <div class="speaker-body">
-          <p id="question-notice">ลองเทียบยอดในสลิปกับเงินที่เข้าบัญชี หรือเลือกช่องทางราชการตามเรื่องของคุณ</p>
-          <form id="question-form" method="post" hidden>
-            <textarea id="question" rows="2" minlength="8" maxlength="1000" required autocomplete="off" aria-labelledby="question-title" aria-describedby="privacy-note question-notice"></textarea>
-            <button type="button" class="text-button" id="fill-example" hidden>ลองถามเรื่องเงินเดือนเข้าไม่ครบ</button>
-            <p id="privacy-note">อย่าใส่ชื่อ เลขบัตร หรือข้อมูลที่ระบุตัวคุณได้</p>
-            <label id="consent-label" hidden><input type="checkbox" id="consent" required> ยินยอมให้ส่งคำถามไปยังระบบในเครื่องนี้</label>
-          </form>
-          <div class="question-actions">
-            <button type="submit" class="ask-button" id="ask" form="question-form" hidden disabled>ถาม</button>
-            <button type="button" class="text-button" id="cancel-question" hidden>หยุดรอ</button>
-            <a href="#worked-example">ลองดูกรณีเงินเดือน</a>
-            <a href="#sources" id="agency-link">หาหน่วยงานที่ช่วยได้</a>
-          </div>
-          <p id="question-status" role="status"></p>
-          <a id="result-link" href="#question-result" hidden>ไปที่คำตอบ</a>
-        </div>
-      </section>
-      <section id="question-result" class="question-result" tabindex="-1" aria-labelledby="result-title" hidden>
-        <div class="speaker" id="result-speaker">
-          <div class="speaker-figure" data-pose="explains">
-            <img class="speaker-pose" id="result-pose" src="/dr-non-explains.webp" width="320" height="289" alt="">
-          </div>
-          <div class="speaker-words">
-            <h2 id="result-title" tabindex="-1">คำตอบ</h2>
-            <p class="answer-summary" id="result-summary" hidden></p>
-          </div>
-        </div>
-        <div class="speaker-body">
-          <p class="answer-asked" id="result-asked" hidden></p>
-          <div id="result-content"></div>
-          <!-- answer-lessons -->
-          <div class="answer-result-actions">
-            <button type="button" class="text-button" id="copy-answer">คัดลอกคำตอบ</button>
-            <button type="button" class="text-button" id="new-question">ถามเรื่องใหม่</button>
-          </div>
-          <p id="copy-status" role="status"></p>
-        </div>
-      </section>
-
-      <div class="directory">
-        <div class="speaker">
-          <div class="speaker-figure" data-pose="questions">
-            <img class="speaker-pose" src="/dr-non-questions.webp" width="320" height="324" alt="ดร.นนครุ่นคิด มือเท้าคาง">
-          </div>
-          <div class="speaker-words">
-            <h2 id="sources" tabindex="-1">เรื่องนี้ไปที่ไหน</h2>
-            <p class="speaker-line">เลือกเรื่องของคุณ แล้วเปิดช่องทางของหน่วยงานนั้นได้เลย</p>
-          </div>
-        </div>
-        <div class="speaker-body">
-        <ul class="sources" aria-labelledby="sources">
-          <li>
-            <h3>เดือดร้อนจากการทำงานของหน่วยงานรัฐ</h3>
-            <a data-official href="https://oic.ombudsman.go.th/"><span>ร้องเรียนกับสำนักงานผู้ตรวจการแผ่นดิน&nbsp;<span aria-hidden="true">↗</span></span></a>
-          </li>
-          <li id="wage-agency" tabindex="-1">
-            <h3>เงินเดือนเข้าไม่ครบ</h3>
-            <a data-official href="https://eservice.labour.go.th/eservice/"><span>บริการออนไลน์ของกรมสวัสดิการและคุ้มครองแรงงาน&nbsp;<span aria-hidden="true">↗</span></span></a>
-          </li>
-          <li>
-            <h3>สงสัยว่าถูกเลือกปฏิบัติหรือละเมิดสิทธิมนุษยชน</h3>
-            <a data-official href="https://www.nhrc.or.th/th/public-service"><span>บริการประชาชนของสำนักงานคณะกรรมการสิทธิมนุษยชนแห่งชาติ&nbsp;<span aria-hidden="true">↗</span></span></a>
-          </li>
-          <li id="consumer-agency" tabindex="-1">
-            <h3>ซื้อของแล้วไม่ได้ของหรือของไม่ตรงที่ตกลง</h3>
-            <a data-official href="https://complaint.ocpb.go.th/"><span>ระบบร้องทุกข์ผู้บริโภคของ สคบ.&nbsp;<span aria-hidden="true">↗</span></span></a>
-          </li>
-          <li id="bank-agency" tabindex="-1">
-            <h3>สงสัยค่าธรรมเนียมที่ธนาคารเรียกเก็บ</h3>
-            <a data-official href="https://www.bot.or.th/th/helps-complaints.html"><span>หน้าช่วยเหลือและร้องเรียนของธนาคารแห่งประเทศไทย&nbsp;<span aria-hidden="true">↗</span></span></a>
-          </li>
-          <li>
-            <h3>อยากขอความช่วยเหลือเรื่องค่าใช้จ่ายในคดี</h3>
-            <a data-official href="https://jfo.moj.go.th/page/people.php"><span>การช่วยเหลือประชาชนโดยกองทุนยุติธรรม&nbsp;<span aria-hidden="true">↗</span></span></a>
-          </li>
-          <li>
-            <h3>อยากอ่านตัวบทกฎหมาย</h3>
-            <a data-official href="https://www.ocs.go.th/searchlaw"><span>ฐานค้นกฎหมายของสำนักงานคณะกรรมการกฤษฎีกา&nbsp;<span aria-hidden="true">↗</span></span></a>
-          </li>
-        </ul>
-        <details class="source-fallback">
-          <summary>ทางสำรองเมื่อเปิดเว็บไม่ได้</summary>
-          <ul>
-            <li>สอบถามช่องทางร้องเรียนกับสำนักงานผู้ตรวจการแผ่นดิน โทร <a href="tel:1676">1676</a></li>
-            <li>สอบถามเรื่องค่าจ้างและสิทธิแรงงานกับกรมสวัสดิการและคุ้มครองแรงงาน โทร <a href="tel:1546">1546</a></li>
-            <li>ค้นประกาศฉบับเผยแพร่จาก <a data-source-secondary href="https://ratchakitcha.soc.go.th/search-result/">ราชกิจจานุเบกษา</a> ด้วยชื่อเรื่องหรือปีที่ประกาศ</li>
-          </ul>
-        </details>
-        </div>
+    <section id="desk" class="desk" data-hierarchy>
+      <div class="hello">
+        <img src="/dr-non-listens.webp" width="320" height="255" alt="ดร.นนยกมือข้างหู ตั้งใจฟัง">
+        <h1 id="question-title" data-rank="1">เกิดอะไรขึ้น?</h1>
       </div>
+      <form id="question-form" data-rank="2">
+        <textarea id="question" rows="3" minlength="8" maxlength="1000" required autocomplete="off" aria-labelledby="question-title" aria-describedby="question-note" placeholder="เช่น ลาออกแล้วบริษัทไม่จ่ายเงินเดือนงวดสุดท้าย"></textarea>
+        <button type="submit" id="ask">ถาม</button>
+        <p id="question-note">ไม่ต้องใส่ชื่อหรือเลขบัตร เมื่อกดถาม คำถามจะถูกส่งไปให้ AI ของบริษัท Anthropic ในต่างประเทศช่วยตอบ บริษัทอาจเก็บไว้ถึง 30 วัน เว็บนี้ไม่เก็บคำถามของคุณ</p>
+      </form>
+      <p id="question-status" role="status"></p>
+      <!-- ready-answers -->
     </section>
 
-    <article class="worked-example" id="worked-example" tabindex="-1" aria-labelledby="example-title">
-      <div class="speaker">
-        <div class="speaker-figure" data-pose="explains">
-          <img class="speaker-pose" src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย">
-        </div>
-        <div class="speaker-words">
-          <h2 id="example-title">ลองเทียบสลิปกับยอดโอน</h2>
-        </div>
-      </div>
-      <div class="speaker-body">
-        <p id="example-question">เงินเดือนเดือนนี้เข้าบัญชีน้อยกว่าที่คาด เปิดสลิปแล้วลองเทียบยอดสุทธิกับยอดโอนในรอบจ่ายเดียวกัน คุณเห็นอะไร?</p>
-        <div class="worked-choices">
-          <details name="wage-case">
-            <summary>ยอดในสลิปตรงกับยอดที่โอน</summary>
-            <p>เทียบรายการรับและรายการหักกับสลิปเดือนก่อน จดว่ารายการไหนเปลี่ยน แล้วถามฝ่ายที่ออกสลิป</p>
-          </details>
-          <details name="wage-case">
-            <summary>ยอดในสลิปกับยอดที่โอนต่างกัน</summary>
-            <p>เทียบวันที่และยอดโอนของรอบเดียวกัน แล้วถามฝ่ายที่จ่ายเงินว่ารายการโอนใดตรงกับสลิปนี้</p>
-          </details>
-        </div>
-        <p><a href="https://www.opdc.go.th/vdo-channel/e-service_labor/">อ่านคู่มือบริการจากสำนักงาน ก.พ.ร.</a> <a href="#wage-agency">ดูช่องทางของกรมสวัสดิการและคุ้มครองแรงงาน</a></p>
-      </div>
-    </article>
+    <section id="result" hidden></section>
+    <p id="again" hidden><a href="/">ถามเรื่องอื่น</a></p>
 
-    <!-- approved-lessons -->
+    <details class="offices">
+      <summary>หาหน่วยงานเอง</summary>
+      <ul class="sources">
+        <li>
+          <h3>เดือดร้อนจากการทำงานของหน่วยงานรัฐ</h3>
+          <a data-official href="https://oic.ombudsman.go.th/">ร้องเรียนกับสำนักงานผู้ตรวจการแผ่นดิน</a>
+        </li>
+        <li>
+          <h3>เงินเดือนเข้าไม่ครบ</h3>
+          <a data-official href="https://eservice.labour.go.th/eservice/">บริการออนไลน์ของกรมสวัสดิการและคุ้มครองแรงงาน</a>
+        </li>
+        <li>
+          <h3>ถูกเลือกปฏิบัติหรือละเมิดสิทธิมนุษยชน</h3>
+          <a data-official href="https://www.nhrc.or.th/th/public-service">สำนักงานคณะกรรมการสิทธิมนุษยชนแห่งชาติ</a>
+        </li>
+        <li>
+          <h3>ซื้อของแล้วไม่ได้ของหรือของไม่ตรงที่ตกลง</h3>
+          <a data-official href="https://complaint.ocpb.go.th/">ระบบร้องทุกข์ผู้บริโภคของ สคบ.</a>
+        </li>
+        <li>
+          <h3>สงสัยค่าธรรมเนียมที่ธนาคารเรียกเก็บ</h3>
+          <a data-official href="https://www.bot.or.th/th/helps-complaints.html">ร้องเรียนกับธนาคารแห่งประเทศไทย</a>
+        </li>
+        <li>
+          <h3>ขอความช่วยเหลือเรื่องค่าใช้จ่ายในคดี</h3>
+          <a data-official href="https://jfo.moj.go.th/page/people.php">กองทุนยุติธรรม</a>
+        </li>
+        <li>
+          <h3>อยากอ่านตัวบทกฎหมาย</h3>
+          <a data-official href="https://www.ocs.go.th/searchlaw">ฐานค้นกฎหมายของสำนักงานคณะกรรมการกฤษฎีกา</a>
+        </li>
+      </ul>
+      <p>เปิดเว็บไม่ได้ โทรหาผู้ตรวจการแผ่นดิน <a href="tel:1676">1676</a> หรือเรื่องค่าจ้าง <a href="tel:1546">1546</a> หรือค้นประกาศใน<a data-source-secondary href="https://ratchakitcha.soc.go.th/search-result/">ราชกิจจานุเบกษา</a></p>
+    </details>
 
-    <section class="practice" aria-labelledby="practice-title">
-      <div class="speaker">
-        <div class="speaker-figure" data-pose="pauses">
-          <img class="speaker-pose" src="/dr-non-pauses.webp" width="320" height="313" alt="ดร.นนยกมือห้าม สงบ">
-        </div>
-        <div class="speaker-words">
-          <h2 id="practice-title">ลองเช็กต้นทาง</h2>
-          <p class="speaker-line">เพื่อนส่งภาพข้อความที่เขียนว่า «มีประกาศใหม่» แต่ภาพตัดชื่อหน่วยงานกับวันที่ออกไป ถ้าจะหาว่าข้อความนี้มาจากไหน คุณจะขอให้เพื่อนส่งอะไรเพิ่ม?</p>
-        </div>
-      </div>
-      <div class="speaker-body practice-body">
-        <details>
-          <summary>เปิดดูวิธีเช็ก</summary>
-          <p>ขอลิงก์ไปยังประกาศฉบับเต็ม แล้วดูชื่อหน่วยงาน ชื่อประกาศ และวันที่บนต้นฉบับ เทียบกับภาพที่เพื่อนส่งมา</p>
-        </details>
-        <a class="exit" href="https://www.google.com/" rel="noreferrer">ออกจากหน้านี้ <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
+    <details class="practice">
+      <summary>ฝึกเช็กข่าวกฎหมายที่เพื่อนส่งมา</summary>
+      <p>เพื่อนส่งภาพข้อความว่า «มีประกาศใหม่» แต่ภาพตัดชื่อหน่วยงานกับวันที่ออกไป ถ้าจะหาว่ามาจากไหน คุณจะขออะไรเพิ่ม?</p>
+      <p>ขอลิงก์ของประกาศฉบับเต็ม แล้วดูชื่อหน่วยงาน ชื่อประกาศ และวันที่บนต้นฉบับ เทียบกับภาพที่เพื่อนส่งมา</p>
+    </details>
   </main>
 
-  <footer class="page-footer frame">
-    <p>หน้ารวมแหล่งข้อมูลทั่วไปสำหรับเริ่มค้นคว้า</p>
-    <p class="correction"><a href="https://github.com/Nonarkara/law.nonarkara.org/issues/new" rel="noreferrer">แจ้งข้อมูลคลาดเคลื่อน</a><span>บอกชื่อหน้าและจุดที่คลาดเคลื่อน โดยไม่ใส่ข้อมูลส่วนตัว</span></p>
-    <p>ตรวจสอบปลายทางล่าสุด <time datetime="2026-12-07">7 ธันวาคม 2569</time></p>
-    <a class="exit" href="https://www.google.com/" rel="noreferrer">ออกจากหน้านี้ <span aria-hidden="true">↗</span></a>
+  <footer class="frame">
+    <p>ข้อมูลเพื่อความเข้าใจ ไม่ใช่คำปรึกษาทางกฎหมาย</p>
+    <p class="correction"><a href="https://github.com/Nonarkara/law.nonarkara.org/issues/new" rel="noreferrer">แจ้งข้อมูลผิด</a> ใครก็อ่านได้ อย่าใส่ข้อมูลส่วนตัว</p>
   </footer>
 </body>
 </html>

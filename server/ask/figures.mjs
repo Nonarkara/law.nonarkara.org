@@ -34,5 +34,7 @@ export function figures(input) {
 export function supported(text, law) {
   const said = figures(text), stated = figures(law)
   if ([...said.pairs].some((pair) => !stated.pairs.has(pair))) return false
+  // Two number words together ("สิบแปด") are always a figure, with or without a unit.
+  if ([...text.matchAll(new RegExp(`${word}{2,}`, 'gu'))].some(([n]) => !stated.values.has(thaiNumber(n)))) return false
   return [...arabic(text).replace(/(\d),(?=\d{3})/g, '$1').matchAll(/\d+(?:\.\d+)?/g)].every(([n]) => stated.values.has(parseFloat(n)))
 }

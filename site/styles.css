@@ -1,660 +1,117 @@
-@font-face {
-  font-family: "IBM Plex Sans Thai";
-  src: url("/plex-thai.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
+@font-face { font-family: "IBM Plex Sans Thai"; src: url("/plex-thai.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Thai"; src: url("/plex-thai-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
-@font-face {
-  font-family: "IBM Plex Sans Thai";
-  src: url("/plex-thai-700.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-
+/* Three sizes, each 1.5 times the next: what to do, by when, everything else.
+   One yellow surface per page: the thing to do. */
 :root {
   color-scheme: light;
   --paper: #fffdf4;
   --ink: #102040;
-  --ink-soft: #46536e;
+  --soft: #46536e;
   --rule: #657084;
   --signal: #f4ec36;
-
-  /* Five sizes, and the gaps between them are wide enough to rank at a glance.
-     The previous scale put display, section, lead and body within 8px of each
-     other, so every line carried the same weight and the eye had no instruction
-     about where to look first. */
-  /* Four levels, each a full 1.5x step above the one below it. Five levels
-     cannot hold that floor on a 366px phone — the fifth has to be either
-     smaller than body text or larger than the page name — so the directory's
-     topic and its link share the body size and are separated by weight and
-     underline instead. The law names "16px to 20px is not hierarchy"; this
-     ladder never asks a reader to see a 1.25x step. */
-  --display: clamp(3.375rem, 1rem + 6.2vw, 6rem);
-  --promise: clamp(2.25rem, 1rem + 2.3vw, 3.375rem);
-  --section: clamp(1.5rem, 0.6rem + 1.2vw, 2.25rem);
-  --body: 1rem;
-  --meta: 0.875rem;
-
-  /* One page grid, stated exactly as the build behaves. A speaker row is the
-     figure and the words standing on one floor rule that spans the whole
-     frame; the record hangs below that rule at the frame's own left edge. So
-     the reader's eye finds two left edges — the frame's, for the figure and
-     the record, and the words', one figure and one gap to the right — and that
-     is true at every width, because the record never shares the figure's
-     column. Nothing is indented twice and no column is left standing empty
-     beside a long record. */
-  --frame: 50rem;
-  /* Pixels, not rem: the figure is a fixed drawing, so its column must not
-     grow when the reader enlarges the text. At 200% text a rem-sized figure
-     took 176px of a 296px frame and crushed the title beside it. */
-  --pose: 104px;
-  --gap: 16px;
-
-  /* The record fills the frame. A 38rem measure inside a 54rem frame left a
-     256px gutter down the right of every paragraph — a quarter of the frame
-     standing empty beside the words, which is the dead space this page was
-     criticised for. */
-  --measure: 100%;
-
-  font-family: "IBM Plex Sans Thai", Tahoma, "Thonburi", sans-serif;
-  font-size: 100%;
-  line-height: 1.65;
+  --one: 2.25rem;
+  --two: 1.5rem;
+  font: 400 1rem/1.6 "IBM Plex Sans Thai", Tahoma, Thonburi, sans-serif;
   background: var(--paper);
   color: var(--ink);
 }
 
 * { box-sizing: border-box; }
-
-body { margin: 0; }
-
-h1, h2, h3, p, ul { margin: 0; }
-
-a { color: inherit; text-underline-offset: .2em; }
-
-a:hover { text-decoration-thickness: .12em; }
-
-a:focus-visible, summary:focus-visible, button:focus-visible,
-textarea:focus-visible, input:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
 [hidden] { display: none !important; }
+body { margin: 0; }
+h1, h2, h3, p, ul, blockquote { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+ul { padding-inline-start: 1.1em; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+h1:focus-visible { outline: 0; }
 
-/* ---------- frame ---------- */
+.frame { inline-size: min(100% - 32px, 44rem); margin-inline: auto; }
 
-.frame {
-  max-inline-size: var(--frame);
-  margin-inline: auto;
-  inline-size: calc(100% - clamp(24px, 6vw, 32px));
-}
-
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: .75rem;
-  border-block-end: 4px solid var(--ink);
-}
-
-.page-header > span { font-size: var(--meta); color: var(--ink-soft); }
-
-.exit, .return {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  min-block-size: 44px;
-}
-
+header { display: flex; justify-content: space-between; border-block-end: 2px solid var(--ink); }
+header a { display: inline-flex; align-items: center; gap: .25rem; min-block-size: 44px; }
+header a:first-child { text-decoration: none; }
 .exit { font-weight: 700; }
 
-h1 {
-  font-size: var(--display);
-  font-weight: 700;
-  /* Thai tone marks need the clearance; 1.2 is as tight as this face allows. */
-  line-height: 1.2;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-h2 {
-  font-size: var(--section);
-  font-weight: 700;
-  line-height: 1.3;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-h3, p { font-size: var(--body); }
-
-.speaker--hero h2 { font-size: var(--promise); }
-
-.label {
-  font-size: var(--meta);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
-/* ---------- speaker ----------
-   Where the system speaks, the figure and the words stand on one floor rule
-   that spans the whole frame.
-
-   There is no box around the words. A border the words never fill is what
-   made this read as a sticker pasted onto text: its size was set by the
-   drawing and by the frame, so it was always mostly empty. The words are the
-   page's own type, set beside him and resting on the same line he stands on.
-
-   The figure is drawn in the page's own two colours — ink on paper — so it is
-   the same drawing as the rules and the type, not a picture of a different
-   system sitting on top of one.
-
-   The record — everything the reader acts on or verifies — hangs below the
-   floor at the frame's own left edge, outside the speech. */
-
-.speaker {
-  display: grid;
-  grid-template-columns: var(--pose) minmax(0, 1fr);
-  column-gap: var(--gap);
-  align-items: end;
-  border-block-end: 2px solid var(--ink);
-}
-
-.speaker-figure {
-  /* The figure is cut by the floor it stands on: the box stops at the row
-     where the silhouette is still full width. Two of the four drawings are cut
-     hard by that row and two stop a pixel short of their own hem, so the
-     mechanism is real for some poses and inert for others — the ink reaches
-     the rule either way, which is what the gate measures. */
-  overflow: hidden;
-  aspect-ratio: var(--figure-ratio);
-  inline-size: 100%;
-}
-
-/* The cut is a stylesheet rule, not a style attribute. The public origin sends
-   style-src 'self', so every style attribute in the markup is blocked there and
-   the figure silently stops being cut by the floor it stands on — a defect the
-   geometry gates could not see, because a figure that is not cut still stands
-   on the rule and still keeps its proportions. */
-.speaker-figure[data-pose="listens"] { --figure-ratio: 320 / 225; }
-.speaker-figure[data-pose="questions"] { --figure-ratio: 320 / 321; }
-.speaker-figure[data-pose="explains"] { --figure-ratio: 320 / 246; }
-.speaker-figure[data-pose="pauses"] { --figure-ratio: 320 / 311; }
-
-.speaker-pose {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-}
-
-.speaker-words {
-  /* The words stand on the same floor the figure stands on, so the type and the
-     drawing are one system rather than a caption hung beside a picture. The
-     blank above them is his own air, bounded by his head on the left; a blank
-     below them would be dead space at the bottom of the column, and the type
-     would stop touching the line he stands on. */
-  display: grid;
-  gap: .25rem;
-  align-content: end;
-  min-inline-size: 0;
-}
-
-/* The opening gives the person first weight. The figure is a third of the
-   frame and the title is set beside him at display size, so the two carry the
-   band between them — instead of a headline outweighing an avatar.
-   The ceiling is in rem, not px: a reader who enlarges text gets a larger
-   figure rather than a fixed 288px one that shrinks against a 121px title and
-   stops being a third of the frame. At 100% text 18rem is exactly the 288px
-   this has always been. */
-.speaker--hero {
-  --pose: clamp(104px, 34vw, 18rem);
-  --gap: clamp(16px, 3vw, 32px);
-  border-block-end-width: 5px;
-}
-
-/* Manga tone behind the title: a halftone ground that fades out before it can
-   read as a box. It is a pseudo-element so the mask cannot reach the type. */
-.speaker--hero .speaker-words { position: relative; }
-
-.speaker--hero .speaker-words::before {
-  content: '';
-  position: absolute;
-  /* Bleeds left over the figure's column, where the air above his head is, but
-     never past the frame's right edge — that would make the page scroll. */
-  inset: 0 0 0 -1rem;
-  background-image: radial-gradient(var(--ink) 1px, transparent 1.1px);
-  background-size: 10px 10px;
-  opacity: .16;
-  /* A cloud of tone behind the title, fading on every side so it never reads
-     as a panel with an edge. */
-  -webkit-mask-image: radial-gradient(ellipse at 38% 34%, #000 22%, transparent 72%);
-  mask-image: radial-gradient(ellipse at 38% 34%, #000 22%, transparent 72%);
-  pointer-events: none;
-}
-
-.speaker--hero .speaker-words > * { position: relative; }
-
-.speaker-line {
-  font-size: var(--body);
-  line-height: 1.5;
-}
-
-.speaker-body {
-  display: grid;
-  gap: .75rem;
-  min-inline-size: 0;
-  padding-block-start: .75rem;
-}
-
-/* Prose keeps one measure; the directory list is the one record that uses the
-   whole frame, because its rows are a table and not a paragraph. */
-.speaker-body > * { max-inline-size: var(--measure); }
-.directory .speaker-body > .sources { max-inline-size: none; }
-
-/* A second voice inside an answer: the practice turn. Same floor, drawn at the
-   size the answer's own column can carry. */
-
-
-/* ---------- question desk ---------- */
-
-.question-desk { margin-block-end: 2rem; }
-
-#question-form, #result-content {
-  display: grid;
-  gap: .75rem;
-}
-
-.question-panel, .question-result, .worked-example, .practice {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.question-panel textarea {
-  inline-size: 100%;
-  resize: vertical;
-  border: 2px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  padding: .5rem .75rem;
-  font: inherit;
-}
-
-#question-notice {
-  font-size: var(--body);
-  line-height: 1.5;
-}
-
-#privacy-note {
-  font-size: var(--meta);
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
-#consent-label {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  min-block-size: 44px;
-  font-size: var(--meta);
-}
-
-#consent {
-  inline-size: 20px;
-  block-size: 20px;
-  margin: 0;
-  accent-color: var(--ink);
-}
-
-.question-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem 1rem;
-}
-
-/* Where a question cannot be sent there is no field to type into. A reader must
-   never be able to write into a control that cannot be submitted: the notice
-   says so, and the desk keeps the two things that do work. */
-#question-form[hidden], #ask[hidden] { display: none; }
-body[data-result] .ask-button { background: transparent; }
-.answer-followup { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
-.answer-followup [role="status"] { flex: 0 0 100%; }
-.answer-followup button[aria-pressed="true"] { font-weight: 700; }
-.answer-followup [role="status"]:empty { display: none; }
-.worked-choices summary { min-block-size: 44px; }
-
-/* On the build that cannot take a question, this exercise is the one thing a
-   reader can do, so it takes the page's single action surface. Without it the
-   public page paints nothing but paper and the task is indistinguishable from
-   the directory beside it. On the question desk the ask button holds that
-   role, and the exercise steps back to plain paper. */
-body[data-questions="disabled"] .worked-choices {
-  border: 2px solid var(--ink);
-  background: var(--signal);
-  padding: .75rem 1rem;
-}
-
-.question-actions a, .text-button, .lesson-entry:not([hidden]), .correction a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  max-inline-size: 100%;
-}
-
-button {
-  color: inherit;
-  font: inherit;
-}
-
-.text-button {
-  justify-self: start;
-  background: none;
-  border: 0;
-  padding-inline: 0;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: .2em;
-  cursor: pointer;
-}
-
-.text-button:hover { text-decoration-thickness: .12em; }
-
-.ask-button {
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding-inline: .75rem;
-  line-height: 1.75;
-  border: 2px solid var(--ink);
-  background: var(--signal);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* Not open yet is a state, not a failure: the button keeps its place and its
-   label, and only the surface and the border change. */
-.ask-button:disabled {
-  background: transparent;
-  border-style: dashed;
-  color: var(--ink-soft);
-  cursor: default;
-}
-
-#question-status, #copy-status {
-  font-size: var(--meta);
-  color: var(--ink-soft);
-}
-
-#question-status:empty, #copy-status:empty { display: none; }
-
-#fill-example { font-size: var(--meta); }
-
-/* ---------- answer ----------
-   No section carries a rule of its own any more: the floor of the block above
-   is the separator, so each block is separated from the next by one line and
-   a margin instead of two lines. */
-
-.question-result, .worked-example { margin-block: 0 2rem; }
-.question-result { scroll-margin-block-start: .5rem; }
-#result-title:focus-visible {
-  justify-self: start;
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-/* The reader's own question, echoed back. It is context, not the answer, so it
-   stays at body size and soft ink even though it sits in the speaker's slot. */
-.answer-asked {
-  font-size: var(--body);
-  color: var(--ink-soft);
-}
-
-.answer-asked .label { margin-inline-end: .5rem; }
-
-.answer-summary {
-  font-size: var(--body);
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-.answer-action {
-  border: 2px solid var(--ink);
-  background: var(--signal);
-  padding: .75rem 1rem;
-}
-
-.answer-action .label { display: block; color: var(--ink); }
-
-.answer-claim + .answer-claim {
-  padding-block-start: .75rem;
-  border-block-start: 1px solid var(--rule);
-}
-
-.answer-limits {
-  border-inline-start: 2px solid var(--ink);
-  padding-inline-start: .75rem;
-}
-
-.answer-limits .label { color: var(--ink); }
-
-.answer-limits .label, .answer-help .label {
-  margin-inline-end: .5rem;
-}
-
-/* The practice turn is a new beat in the answer, not a continuation of it.
-   Removing its second portrait also removed the floor rule that said so, and
-   left three flat lines at body size. The rule comes back; the figure does not. */
-.answer-practice {
-  margin-block-start: 1.5rem;
-  padding-block-start: 1rem;
-  border-block-start: 2px solid var(--ink);
-}
-
-.answer-practice-prompt { font-weight: 700; }
-
-.answer-practice-prompt .label { margin-inline-end: .5rem; }
-
-/* An onward link appended straight to the action box matches none of the
-   44px rules, so the abstention's only next step shipped at 27px. */
-.answer-action > a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-}
-
-.answer-result-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem 1rem;
-}
-
-blockquote {
-  margin: 0 0 .5rem;
-  padding-inline-start: .75rem;
-  border-inline-start: 2px solid var(--ink);
-}
-
-/* ---------- disclosures ---------- */
-
-summary {
-  display: list-item;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  min-block-size: 44px;
-  padding-block: .5rem;
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.answer-claim summary, .answer-practice summary {
-  min-block-size: 32px;
-  padding-block: .25rem;
-  font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: .2em;
-}
-
-/* The citation disclosure is an isolated control, not a dense choice, so it
-   takes the same 44px floor as every other isolated action. */
-.answer-claim summary { min-block-size: 44px; padding-block: .5rem; }
-
-details p { padding-block-end: .375rem; }
-
-.source-note { font-size: var(--meta); color: var(--ink-soft); }
-
-/* ---------- directory ----------
-   The list is the one record that uses the whole frame: it is a table, not a
-   paragraph. Narrow, each topic sits above its own link, which is also how the
-   phone reads. Wide, the topic and its link share the row, so the width is
-   spent on the table instead of leaving seven short lines in a wide column. */
-
-.directory { margin-block-start: 2rem; }
-
-.sources {
-  list-style: none;
-  padding: 0;
-}
-
-.sources li {
-  display: grid;
-  gap: .25rem;
-  padding-block: .75rem;
-}
-
-.sources h3 { font-weight: 700; }
-
-.sources a {
-  display: inline-flex;
-  align-items: center;
-  gap: .375rem;
-  min-block-size: 44px;
-  max-inline-size: 100%;
-}
-
-.sources a span:first-child {
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.sources a:hover span:first-child,
-.sources a:focus-visible span:first-child { background: var(--signal); }
-
-.source-fallback { margin-block-start: .5rem; }
-
-.source-fallback ul {
-  max-inline-size: 36rem;
-  padding-inline-start: 1.25em;
-}
-
-.source-fallback a {
-  display: inline-block;
-  min-block-size: 44px;
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
-}
-
-/* ---------- lessons ---------- */
-
-.worked-example { margin-block-start: 2rem; }
-
-.worked-example .label { margin-inline-end: .5rem; }
-
-/* A link standing alone in its own paragraph is an isolated action, so it takes
-   the 44px floor like every other one — including the citation links inside
-   the disclosures, which the previous rule missed because they sit in
-   details > p > a rather than directly under the record. The exit is excluded:
-   it is a flex row with its own gap before the arrow, and this rule's
-   inline-block was overriding it, so the same label rendered two different ways
-   in three places. */
-.speaker-body p > a,
-.speaker-body > a:not(.exit),
-#result-content > a {
-  display: inline-block;
-  min-block-size: 44px;
-  max-inline-size: 100%;
-  padding-block: .5rem;
-}
-
-.practice { margin-block-start: 2rem; }
-
-/* ---------- footer ---------- */
-
-.page-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: .25rem .75rem;
-  margin-block-start: 1.5rem;
-  border-block-start: 1px solid var(--rule);
-  padding-block: .75rem 1.5rem;
-  font-size: var(--meta);
-  color: var(--ink-soft);
-}
-
-.correction span { display: block; }
-
-/* ---------- wide screens ---------- */
-
-/* The breakpoint is deliberately in rem. A media query's rem resolves against
-   the reader's default font size, so a reader who doubles it is treated as
-   having a narrower screen: the two-column directory opens into one, and the
-   frame keeps the same measure in characters instead of the same measure in
-   pixels. A px breakpoint would hold the desktop layout and hand that reader
-   32px text in 690px columns. Browser zoom is unaffected — it scales CSS
-   pixels, so the query still flips at the same physical width. */
-@media (min-width: 49rem) {
-  :root { --pose: 128px; --gap: 28px; }
-
-  .frame { inline-size: calc(100% - 4rem); }
-
-  .sources {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 2rem;
-  }
-
-  .sources li {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: baseline;
-  }
-}
-
-/* At very large Thai text on a narrow phone every figure yields so the words
-   can grow, and the opening yields least — the opening must stay the largest
-   figure on the page.
-   The type ladder is deliberately not touched here. Every step is a ratio in
-   rem, so it scales with the root and keeps its 1.5x floor at any text size.
-   Shrinking the opening's own steps was tried and rejected: at 200% text the
-   body is 32px, so a section heading is 48px, and the compact steps put the
-   hero's promise at 42px — smaller than a section heading below it. That
-   inverts the hierarchy the whole page is built on, and no gate should be
-   rewritten to permit it. A tall opening is the honest cost of a real ladder
-   at enlarged text: the reader sees a complete title screen and scrolls to
-   the question, and the exit stays reachable. */
-@media (max-width: 16em) {
-  :root { --pose: clamp(78px, 25vw, 104px); --gap: 12px; }
-  .speaker--hero { --pose: clamp(88px, 28vw, 120px); --gap: 12px; }
+/* ---------- ask ---------- */
+
+.desk { display: grid; gap: .75rem; padding-block-start: 1rem; }
+.hello { display: flex; align-items: end; gap: 1rem; }
+.hello img { inline-size: 104px; block-size: auto; }
+.hello h1 { font-size: var(--one); line-height: 1.35; padding-block-end: .25rem; }
+form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .75rem; }
+body[data-questions="disabled"] form { display: none; }
+textarea { grid-column: 1 / -1; inline-size: 100%; border: 2px solid var(--ink); border-radius: 0; background: #fff; color: inherit; padding: .5rem .75rem; font: inherit; resize: vertical; }
+textarea::placeholder { color: var(--soft); opacity: 1; }
+button { min-block-size: 44px; padding: .25rem 1.25rem; border: 2px solid var(--ink); border-radius: 0; background: var(--signal); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+button:active { transform: scale(.97); }
+button:disabled { background: none; color: var(--soft); border-style: dashed; cursor: default; }
+#question-note { grid-column: 1; grid-row: 2; color: var(--soft); line-height: 1.5; }
+#ask { grid-column: 2; grid-row: 2; align-self: start; }
+#question-status:not(:empty) { border-inline-start: 4px solid var(--ink); padding-inline-start: .75rem; font-weight: 700; }
+
+.ready ul { list-style: none; padding: 0; }
+.ready h2 { font-weight: 700; }
+.ready a { display: flex; align-items: center; min-block-size: 44px; border-block-end: 1px solid var(--rule); text-decoration: none; }
+.ready a::after { content: "→"; margin-inline-start: auto; padding-inline-start: 1rem; }
+.ready a:hover { background: var(--signal); }
+
+/* ---------- answer ---------- */
+
+.answer { display: grid; gap: 1rem; padding-block-start: .75rem; }
+.asked { color: var(--soft); }
+.asked { margin-block-end: -.5rem; }
+.danger { border: 2px solid var(--ink); padding: .25rem .75rem; }
+.danger p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; }
+.tel { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; white-space: nowrap; }
+.do { background: var(--signal); border: 2px solid var(--ink); padding: .5rem .75rem; }
+.do h1 { font-size: var(--one); line-height: 1.35; text-wrap: balance; }
+.do h1 span { display: inline-block; }
+.place { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
+.place a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.facts { display: grid; gap: 1rem; }
+.facts h2 { color: var(--soft); font-weight: 400; }
+.limit { font-size: var(--two); font-weight: 700; line-height: 1.4; }
+.when [data-rank="2"]:not(.limit) { font-weight: 700; }
+.count { margin-block-start: .25rem; }
+.count label { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.count input { min-block-size: 44px; border: 2px solid var(--ink); border-radius: 0; background: #fff; color: inherit; padding: 0 .5rem; font: inherit; }
+.count output { display: block; font-weight: 700; }
+.why { display: grid; gap: .5rem; }
+.speaks { display: flex; align-items: end; gap: 1rem; border-block-end: 2px solid var(--ink); }
+.speaks img { inline-size: 104px; block-size: auto; flex: none; }
+.speaks div { align-self: center; padding-block-end: .25rem; }
+.why h2 { font-weight: 700; }
+.lesson a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; }
+
+/* ---------- folded ---------- */
+
+details { border-block-end: 1px solid var(--rule); }
+.answer details { margin-block-start: -.75rem; }
+summary { padding-block: .6rem; min-block-size: 44px; cursor: pointer; font-weight: 700; }
+details > :not(summary) { margin-block-end: .75rem; }
+details h3 { font-weight: 700; }
+blockquote { border-inline-start: 2px solid var(--ink); padding-inline-start: .75rem; }
+mark { background: var(--signal); color: inherit; }
+.sources { list-style: none; padding: 0; }
+.sources a { display: inline-flex; align-items: center; min-block-size: 44px; }
+#again a, .return, .more a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; }
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-block-start: 1rem; }
+#share { background: none; }
+
+footer { margin-block: 1.5rem; color: var(--soft); }
+.correction a, footer a { display: inline-flex; align-items: center; min-block-size: 44px; }
+
+@media (min-width: 45rem) {
+  .hello img, .speaks img { inline-size: 128px; }
+  .facts { grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .facts > :only-child { grid-column: 1 / -1; }
+  .ready details ul, .ready[data-rank] ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+  .sources { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem 2rem; }
 }
 
 @media print {
-  :root { --paper: #fff; --ink: #000; --ink-soft: #000; --rule: #000; --signal: transparent; }
-  .exit, #question-form, .question-actions, .answer-result-actions, #question-status,
-  #result-asked, .answer-followup, .lesson-entry { display: none; }
-  details::details-content { content-visibility: visible; }
-  .answer-action { border: 2px solid #000; }
-  .answer-claim a::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
-}
-
-/* The page ships no motion, so this block is inert today. It is here so that
-   the gate's rule is satisfiable: a colour-only transition is lawful, but only
-   on a page that can be read with motion turned off. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
+  header, form, .more, #again, .count, .offices, .practice { display: none !important; }
+  .do { background: none; }
+  details::details-content { content-visibility: visible; block-size: auto; }
 }

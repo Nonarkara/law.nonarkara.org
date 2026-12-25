@@ -4,6 +4,7 @@ import { BudgetCore, visitor, worstCase } from '../server/ask/budget.mjs'
 import { buildCard, withCompanions } from '../server/ask/card.mjs'
 import { answer } from '../server/ask/engine.mjs'
 import { figures, supported, thaiNumber } from '../server/ask/figures.mjs'
+import { readyAnswers } from '../server/ask/ready.mjs'
 import { handleQuestion } from '../server/ask/handle.mjs'
 
 const loaded = withCompanions(['PC328'])
@@ -19,6 +20,7 @@ test('Thai number words, digits and numerals are the same figure', () => {
   assert.ok(supported('ดอกเบี้ยไม่เกิน 15% ต่อปี', 'เกินร้อยละสิบห้าต่อปี'))
   assert.ok(!supported('ภายใน 3 ปี', 'ภายในสามเดือน'))
   assert.ok(!supported('ภายในสิบปี', 'ภายในสามเดือน'))
+  assert.ok(!supported('อายุไม่ถึงสิบแปด', 'ภายในสามเดือน'))
 })
 
 test('a supported card keeps its deadline and quotes the law itself', () => {
@@ -99,4 +101,12 @@ test('an outage, a refusal and a missing key each give a sentence, and an interr
   assert.equal(await storage.get('spent'), worstCase * 2)
   assert.equal((await handleQuestion(ask(), origin, { ...context, client: undefined })).status, 503)
   assert.equal((await handleQuestion(ask('<script>'), origin, { ...context, client: fake() })).status, 400)
+})
+
+test('the ready answers pass the live checker, cover the questions the old desk failed, and state the 3-month limit', () => {
+  const ready = readyAnswers()
+  assert.equal(new Set(ready.map((a) => a.slug)).size, 30)
+  for (const slug of ['salary-short', 'fired-suddenly', 'dorm-deposit', 'online-not-delivered', 'police-search-car', 'hit-and-run', 'friend-loan-chat', 'sick-leave-deducted', 'noisy-neighbour', 'facebook-defamation']) assert.ok(ready.some((a) => a.slug === slug), slug)
+  const { deadline } = ready.find((a) => a.slug === 'facebook-defamation').card
+  assert.deepEqual([deadline.count, deadline.unit, deadline.section], [3, 'เดือน', 'PC96'])
 })

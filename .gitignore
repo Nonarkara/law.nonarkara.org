@@ -7,3 +7,4 @@ private/
 .DS_Store
 
 .public-site/
+.preview-site/

@@ -17,7 +17,8 @@ const loaded = Object.fromEntries(Object.keys(acts).map((id) => {
 }))
 const sections = {}
 for (const line of readFileSync(new URL('./topics.txt', import.meta.url), 'utf8').trim().split('\n')) {
-  const [, id, act, number, topic] = /^(([A-Z]+)(\S+)) (.+)$/u.exec(line)
+  const [, id, act, raw, topic] = /^(([A-Z]+)(\S+)) (.+)$/u.exec(line)
+  const number = raw.replace('_', ' ')
   const text = loaded[act].sections.get(number)
   if (!text || /^\S+\s*\S*\s*\(ยกเลิก\)$/u.test(text)) throw Error(`${id} has no text in force`)
   if (sections[id]) throw Error(`${id} is listed twice`)

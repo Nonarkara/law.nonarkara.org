@@ -1,0 +1,59 @@
+// The one place an answer becomes HTML: the build uses it for the ready pages, the browser for live answers.
+const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+// Thai has no spaces between words, so a big line may only break where the writer left a space.
+const phrases = (text) => text.split(' ').map((part) => `<span>${esc(part)}</span>`).join(' ')
+const items = (list) => `<ul>${list.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`
+const tel = (phone) => `<a class="tel" href="tel:${phone.replace(/\D.*กด.*/u, '').replace(/\s/g, '')}">โทร ${esc(phone)}</a>`
+const site = (url) => { const { protocol, href } = new URL(url); return protocol === 'https:' ? esc(href) : '#' }
+
+export const dangerHtml = (danger) => (danger?.length ? `<div class="danger">${danger.map(({ phone, text }) => `<p>${esc(text)} ${tel(phone)}</p>`).join('')}</div>` : '')
+const placeHtml = (place) => `<p class="place"><strong>${esc(place.name)}</strong>${place.phone ? tel(place.phone) : ''}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">เปิดเว็บ</a>` : ''}</p>`
+
+function lawHtml(law, quote) {
+  const text = esc(law.text), marked = quote && text.includes(esc(quote)) ? text.replace(esc(quote), (hit) => `<mark>${hit}</mark>`) : text
+  const day = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(law.checked))
+  return `<h3>${esc(law.label)}</h3><p>${esc(law.act)}</p><blockquote>${marked.split('\n').map((line) => `<p>${line}</p>`).join('')}</blockquote><p><a href="${site(law.url)}" rel="noreferrer">ดูฉบับทางการ</a> ตรวจเมื่อ ${day}</p>`
+}
+
+export function cardHtml(question, card, lesson) {
+  const { deadline: due } = card
+  return `<article class="answer" data-hierarchy>
+${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
+<p class="asked">${esc(question)}</p>
+<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place)}</div>
+<div class="facts">
+<section class="when">${due
+    ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">ภายใน ${due.count} ${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output></output></p>`}`
+    : `<h2>ภายในเมื่อไร</h2><p data-rank="2">ถาม${esc(card.place.name)}ว่าต้องยื่นภายในวันไหน อย่ารอ</p>`}</section>
+${card.bring.length ? `<section class="bring"><h2>เอาไปด้วย</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
+</div>
+${card.why.length ? `<section class="why"><div class="speaks"><img src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย"><div><h2>เพราะอะไร</h2><p>${esc(card.why[0].text)}</p></div></div>${card.why.slice(1).map((w) => `<p>${esc(w.text)}</p>`).join('')}</section>` : ''}
+${lesson ? `<p class="lesson"><a href="${esc(lesson.href)}">อ่านการ์ตูนเรื่องนี้: ${esc(lesson.title)}</a></p>` : ''}
+${card.changes.length ? `<details><summary>อะไรทำให้คำตอบเปลี่ยน</summary>${items(card.changes)}</details>` : ''}
+${card.laws.length ? `<details class="law"><summary>อ่านกฎหมายที่ใช้ตอบ ${card.laws.length} มาตรา</summary>${card.laws.map((law) => lawHtml(law, due?.section === law.id && due.quote)).join('')}</details>` : ''}
+</article>`
+}
+
+/** The last day the law allows: the first day is not counted, and a missing day (31 → 30) becomes the month's last. */
+export function lastDay(from, count, unit) {
+  const [y, m, d] = from.split('-').map(Number)
+  if (unit === 'วัน') return new Date(Date.UTC(y, m - 1, d + count))
+  const months = m - 1 + (unit === 'ปี' ? 12 * count : count)
+  return new Date(Math.min(Date.UTC(y, months, d), Date.UTC(y, months + 1, 0)))
+}
+
+export function wireDeadline(root) {
+  const row = root.querySelector('.count')
+  if (!row) return
+  const input = row.querySelector('input'), output = row.querySelector('output')
+  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
+  input.max = today
+  row.hidden = false
+  input.addEventListener('input', () => {
+    if (!input.value || input.value > today) { output.textContent = ''; return }
+    const last = lastDay(input.value, Number(row.dataset.count), row.dataset.unit)
+    const day = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(last)
+    // "Before" the last day, not "on" it: offices close and some limits count the first day.
+    output.textContent = last.toISOString().slice(0, 10) > today ? `ทำให้เสร็จก่อน ${day}` : 'อาจเลยกำหนดแล้ว ยังไม่ต้องถอดใจ ถามเจ้าหน้าที่หรือทนายว่ายังทำอะไรได้'
+  })
+}
