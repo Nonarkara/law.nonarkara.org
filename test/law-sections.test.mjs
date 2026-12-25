@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { changes } from '../scripts/law/watch.mjs'
 import { mainSections } from '../scripts/law/sections.mjs'
 
 const laws = JSON.parse(readFileSync(new URL('../server/ask/laws.json', import.meta.url), 'utf8'))
@@ -21,4 +22,10 @@ test('the law file holds the exact sections that earlier answers got wrong', () 
     const digits = text.replace(/[๐-๙]/g, (d) => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d))
     assert.ok(digits.startsWith(`มาตรา ${number}`), `${id} opens with the wrong number`)
   }
+})
+
+test('the weekly check notices one changed word and a new edition', () => {
+  const { sections, acts } = laws
+  assert.deepEqual(changes(laws, laws), { acts: [], sections: [] })
+  assert.deepEqual(changes(laws, { acts: { ...acts, PC: { ...acts.PC, edition: '2027-01-01' } }, sections: { ...sections, PC96: { ...sections.PC96, text: sections.PC96.text.replace('สามเดือน', 'หกเดือน') } } }), { acts: ['PC'], sections: ['PC96'] })
 })

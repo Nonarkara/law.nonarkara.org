@@ -1,8 +1,6 @@
 name: Geometry gates
-# The directory and question gates are the only things that measure the rendered
-# page: hierarchy ratios, the single action surface, one voice per answer, tap
-# targets in all three answer states. They were a manual ritual, so a commit
-# that broke any of them left CI green. This job runs them on every push.
+# What to do is the largest thing, by when comes second, and nothing unranked is
+# louder. Measured on the rendered pages, on every push.
 on:
   push:
   pull_request:
@@ -29,22 +27,21 @@ jobs:
           set -euo pipefail
           npm install --no-save playwright@1.64.1
           ./node_modules/.bin/playwright install --with-deps chromium
-      - name: Measure the public build and the question desk
+      - name: Measure every page, approved or not, and what the public sees
         shell: bash
         run: |
           set -euo pipefail
+          node deploy/export.mjs --preview
           node deploy/export.mjs
-          # One committed server for both CI and every local measurement, so a
-          # gate can never be pointed at a different server than it was written
-          # against. The desk needs no data directory: it serves site/ and the
-          # reviewed router, and data/ is not in the repository.
-          node scripts/serve-public.mjs "$PWD/.public-site" 8502 &
-          static=$!
-          ASK_FIRST_PREVIEW=1 PORT=8501 node server/index.js &
-          desk=$!
-          trap 'kill "$static" "$desk" 2>/dev/null || true' EXIT
-          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8502/ >/dev/null
-          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8501/ >/dev/null
+          node scripts/serve-public.mjs .preview-site 8501 &
+          preview=$!
+          node scripts/serve-public.mjs .public-site 8502 &
+          public=$!
+          trap 'kill "$preview" "$public" 2>/dev/null || true' EXIT
+          for port in 8501 8502; do curl --retry 10 --retry-connrefused -fsS "http://127.0.0.1:$port/" >/dev/null; done
           entry="$PWD/node_modules/playwright/index.mjs"
           browser="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          bash scripts/verify-geometry.sh http://127.0.0.1:8502 http://127.0.0.1:8501 "$entry" "$browser"
+          node scripts/check-page.mjs "$entry" "$browser" http://127.0.0.1:8501
+          node scripts/check-page.mjs "$entry" "$browser" http://127.0.0.1:8502
+          # The gate must still be able to fail.
+          if node scripts/check-page.mjs "$entry" "$browser" http://127.0.0.1:8502 --routes / --inject 'header a{font-size:4rem!important}'; then exit 1; fi

@@ -1,7 +1,7 @@
-// Compare the bytes served by the public origin with this checkout.
-import { readFile } from 'node:fs/promises'
+// Compare the bytes served by the public origin with what this checkout would publish.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { answersToApprove, pages } from './pages.mjs'
 
 const host = 'https://law.nonarkara.org/'
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -15,24 +15,18 @@ async function fetchPublic(url) {
     throw Error(`Could not verify ${url}: ${error.message}`, { cause: error })
   }
 }
+const files = pages()
+const held = answersToApprove().filter(({ slug }) => !files.has(`a/${slug}.html`)).map(({ slug }) => `a/${slug}`)
+const served = [...files.keys()].filter((name) => !['_headers', '404.html'].includes(name))
 for (const [path, filename, status] of [
-  ['', 'index.html', 200], ['styles.css', 'styles.css', 200], ['plex-thai.woff2', 'plex-thai.woff2', 200],
-  ['plex-thai-700.woff2', 'plex-thai-700.woff2', 200], ['favicon.svg', 'favicon.svg', 200],
-  ['OFL.txt', 'OFL.txt', 200], ['question.js', 'question.js', 200], ['question-result.js', 'question-result.js', 200],
-  // The four drawings are part of the page, not decoration around it: a
-  // deployment that reached the shell but not the art would look correct to a
-  // probe that only compared the shell.
-  ['dr-non-listens.webp', 'dr-non-listens.webp', 200],
-  ['dr-non-questions.webp', 'dr-non-questions.webp', 200],
-  ['dr-non-explains.webp', 'dr-non-explains.webp', 200],
-  ['dr-non-pauses.webp', 'dr-non-pauses.webp', 200],
-  ['rights/not-released.html', '404.html', 404],
-  ['data/active.json', '404.html', 404], ['.git/config', '404.html', 404],
+  ...served.map((name) => [name === 'index.html' ? '' : name.replace(/\.html$/, ''), name, 200]),
+  // Anything not approved, and anything never meant to be public, is a plain 404.
+  ...[...held, 'data/active.json', '.git/config', 'content/approvals.json'].map((path) => [path, '404.html', 404]),
 ]) {
   const { response, bytes } = await fetchPublic(new URL(path, host))
   assert.equal(response.status, status, path)
   const digest = hash(new Uint8Array(bytes))
-  assert.equal(digest, hash(await readFile(new URL('../site/' + filename, import.meta.url))), path + ' content')
+  assert.equal(digest, hash(files.get(filename)), path + ' content')
   assert.equal(response.headers.get('referrer-policy'), 'no-referrer')
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
   assert.match(response.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/)

@@ -8,7 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -22,12 +22,8 @@ jobs:
           name: directory-observations
           path: directory-observations.json
           retention-days: 30
-      # Fail on what an editor must act on; warn on what only another network
-      # can settle. The OIC page answers 200 with a 958-byte access interstitial,
-      # so a gate that fails on every unconfirmed passage is red forever and
-      # teaches people to ignore red. The verdict lives in a tested module: as
-      # an inline node -e it counted a WAF refusal as an editorial failure, and
-      # this check ran red for five weeks on a source a real network reads as
-      # passage-found.
-      - name: Flag destinations and passages for a second check
+      - name: Flag destinations for a second check
         run: node deploy/report-observations.mjs directory-observations.json
+      - name: Compare every quoted section with the official law database
+        if: always()
+        run: node scripts/law/watch.mjs "$RUNNER_TEMP/acts"

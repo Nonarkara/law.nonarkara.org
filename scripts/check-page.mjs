@@ -15,7 +15,7 @@ const browser = await chromium.launch({ executablePath })
 const routes = option('routes')?.split(',') ?? await (async () => {
   const page = await browser.newPage()
   await page.goto(base)
-  const links = await page.$$eval('.ready a', (all) => all.map((a) => a.getAttribute('href')))
+  const links = await page.$$eval('.ready a, .stories a', (all) => all.map((a) => a.getAttribute('href')))
   await page.close()
   return ['/', ...links]
 })()

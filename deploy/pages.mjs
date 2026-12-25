@@ -21,8 +21,7 @@ const lessons = JSON.parse(read('content/lessons/lessons.json'))
 export const lessonsToApprove = () => lessons.map((lesson) => ({ ...lesson, slug: lesson.id, id: `lessons/${lesson.id}`,
   digest: digest([lesson, lesson.art && createHash('sha256').update(readFileSync(at(`content/lessons/${lesson.art}`))).digest('hex')]) }))
 
-export function pages({ target = 'public', questions = Number(/^DAILY_DOLLARS = "([\d.]+)"/m.exec(read('wrangler.toml'))?.[1]) > 0 } = {}) {
-  const approved = approvals()
+export function pages({ target = 'public', approved = approvals(), questions = Number(/^DAILY_DOLLARS = "([\d.]+)"/m.exec(read('wrangler.toml'))?.[1]) > 0 } = {}) {
   const allowed = (item) => target === 'preview' || approved[item.id]?.digest === item.digest
   const answers = answersToApprove().filter(allowed)
   const stories = lessonsToApprove().filter(allowed)

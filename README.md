@@ -1,24 +1,38 @@
 # สิทธิในชีวิตจริง
 
-ถ้าเดือดร้อนจากการทำงานของหน่วยงานรัฐ สงสัยว่าถูกเลือกปฏิบัติ หรือเจอปัญหาเรื่องค่าแรงและการซื้อของ เริ่มจากเลือกเรื่องที่เจอ แล้วเปิดเว็บไซต์ของหน่วยงานที่รับผิดชอบได้โดยตรง หน้ารวมนี้อ่านได้บนมือถือโดยไม่ต้องสมัครบัญชีหรือเล่าเรื่องส่วนตัว [เปิดเว็บไซต์](https://law.nonarkara.org/)
+เล่าปัญหาที่เจอเป็นภาษาธรรมดา แล้วดูว่าต้องทำอะไร ไปที่ไหน ภายในเมื่อไร และเอาอะไรไปด้วย ทุกคำตอบมีตัวบทกฎหมายที่ใช้ตอบให้อ่านข้าง ๆ เว็บนี้ให้ข้อมูลเพื่อความเข้าใจ ไม่ใช่คำปรึกษาทางกฎหมาย [เปิดเว็บไซต์](https://law.nonarkara.org/)
 
-ท้ายหน้ามีแบบฝึกสั้น ๆ ให้ลองหาต้นฉบับ เมื่อเพื่อนส่งภาพประกาศที่ตัดชื่อหน่วยงานและวันที่ออกไป
+## The one rule
 
-## สำหรับคนที่มาช่วยตรวจ
+Every section, deadline and amount a reader sees is found in the official law text quoted beside it. If it is not, `server/ask/card.mjs` removes the line, and the reader still gets a place to go.
 
-The public directory and the lesson reader have separate release paths. The directory in `site/` works without JavaScript. The standalone reader supports Thai scenarios, choices, changed facts, help and text editions. Its bundled practice content is fictional. Substantive Thai lessons enter the public reader after their sources, content and illustrations have been reviewed.
+## How it works
 
-With Node.js 22 or later, run these commands from the repository root.
+| Part | Where |
+|---|---|
+| Exact law text from the Council of State database | `server/ask/laws.json`, built by `scripts/law/` |
+| Offices and phone numbers | `server/ask/places.mjs` |
+| 30 ready answers, checked by the same code as live ones | `content/answers/drafts.mjs` |
+| 18 stories | `content/lessons/` |
+| Live answers: pick sections, load their text, write the card, check it | `server/ask/engine.mjs` |
+| Spending cap and visitor limits | `server/ask/budget.mjs`, `wrangler.toml` |
+| The answer card, used by the build and the browser | `site/card.js` |
+| What may be published | `deploy/pages.mjs`, `content/approvals.json` |
+
+An answer or story is public only when `content/approvals.json` holds the owner's approval of its exact words. Editing it, or a change in the law under it, takes it down until it is approved again. The owner is not a lawyer, and the site must never claim legal review.
+
+## Run it
+
+Node.js 22.15 or later.
 
 ```sh
 npm ci
 npm test
-node deploy/export.mjs
-npm start
+node deploy/export.mjs --preview                  # everything, approved or not
+node deploy/approve.mjs                           # adds the owner's reading page at /approve
+node scripts/serve-public.mjs .preview-site 8501
 ```
 
-See the [engine guide](docs/ENGINE.md) for the local address, private content adapter and withdrawal drill. The [Astra implementation plan](docs/PUBLIC-REPO-PLAN.md) defines what a fresh clone should prove. The [release guide](docs/RELEASE.md) covers the live host, editorial boundary, observation schedule and rollback.
+`scripts/check-page.mjs` measures the rendered pages: what to do is the largest thing, nothing unranked is louder, no sideways scroll, controls are big enough to tap. Release steps are in [docs/RELEASE.md](docs/RELEASE.md).
 
-To report a broken link, include the public page and the name of the agency. GitHub issues are public. Please keep personal details, case documents, ID numbers, financial records and screenshots containing names out of reports.
-
-The [release verification record](docs/VERIFICATION.md) links to hosted test runs, records which agency requests needed a second check, and includes a reproducible phone and keyboard walkthrough.
+To report a mistake, use GitHub issues. They are public, so leave out names, case documents and ID numbers.

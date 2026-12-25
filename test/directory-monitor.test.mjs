@@ -32,52 +32,19 @@ test('a certificate failure or changed host stays visible without retry', async 
   assert.equal(redirect.status, 'unexpected-destination')
 })
 
-test('changed or expired answer passages enter review without renewing the approval date', async () => {
-  const { observePassage } = await import('../deploy/watch-directory.mjs')
-  const { evidence } = await import('../server/question/evidence.mjs')
-  const source = evidence.wageService
-  const request = content => async () => new Response(content, { headers: { 'content-type': 'text/html; charset=utf-8' } })
-  assert.equal((await observePassage(source, request('<p>' + source.excerpt + '</p>'), '2027-01-10')).status, 'passage-found')
-  assert.equal((await observePassage(source, request('updated'), '2027-01-10')).status, 'passage-changed')
-  assert.equal((await observePassage(source, request(source.excerpt), '2027-01-11')).status, 'review-expired')
-  const redirected = await observePassage(source, async () => Response.redirect('https://example.org'), '2027-01-10')
-  assert.equal(redirected.status, 'needs-review')
-})
-
-test('an agency access challenge does not masquerade as edited source text', async () => {
-  const { observePassage } = await import('../deploy/watch-directory.mjs')
-  const { evidence } = await import('../server/question/evidence.mjs')
-  const observe = await observePassage(evidence.records,
-    async () => new Response('Request unsuccessful. Incapsula incident ID: fixture'), '2026-12-12')
-  assert.equal(observe.status, 'unconfirmed')
-  assert.equal(observe.reason, 'source-access-interstitial')
-})
-
 // A server that refuses us is not a source that changed. The weekly check ran
 // red for five weeks on a wage source a real network reads as passage-found,
 // because the runner's address is refused by the agency's WAF.
 test('a refusal is distinguished from a source that moved or is gone', async () => {
-  const { observePassage, observe } = await import('../deploy/watch-directory.mjs')
-  const { evidence } = await import('../server/question/evidence.mjs')
   const noRetry = () => assert.fail('unexpected retry')
 
   for (const status of [401, 403, 429, 500, 503]) {
-    const passage = await observePassage(evidence.wageService,
-      async () => new Response(null, { status }), '2027-01-10')
-    assert.equal(passage.status, 'unconfirmed', `passage ${status}`)
-    assert.equal(passage.reason, 'source-refused', `passage ${status}`)
-
     const destination = await observe(start, async () => new Response(null, { status }), noRetry)
     assert.equal(destination.status, 'unconfirmed', `destination ${status}`)
     assert.equal(destination.reason, 'destination-refused', `destination ${status}`)
   }
 
-  // A source that moved or is gone is still an editorial task.
-  for (const status of [404, 410]) {
-    const passage = await observePassage(evidence.wageService,
-      async () => new Response(null, { status }), '2027-01-10')
-    assert.equal(passage.status, 'needs-review', `passage ${status}`)
-  }
+  // A page that moved or is gone is still an editorial task.
   const moved = await observe(start, async () => new Response(null, { status: 404 }), noRetry)
   assert.equal(moved.status, 'needs-review')
 })
