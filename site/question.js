@@ -23,7 +23,7 @@ if (form && document.body.dataset.questions === 'enabled') {
     button.disabled = false
     status.textContent = reply.error ?? ''
     if (reply.kind === 'answer') {
-      result.innerHTML = cardHtml(question, reply, lessons[reply.laws[0]?.id])
+      result.innerHTML = cardHtml(question, reply, reply.why.map((w) => lessons[w.section]).find(Boolean))
       $('desk').hidden = true
       result.hidden = $('again').hidden = false
       wireDeadline(result)

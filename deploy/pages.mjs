@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { readyAnswers } from '../server/ask/ready.mjs'
-import { cardHtml } from '../site/card.js'
+import { places } from '../server/ask/places.mjs'
+import { cardHtml, lessonHtml, placeHtml } from '../site/card.js'
 
 const at = (path) => new URL(`../${path}`, import.meta.url)
 const read = (path) => readFileSync(at(path), 'utf8')
@@ -16,9 +17,16 @@ export const approvals = () => (existsSync(at('content/approvals.json')) ? JSON.
 const seal = ({ question, card }) => digest({ question, card: { ...card, laws: card.laws.map(({ checked, ...law }) => law) } })
 export const answersToApprove = () => readyAnswers().map((answer) => ({ ...answer, id: `answers/${answer.slug}`, digest: seal(answer) }))
 
+const lessons = JSON.parse(read('content/lessons/lessons.json'))
+export const lessonsToApprove = () => lessons.map((lesson) => ({ ...lesson, slug: lesson.id, id: `lessons/${lesson.id}`,
+  digest: digest([lesson, lesson.art && createHash('sha256').update(readFileSync(at(`content/lessons/${lesson.art}`))).digest('hex')]) }))
+
 export function pages({ target = 'public', questions = Number(/^DAILY_DOLLARS = "([\d.]+)"/m.exec(read('wrangler.toml'))?.[1]) > 0 } = {}) {
   const approved = approvals()
-  const answers = answersToApprove().filter((a) => target === 'preview' || approved[a.id]?.digest === a.digest)
+  const allowed = (item) => target === 'preview' || approved[item.id]?.digest === item.digest
+  const answers = answersToApprove().filter(allowed)
+  const stories = lessonsToApprove().filter(allowed)
+  const story = (slug) => stories.filter((s) => s.slug === slug).map((s) => ({ href: `/l/${s.slug}`, title: s.title }))[0]
   const home = read('site/index.html')
   const list = (some) => `<ul>${some.map((a) => `<li><a href="/a/${a.slug}">${esc(a.question)}</a></li>`).join('')}</ul>`
   const first = examples.map((slug) => answers.find((a) => a.slug === slug)).filter(Boolean)
@@ -28,14 +36,21 @@ export function pages({ target = 'public', questions = Number(/^DAILY_DOLLARS = 
     : `<nav class="ready" data-rank="2" aria-label="คำตอบที่มีอยู่แล้ว"><h2>เลือกเรื่องที่ใกล้กับคุณที่สุด</h2>${list([...first, ...rest])}</nav>`
   const out = new Map(assets.map((name) => [name, readFileSync(at(`site/${name}`))]))
   out.set('_headers', readFileSync(at('deploy/headers')))
-  out.set('index.html', home.replace('<!-- ready-answers -->', () => ready).replace('data-questions="disabled"', `data-questions="${questions ? 'enabled' : 'disabled'}"`)
+  const page = (title, about, main) => home
+    .replace(/<main class="frame">[\s\S]*<\/main>/, () => `<main class="frame">\n${main}\n<p class="more"><button type="button" id="share" hidden>ส่งให้เพื่อน</button><a href="/">ดูเรื่องอื่น</a></p>\n</main>`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)} · สิทธิในชีวิตจริง</title>\n  <meta property="og:title" content="${esc(title)}">\n  <meta property="og:description" content="${esc(about)}">`)
+    .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(about)}`)
+  // Live answers show the story of the ready answer that rests on the same section.
+  const bySection = Object.fromEntries(answers.filter((a) => story(a.lesson)).map((a) => [a.card.why[0].section, story(a.lesson)]))
+  out.set('index.html', home.replace('<!-- ready-answers -->', () => ready)
+    .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านการ์ตูน ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${questions ? 'enabled' : 'disabled'}"`)
     .replace(answers.length ? '\0' : '<details class="offices">', '<details class="offices" open>'))
-  for (const a of answers) {
-    const title = esc(a.question)
-    out.set(`a/${a.slug}.html`, home
-      .replace(/<main class="frame">[\s\S]*<\/main>/, () => `<main class="frame">\n${cardHtml(a.question, a.card)}\n<p class="more"><button type="button" id="share" hidden>ส่งให้เพื่อน</button><a href="/">ดูเรื่องอื่น</a></p>\n</main>`)
-      .replace(/<title>[^<]*<\/title>/, () => `<title>${title} · สิทธิในชีวิตจริง</title>\n  <meta property="og:title" content="${title}">\n  <meta property="og:description" content="${esc(a.card.action)}">`)
-      .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(a.card.action)}`))
+  for (const a of answers) out.set(`a/${a.slug}.html`, page(a.question, a.card.action, cardHtml(a.question, a.card, story(a.lesson))))
+  for (const s of stories) {
+    const place = s.next?.startsWith('place:') && places[s.next.slice(6)]
+    const answer = answers.find((a) => (s.next ? a.slug === s.next : a.lesson === s.slug))
+    out.set(`l/${s.slug}.html`, page(s.title, s.prompt, lessonHtml(s, place ? placeHtml(place) : answer && `<p><a href="/a/${answer.slug}">ดูคำตอบ: ${esc(answer.question)}</a></p>`)))
+    if (s.art) out.set(`lessons/${s.art}`, readFileSync(at(`content/lessons/${s.art}`)))
   }
   return out
 }

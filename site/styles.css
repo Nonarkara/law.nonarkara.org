@@ -50,11 +50,11 @@ button:disabled { background: none; color: var(--soft); border-style: dashed; cu
 #ask { grid-column: 2; grid-row: 2; align-self: start; }
 #question-status:not(:empty) { border-inline-start: 4px solid var(--ink); padding-inline-start: .75rem; font-weight: 700; }
 
-.ready ul { list-style: none; padding: 0; }
+.ready ul, .stories ul { list-style: none; padding: 0; }
 .ready h2 { font-weight: 700; }
-.ready a { display: flex; align-items: center; min-block-size: 44px; border-block-end: 1px solid var(--rule); text-decoration: none; }
-.ready a::after { content: "→"; margin-inline-start: auto; padding-inline-start: 1rem; }
-.ready a:hover { background: var(--signal); }
+.ready a, .stories a { display: flex; align-items: center; min-block-size: 44px; border-block-end: 1px solid var(--rule); text-decoration: none; }
+.ready a::after, .stories a::after { content: "→"; margin-inline-start: auto; padding-inline-start: 1rem; }
+.ready a:hover, .stories a:hover { background: var(--signal); }
 
 /* ---------- answer ---------- */
 
@@ -84,6 +84,21 @@ button:disabled { background: none; color: var(--soft); border-style: dashed; cu
 .why h2 { font-weight: 700; }
 .lesson a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; }
 
+/* ---------- story ---------- */
+
+.story { display: grid; gap: 1.25rem; padding-block-start: .75rem; }
+.story h1 { font-size: var(--two); line-height: 1.4; }
+.story h1 span { display: inline-block; }
+.story h2, .story dt { font-weight: 700; }
+.opening { display: grid; gap: .75rem; }
+.opening img { display: block; inline-size: 100%; block-size: auto; border: 2px solid var(--ink); }
+.story dl, .story dd { margin: 0; }
+.talk { display: grid; gap: .5rem; }
+.papers { display: grid; gap: .5rem; margin-block-start: .25rem; }
+.papers div { border-inline-start: 2px solid var(--ink); padding-inline-start: .75rem; }
+.next { background: var(--signal); border: 2px solid var(--ink); padding: .5rem .75rem; }
+.next a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; }
+
 /* ---------- folded ---------- */
 
 details { border-block-end: 1px solid var(--rule); }
@@ -106,7 +121,10 @@ footer { margin-block: 1.5rem; color: var(--soft); }
   .hello img, .speaks img { inline-size: 128px; }
   .facts { grid-template-columns: 1fr 1fr; gap: 2rem; }
   .facts > :only-child { grid-column: 1 / -1; }
-  .ready details ul, .ready[data-rank] ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+  .opening:not(.plain) { grid-template: auto 1fr / 1fr 18rem; column-gap: 2rem; }
+  .opening img { grid-area: 1 / 2 / 3; }
+  .papers { grid-template-columns: 1fr 1fr; }
+  .stories ul, .ready details ul, .ready[data-rank] ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
   .sources { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem 2rem; }
 }
 

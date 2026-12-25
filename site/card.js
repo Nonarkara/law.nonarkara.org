@@ -6,8 +6,19 @@ const items = (list) => `<ul>${list.map((item) => `<li>${esc(item)}</li>`).join(
 const tel = (phone) => `<a class="tel" href="tel:${phone.replace(/\D.*กด.*/u, '').replace(/\s/g, '')}">โทร ${esc(phone)}</a>`
 const site = (url) => { const { protocol, href } = new URL(url); return protocol === 'https:' ? esc(href) : '#' }
 
+/** A story page: read it, look at the two papers, try the questions, then go to the real answer. */
+export function lessonHtml(lesson, next) {
+  return `<article class="story" data-hierarchy>
+<div class="opening${lesson.art ? '' : ' plain'}"><div><h1 data-rank="1">${phrases(lesson.title)}</h1><p data-rank="2">${esc(lesson.prompt)}</p></div>${lesson.art ? `<img src="/lessons/${esc(lesson.art)}" width="508" height="508" alt="${esc(lesson.alt)}">` : ''}
+<dl class="talk">${lesson.panels.map(([who, line]) => `<div><dt>${esc(who)}</dt><dd>${esc(line)}</dd></div>`).join('')}</dl></div>
+<section><h2>${esc(lesson.propTitle)}</h2><dl class="papers">${lesson.props.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>
+${lesson.practice.map((task) => `<section class="try"><h2>${esc(task.question)}</h2>${task.options.map(([option, reply], i) => `<details><summary>${esc(option)}</summary><p><strong>${i === task.correct ? 'ใช่' : 'ยังไม่ใช่'}</strong> ${esc(reply)}</p></details>`).join('')}</section>`).join('')}
+<section class="next"><h2>ถ้าเรื่องนี้เกิดกับคุณ</h2><p>${esc(lesson.shortcut)}</p>${next ?? ''}</section>
+</article>`
+}
+
 export const dangerHtml = (danger) => (danger?.length ? `<div class="danger">${danger.map(({ phone, text }) => `<p>${esc(text)} ${tel(phone)}</p>`).join('')}</div>` : '')
-const placeHtml = (place) => `<p class="place"><strong>${esc(place.name)}</strong>${place.phone ? tel(place.phone) : ''}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">เปิดเว็บ</a>` : ''}</p>`
+export const placeHtml = (place) => `<p class="place"><strong>${esc(place.name)}</strong>${place.phone ? tel(place.phone) : ''}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">เปิดเว็บ</a>` : ''}</p>`
 
 function lawHtml(law, quote) {
   const text = esc(law.text), marked = quote && text.includes(esc(quote)) ? text.replace(esc(quote), (hit) => `<mark>${hit}</mark>`) : text
