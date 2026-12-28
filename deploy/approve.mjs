@@ -5,7 +5,7 @@
 //   node deploy/approve.mjs --withdraw answers/fired-suddenly
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { cardHtml, lessonHtml } from '../site/card.js'
-import { answersToApprove, approvals, lessonsToApprove, pages } from './pages.mjs'
+import { answersToApprove, approvals, first10, lessonsToApprove, pages } from './pages.mjs'
 
 const [flag, ...args] = process.argv.slice(2)
 const file = new URL('../content/approvals.json', import.meta.url)
@@ -24,9 +24,12 @@ if (flag) writeFileSync(file, JSON.stringify(approved, null, 1) + '\n')
 
 const state = ({ id, digest }) => (approved[id]?.digest === digest ? '✓ ' : approved[id] ? 'แก้หลังอนุมัติ ต้องดูใหม่ ' : '')
 const row = (item, title, body) => `<details><summary>${state(item)}${title}</summary>${body}</details>`
-const main = `<main class="frame"><h1>อ่านก่อนเผยแพร่</h1><p>เครื่องหมาย ✓ คือเรื่องที่คุณอนุมัติแล้ว เรื่องอื่นยังไม่มีใครเห็น</p>
-<h2>คำตอบ ${answers.length} เรื่อง</h2>${answers.map((a, i) => row(a, `${i + 1}. ${a.question} → ${a.card.action}`, cardHtml(a.question, a.card))).join('')}
-<h2>การ์ตูน ${lessons.length} เรื่อง</h2>${lessons.map((l, i) => row(l, `${i + 1}. ${l.title}`, lessonHtml(l))).join('')}</main>`
+const now = first10.map((slug) => answers.find((a) => a.slug === slug)), later = answers.filter((a) => !now.includes(a))
+const main = `<main class="frame"><h1>อ่านก่อนเผยแพร่</h1><p>10 เรื่องแรก ตามที่ผู้อ่านจะเห็น เครื่องหมาย ✓ คือเรื่องที่คุณอนุมัติแล้ว เรื่องอื่นยังไม่มีใครเห็น</p>
+<nav><ol>${now.map((a) => `<li><a href="#${a.slug}">${state(a)}${a.question}</a></li>`).join('')}</ol></nav>
+${now.map((a, i) => `<section class="approve" id="${a.slug}"><p>${state(a)}เรื่องที่ ${i + 1} จาก ${now.length}</p>${cardHtml(a.question, a.card)}</section>`).join('')}
+<h2>ไว้รอบหน้า</h2>${row({ id: '' }, `คำตอบอีก ${later.length} เรื่อง`, later.map((a) => row(a, `${a.question} → ${a.card.action}`, cardHtml(a.question, a.card))).join(''))}
+${row({ id: '' }, `เรื่องสั้น ${lessons.length} เรื่อง`, lessons.map((l) => row(l, l.title, lessonHtml(l))).join(''))}</main>`
 mkdirSync(new URL('../.preview-site/', import.meta.url), { recursive: true })
 writeFileSync(new URL('../.preview-site/approve.html', import.meta.url), pages({ target: 'preview' }).get('404.html').toString().replace(/<main[\s\S]*<\/main>/, () => main))
 console.log(`${all.filter((item) => state(item) === '✓ ').length} of ${all.length} approved. Read them at /approve on the preview.`)

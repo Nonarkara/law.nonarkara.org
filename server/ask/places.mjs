@@ -27,5 +27,7 @@ export const places = {
 export const dangers = {
   violence: [{ phone: '191', text: 'กำลังถูกทำร้ายหรือถูกขู่ โทรหาตำรวจ' }, { phone: '1300', text: 'ต้องการที่ปลอดภัยหรือคนช่วย' }],
   scam: [{ phone: '1441', text: 'เพิ่งโอนเงินให้มิจฉาชีพ โทรให้ระงับเงิน' }],
+  // Printed on 1323alltime.camri.go.th, linked from the Department of Mental Health's own site, checked 2026-12-29.
+  despair: [{ phone: '1323', text: 'ไม่ไหวแล้ว หรือไม่อยากมีชีวิตอยู่ โทรคุยกับสายด่วนสุขภาพจิต' }],
   injury: [{ phone: '1669', text: 'มีคนเจ็บ โทรเรียกรถพยาบาล' }],
 }

@@ -37,7 +37,7 @@ Choose outcome:
 - "outside": not a legal problem, or no section in the index states the rule the person is asking about. A section on a nearby topic is not enough.
 Leave "ask" empty unless outcome is "more". Leave "sections" empty unless outcome is "law".
 
-danger: "violence" if someone is being hurt, threatened or held now or lives with an abuser; "scam" if money was just sent to a scammer or an account is being drained; "injury" if someone is hurt and needs care now; otherwise "none".
+danger: "violence" if someone is being hurt, threatened or held now or lives with an abuser; "scam" if money was just sent to a scammer or an account is being drained; "injury" if someone is hurt and needs care now; "despair" if they speak of not wanting to live; otherwise "none".
 
 Index of sections:
 ${sectionIndex}`
@@ -59,7 +59,7 @@ Fields, all in Thai except ids:
 - bring: 2 to 4 things to collect, specific to this problem, a few words each.
 - why: 2 or 3 short sentences, each resting on one section id. The first answers the question that was asked, directly.
 - changes: 1 to 3 facts that would change the answer, each written as "ถ้า ...".
-- danger: "violence", "scam", "injury" or "none", meaning help is needed right now.
+- danger: "violence", "scam", "injury", "despair" or "none", meaning help is needed right now.
 
 Write spoken, polite Thai that a fifteen-year-old follows. Short sentences. Replace legal words with everyday ones: ร้องทุกข์ becomes แจ้งความ, ผู้ให้เช่า becomes เจ้าของห้อง. No "ท่าน", no "ทั้งนี้", no "ดังกล่าว". Never write ฉัน, เรา or ข้าพเจ้า.`
 

@@ -2,13 +2,14 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { readyAnswers } from '../server/ask/ready.mjs'
-import { places } from '../server/ask/places.mjs'
+import { dangers, places } from '../server/ask/places.mjs'
 import { cardHtml, lessonHtml, placeHtml } from '../site/card.js'
 
 const at = (path) => new URL(`../${path}`, import.meta.url)
 const read = (path) => readFileSync(at(path), 'utf8')
-const assets = ['styles.css', 'plex-thai.woff2', 'plex-thai-700.woff2', 'OFL.txt', 'question.js', 'card.js', 'dr-non-listens.webp', 'dr-non-explains.webp', 'favicon.svg', '404.html']
-const examples = ['fired-suddenly', 'dorm-deposit', 'scam-transfer']
+const assets = ['styles.css', 'plex-thai.woff2', 'plex-thai-700.woff2', 'OFL.txt', 'question.js', 'card.js', 'match.js', 'dr-non-listens.webp', 'dr-non-explains.webp', 'favicon.svg', '404.html']
+// The ten most common, in the order the home page and the owner's reading page show them.
+export const first10 = ['salary-short', 'fired-suddenly', 'dorm-deposit', 'scam-transfer', 'online-not-delivered', 'friend-loan-chat', 'debt-harassment', 'facebook-defamation', 'work-deposit', 'domestic-violence']
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // The exact words approved. Change one word, or the law under it, and the approval no longer matches.
@@ -28,22 +29,21 @@ export function pages({ target = 'public', approved = approvals(), questions = N
   const story = (slug) => stories.filter((s) => s.slug === slug).map((s) => ({ href: `/l/${s.slug}`, title: s.title }))[0]
   const home = read('site/index.html')
   const list = (some) => `<ul>${some.map((a) => `<li><a href="/a/${a.slug}">${esc(a.question)}</a></li>`).join('')}</ul>`
-  const first = examples.map((slug) => answers.find((a) => a.slug === slug)).filter(Boolean)
+  // With the AI closed, the reader's own device finds the closest approved answer.
+  const mode = questions ? 'enabled' : answers.length ? 'local' : 'disabled'
+  const first = first10.map((slug) => answers.find((a) => a.slug === slug)).filter(Boolean)
   const rest = answers.filter((a) => !first.includes(a))
-  const ready = !answers.length ? '' : questions
-    ? `<nav class="ready" aria-label="คำตอบที่มีอยู่แล้ว">${list(first)}${rest.length ? `<details><summary>ดูอีก ${rest.length} เรื่องที่คนเจอบ่อย</summary>${list(rest)}</details>` : ''}</nav>`
-    : `<nav class="ready" data-rank="2" aria-label="คำตอบที่มีอยู่แล้ว">${list([...first, ...rest])}</nav>`
+  const ready = !answers.length ? '' : `<nav class="ready" aria-label="คำตอบที่มีอยู่แล้ว"><h2>เรื่องที่คนเจอบ่อย</h2>${list(first)}${rest.length ? `<details><summary>ดูอีก ${rest.length} เรื่อง</summary>${list(rest)}</details>` : ''}</nav>`
   // The headline has to promise what this page can actually do. With the engine
   // closed and nothing approved, "What happened?" asked the reader for an answer
   // the page could not give, and handed them a list of phone numbers instead.
-  const headline = questions ? 'เกิดอะไรขึ้น?' : answers.length ? 'เลือกเรื่องที่ใกล้กับคุณที่สุด' : 'หาหน่วยงานที่ช่วยได้'
-  const homeAbout = questions ? 'เล่าปัญหาที่เจอ แล้วดูว่าต้องทำอะไร ไปที่ไหน ภายในเมื่อไร พร้อมกฎหมายที่ใช้ตอบ'
-    : answers.length ? 'เลือกเรื่องที่ใกล้กับคุณที่สุด แล้วดูว่าต้องทำอะไร ไปที่ไหน ภายในเมื่อไร พร้อมกฎหมายที่ใช้ตอบ'
+  const headline = mode === 'disabled' ? 'หาหน่วยงานที่ช่วยได้' : 'เกิดอะไรขึ้น?'
+  const homeAbout = mode !== 'disabled' ? 'เล่าปัญหาที่เจอ แล้วดูว่าต้องทำอะไร ไปที่ไหน ภายในเมื่อไร พร้อมข้อความที่ส่งต่อได้และกฎหมายที่ใช้ตอบ'
     : 'หน่วยงานของรัฐที่รับเรื่องร้องเรียน และฐานค้นกฎหมายไทย'
   // When the agencies are the whole page they are not a folded section under a
   // headline about something else, and their summary would only repeat it.
   const offices = /<!-- offices -->([\s\S]*?)<!-- \/offices -->/.exec(home)[1]
-  const bare = !questions && !answers.length
+  const bare = mode === 'disabled'
   const agency = bare
     ? offices.replace(/<details class="offices">\s*<summary>[^<]*<\/summary>/, '<div class="offices">').replace('</details>', '</div>')
     : answers.length ? offices : offices.replace('<details class="offices">', '<details class="offices" open>')
@@ -57,7 +57,10 @@ export function pages({ target = 'public', approved = approvals(), questions = N
   const bySection = Object.fromEntries(answers.filter((a) => story(a.lesson)).map((a) => [a.card.why[0].section, story(a.lesson)]))
   out.set('index.html', home.replace(/<!-- offices -->[\s\S]*?<!-- \/offices -->/, () => agency)
     .replace('<!-- ready-answers -->', () => ready)
-    .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านเรื่องสั้น ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${questions ? 'enabled' : 'disabled'}"`)
+    .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านเรื่องสั้น ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${mode}"`)
+    .replace(/ *<!-- privacy -->[\s\S]*<!-- \/privacy -->\n/, (fold) => (questions ? fold : ''))
+    .replace(/(<p id="question-note">)[^<]*/, (note, start) => (mode === 'local' ? `${start}คำถามไม่ถูกส่งออกจากเครื่องนี้` : note))
+    .replace('</main>', () => (mode === 'local' ? `<script type="application/json" id="answers">${JSON.stringify({ answers: answers.map(({ slug, question, ask }) => ({ slug, question, ask })), dangers }).replaceAll('<', '\\u003c')}</script>\n  </main>` : '</main>'))
     .replace(/<h1 id="question-title" data-rank="1">[^<]*<\/h1>/, () => `<h1 id="question-title" data-rank="1">${headline}</h1>`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(headline)} · สิทธิในชีวิตจริง</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(homeAbout)}`))

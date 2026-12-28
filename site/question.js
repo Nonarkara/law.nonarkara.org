@@ -1,9 +1,34 @@
-import { cardHtml, dangerHtml, placeHtml, wireDeadline } from './card.js'
+import { cardHtml, dangerHtml, placeHtml, wireDeadline, wireMessage } from './card.js'
+import { match, urgency } from './match.js'
 
 wireDeadline(document)
+wireMessage(document)
 
 const $ = (id) => document.getElementById(id)
 const form = $('question-form')
+
+// The box answers from this page alone: no request leaves while the reader is asking.
+if (form && document.body.dataset.questions === 'local') {
+  const field = $('question'), status = $('question-status'), found = $('found'), alarm = $('alert')
+  const { answers, dangers } = JSON.parse($('answers').textContent)
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const question = field.value.trim(), danger = urgency(question).flatMap((kind) => dangers[kind])
+    alarm.innerHTML = dangerHtml(danger)
+    found.replaceChildren()
+    if (question.length < 3) { status.textContent = 'พิมพ์สั้น ๆ ว่าเกิดอะไรขึ้น'; field.focus(); return }
+    const close = match(question, answers)
+    status.textContent = close.length ? 'เรื่องที่ใกล้ที่สุด' : 'ยังไม่มีคำตอบที่ตรงกับเรื่องนี้ ลองพิมพ์คำอื่น หรือดูหน่วยงานในหน้านี้'
+    if (!close.length) document.querySelector('.offices').open = true
+    found.append(...close.map(({ slug, question }) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = `/a/${slug}`; a.textContent = question; li.append(a); return li }))
+    // The keyboard would cover the numbers and the choices.
+    field.blur()
+    ;(danger.length ? alarm : status).scrollIntoView({ block: 'nearest' })
+  })
+  // After the quick exit, Back must not bring the words up again.
+  addEventListener('pageshow', () => { if (sessionStorage.getItem('left')) { sessionStorage.removeItem('left'); form.reset(); found.replaceChildren(); status.textContent = ''; alarm.innerHTML = '' } })
+}
+
 if (form && document.body.dataset.questions === 'enabled') {
   const status = $('question-status'), button = $('ask'), result = $('result'), field = $('question')
   const lessons = JSON.parse($('lessons')?.textContent ?? '{}')
@@ -33,6 +58,7 @@ if (form && document.body.dataset.questions === 'enabled') {
     if (button.getAttribute('aria-disabled')) return
     const question = field.value.trim()
     if (question.length < 8) { status.textContent = 'เล่าอีกนิด อย่างน้อยหนึ่งประโยคสั้น ๆ'; field.focus(); return }
+    if (/@|(?:[0-9๐-๙][ .-]*){10,}/u.test(question)) { status.textContent = 'ลบเลขประจำตัว เบอร์โทร หรืออีเมลก่อนส่ง'; field.focus(); return }
     button.setAttribute('aria-disabled', 'true')
     alarm.innerHTML = ''
     status.textContent = 'กำลังหากฎหมายที่ตรงกับเรื่องของคุณ ใช้เวลาราวครึ่งนาที'
@@ -61,6 +87,7 @@ if (form && document.body.dataset.questions === 'enabled') {
 document.querySelector('.exit').addEventListener('click', (event) => {
   event.preventDefault()
   history.replaceState(null, '')
+  sessionStorage.setItem('left', '1')
   location.replace(event.currentTarget.href)
 })
 

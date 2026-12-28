@@ -24,11 +24,14 @@
       </div>
       <div id="alert" role="alert"></div>
       <form id="question-form" data-rank="2">
-        <textarea id="question" rows="3" minlength="8" maxlength="1000" required autocomplete="off" aria-labelledby="question-title" aria-describedby="question-note" placeholder="เช่น ลาออกแล้วบริษัทไม่จ่ายเงินเดือนงวดสุดท้าย"></textarea>
+        <textarea id="question" rows="3" maxlength="1000" autocomplete="off" aria-labelledby="question-title" aria-describedby="question-note" placeholder="เช่น ลาออกแล้วบริษัทไม่จ่ายเงินเดือนงวดสุดท้าย"></textarea>
         <button type="submit" id="ask">ถาม</button>
         <p id="question-note">อย่าใส่ชื่อหรือเลขบัตร คำถามจะส่งให้ AI ในต่างประเทศ</p>
       </form>
-      <p id="question-status" role="status"></p>
+      <div class="ready">
+        <p id="question-status" role="status"></p>
+        <ul id="found"></ul>
+      </div>
       <!-- ready-answers -->
     </section>
 
@@ -74,16 +77,12 @@
 
     <!-- lessons -->
 
+    <!-- privacy -->
     <details class="privacy">
       <summary>คำถามของคุณไปไหนบ้าง</summary>
       <p>เมื่อกดถาม คำถามจะถูกส่งไปให้ AI ของบริษัท Anthropic ในต่างประเทศช่วยตอบ บริษัทอาจเก็บไว้ถึง 30 วัน เว็บนี้ไม่เก็บคำถามของคุณ</p>
     </details>
-
-    <details class="practice">
-      <summary>ฝึกเช็กข่าวกฎหมายที่เพื่อนส่งมา</summary>
-      <p>เพื่อนส่งภาพข้อความว่า «มีประกาศใหม่» แต่ภาพตัดชื่อหน่วยงานกับวันที่ออกไป ถ้าจะหาว่ามาจากไหน คุณจะขออะไรเพิ่ม?</p>
-      <p>ขอลิงก์ของประกาศฉบับเต็ม แล้วดูชื่อหน่วยงาน ชื่อประกาศ และวันที่บนต้นฉบับ เทียบกับภาพที่เพื่อนส่งมา</p>
-    </details>
+    <!-- /privacy -->
   </main>
 
   <footer class="frame">

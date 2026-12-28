@@ -53,6 +53,11 @@ export function deadline(id, from) {
   return { count: Number(count), unit, from: from ?? start, section: id, quote }
 }
 
+// A message goes out in the reader's name, so it takes no gender, makes no threat and accuses nobody of a crime.
+const voice = /ผม|ดิฉัน|ครับ|ค่ะ|นะคะ/u
+const threat = /โกง|หลอกลวง|ยักยอก|ลักทรัพย์|คุก|ฟ้อง|คดี|แจ้งความ|ตำรวจ|ผิดกฎหมาย|ความผิด/u
+const blank = /\{([^{}]+)\}/gu
+
 /** `own` is true for the drafts a person writes and approves: their wording of the clock, timing and labels is kept. */
 export function buildCard(draft, loaded, own = false) {
   const allowed = loaded.filter((id) => Object.hasOwn(laws.sections, id))
@@ -75,6 +80,14 @@ export function buildCard(draft, loaded, own = false) {
     }
     return text
   }
+  // Every figure in a message is in the law or is a blank. A blank's name is plain words, never a figure.
+  const line = (text, free) => {
+    const names = [...text.matchAll(blank)].map(([, name]) => name), bare = text.replace(blank, ' … ')
+    if (/[{}]/u.test(bare) || voice.test(text) || (!free && threat.test(text)) || names.some((name) => !clean(name, 40) || figures(name).values.size)) return ''
+    return show(checked(bare, allowed, 300)) && text
+  }
+  const words = own && draft.message
+  const message = words && { to: checked(words.to, allowed, 60), say: Boolean(words.say), lines: words.lines.map((text) => line(text, words.say || words.office)).filter(Boolean) }
   const list = (items, limit) => (items ?? []).map((item) => show(checked(item, allowed, limit))).filter(Boolean)
   // The largest line on the page carries no figure at all.
   const action = why.length && !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90))
@@ -86,7 +99,7 @@ export function buildCard(draft, loaded, own = false) {
     place,
     deadline: due,
     police,
-    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note) } : {}),
+    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(message ? { message } : {}) } : {}),
     bring: list(draft.bring, 120).slice(0, 4),
     why,
     changes: list(draft.changes, 220).slice(0, 4),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { answersToApprove, lessonsToApprove, pages } from '../deploy/pages.mjs'
+import { answersToApprove, first10, lessonsToApprove, pages } from '../deploy/pages.mjs'
 import { lastDay } from '../site/card.js'
 
 const text = (files, name) => files.get(name).toString()
@@ -44,14 +44,15 @@ test('the home page keeps the seven agencies and shows the box only when questio
     'https://www.ocs.go.th/searchlaw',
   ])
   assert.match(home(true), /data-questions="enabled"/)
-  assert.match(home(false), /data-questions="disabled"/)
+  assert.match(home(false), /data-questions="local"/)
+  assert.match(text(pages({ approved: {}, questions: false }), 'index.html'), /data-questions="disabled"/)
   assert.match(text(pages({ approved: {}, questions: false }), 'styles.css'), /body\[data-questions="disabled"\] form \{ display: none; \}/)
 })
 
 test('the home headline promises what the page can do, in all three states', () => {
   const h1 = (files) => /<h1 id="question-title" data-rank="1">([^<]*)<\/h1>/.exec(text(files, 'index.html'))[1]
   assert.equal(h1(pages({ approved: approve(everything), questions: true })), 'เกิดอะไรขึ้น?')
-  assert.equal(h1(pages({ approved: approve(everything), questions: false })), 'เลือกเรื่องที่ใกล้กับคุณที่สุด')
+  assert.equal(h1(pages({ approved: approve(everything), questions: false })), 'เกิดอะไรขึ้น?')
   assert.equal(h1(pages({ approved: {}, questions: false })), 'หาหน่วยงานที่ช่วยได้')
   // The engine closed and nothing approved is the state the public build is in
   // today. The headline asked the reader what happened and then gave them a
@@ -59,9 +60,6 @@ test('the home headline promises what the page can do, in all three states', () 
   const bare = text(pages({ approved: {}, questions: false }), 'index.html')
   assert.doesNotMatch(bare, /<summary>หาหน่วยงานเอง<\/summary>/)
   assert.doesNotMatch(bare, /เกิดอะไรขึ้น/)
-  // With answers and no engine, the instruction is the headline, not a second
-  // heading under it.
-  assert.doesNotMatch(text(pages({ approved: approve(everything), questions: false }), 'index.html'), /<h2>เลือกเรื่องที่ใกล้กับคุณที่สุด<\/h2>/)
 })
 
 test('the last day never lands in the wrong month', () => {
@@ -99,4 +97,20 @@ test('the paper guard exempts exactly what the print stylesheet removes', () => 
   assert.deepEqual(exempt, removed)
   const chrome = /const chromeParts = '([^']+)'/.exec(guard)[1].split(',').map((s) => s.trim()).sort()
   assert.deepEqual(chrome, removed)
+})
+
+test('the box on the reader\'s device says where the question goes, and knows only approved answers', () => {
+  const [one, two] = answersToApprove()
+  const home = text(pages({ approved: approve([one]), questions: false }), 'index.html')
+  assert.match(home, /คำถามไม่ถูกส่งออกจากเครื่องนี้/)
+  assert.doesNotMatch(home, /Anthropic|ต่างประเทศ/)
+  assert.ok(home.includes(one.slug) && !home.includes(two.slug) && !home.includes(two.question))
+  const ai = text(pages({ approved: approve([one]), questions: true }), 'index.html')
+  assert.match(ai, /คำถามจะส่งให้ AI ในต่างประเทศ/)
+  assert.match(ai, /Anthropic/)
+})
+
+test('nine of the first ten carry a message; a shared phone gets none for violence at home', () => {
+  const files = pages({ approved: approve(everything), questions: false })
+  assert.deepEqual(first10.filter((slug) => !text(files, `a/${slug}.html`).includes('class="message"')), ['domestic-violence'])
 })

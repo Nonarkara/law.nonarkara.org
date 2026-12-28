@@ -10,6 +10,16 @@ const site = (url) => { const { protocol, href } = new URL(url); return protocol
 // the answer will appear, and says what the answer will be.
 const cue = 'เลือกวันที่เริ่มนับ เพื่อดูว่าต้องเสร็จก่อนวันไหน'
 
+// {…} in a message is a blank. The page shows its name until the reader fills it in; what they type stays on this page.
+const blanks = /\{([^{}]+)\}/gu
+function messageHtml({ to, say, lines }) {
+  const names = [...new Set(lines.flatMap((line) => [...line.matchAll(blanks)].map(([, name]) => name)))]
+  const text = lines.map((line) => `<p>${esc(line).replace(blanks, (_, name) => `<span class="blank" data-name="${name}">${name}</span>`)}</p>`).join('')
+  // Someone calling the bank has no time for a form: they read it out and fill it in by voice.
+  const fill = say ? '' : `<div class="fill"><p>เติมช่องที่ขีดเส้นใต้ สิ่งที่พิมพ์อยู่ในเครื่องนี้เท่านั้น</p>${names.map((name) => `<label>${esc(name)} <input type="${name.startsWith('วันที่') ? 'date' : 'text'}"${/^(?:ยอด|ค่าจ้าง)/u.test(name) ? ' inputmode="decimal"' : ''} autocomplete="off" data-fill="${esc(name)}"></label>`).join('')}<p><button type="button" data-copy>คัดลอกข้อความ</button><button type="button" data-send hidden>ส่งต่อ</button></p><p role="status"></p></div>`
+  return `<section class="message"><h2>${esc(to)}</h2><div class="sheet">${text}</div>${fill}</section>`
+}
+
 /** A story page: read it, look at the two papers, try the questions, then go to the real answer. */
 export function lessonHtml(lesson, next) {
   return `<article class="story" data-hierarchy>
@@ -43,6 +53,7 @@ ${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
     : `<h2>ทำเมื่อไร</h2><p data-rank="2">${esc(card.when || noLimit)}</p>`}${card.police ? `<p>${esc(card.police.from)} มีเวลา ${card.police.count} ${esc(card.police.unit)}</p>` : ''}</section>
 ${card.bring.length ? `<section class="bring"><h2>${card.note ? 'จดไว้' : 'เอาไปด้วย'}</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
 </div>
+${card.message ? messageHtml(card.message) : ''}
 ${card.why.length ? `<section class="why"><div class="speaks"><img src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย"><div><h2>เพราะอะไร</h2><p>${esc(card.why[0].text)}</p></div></div>${card.why.slice(1).map((w) => `<p>${esc(w.text)}</p>`).join('')}</section>` : ''}
 ${lesson ? `<p class="lesson"><a href="${esc(lesson.href)}">อ่านเรื่องสั้น: ${esc(lesson.title)}</a></p>` : ''}
 ${card.changes.length ? `<details><summary>อะไรทำให้คำตอบเปลี่ยน</summary>${items(card.changes)}</details>` : ''}
@@ -77,4 +88,30 @@ export function wireDeadline(root) {
     const left = (last - Date.parse(today)) / 864e5
     say(left > 1 ? `ทำให้เสร็จก่อน ${day}` : left >= 0 ? 'วันนี้อาจเป็นวันสุดท้าย ทำเดี๋ยวนี้' : 'อาจเลยกำหนดแล้ว ยังไม่ต้องถอดใจ ถามเจ้าหน้าที่หรือทนายว่ายังทำอะไรได้', false)
   })
+}
+
+export function wireMessage(root) {
+  for (const box of root.querySelectorAll('.message:has(.fill)')) {
+    const spans = [...box.querySelectorAll('.blank')], status = box.querySelector('[role="status"]')
+    const say = (value, input) => (input.type === 'date' ? new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(value))
+      : input.inputMode === 'decimal' && /^\d+(\.\d+)?$/.test(value) ? Number(value).toLocaleString('en') : value)
+    box.addEventListener('input', ({ target }) => {
+      const value = target.value.trim()
+      status.textContent = ''
+      for (const span of spans) if (span.dataset.name === target.dataset.fill) {
+        span.textContent = value ? say(value, target) : span.dataset.name
+        span.toggleAttribute('data-full', Boolean(value))
+      }
+    })
+    // An unfilled blank leaves as dots, never as its own name inside a sentence.
+    const words = () => [...box.querySelectorAll('.sheet p')].map((p) => [...p.childNodes].map((n) => (n.nodeType === 1 && !n.hasAttribute('data-full') ? '........' : n.textContent)).join('')).join('\n')
+    const empty = () => { const n = new Set(spans.filter((s) => !s.hasAttribute('data-full')).map((s) => s.dataset.name)).size; return n ? ` ยังเหลือ ${n} ช่องที่ต้องเติม` : '' }
+    box.querySelector('[data-copy]').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(words()); status.textContent = `คัดลอกแล้ว${empty()}` }
+      catch { getSelection().selectAllChildren(box.querySelector('.sheet')); status.textContent = 'คัดลอกเองไม่ได้ เลือกข้อความไว้ให้แล้ว กดคัดลอกจากเมนูของเครื่อง' }
+    })
+    const send = box.querySelector('[data-send]')
+    send.hidden = !navigator.share
+    send.addEventListener('click', () => navigator.share({ text: words() }).catch(() => {}))
+  }
 }

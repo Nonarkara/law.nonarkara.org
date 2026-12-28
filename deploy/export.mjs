@@ -6,7 +6,7 @@ import { pages } from './pages.mjs'
 
 const preview = process.argv.includes('--preview')
 const output = fileURLToPath(new URL(preview ? '../.preview-site' : '../.public-site', import.meta.url))
-const files = pages(preview ? { target: 'preview', questions: true } : {})
+const files = pages(preview ? { target: 'preview' } : {})
 rmSync(output, { recursive: true, force: true })
 for (const [name, body] of files) {
   mkdirSync(dirname(join(output, name)), { recursive: true })

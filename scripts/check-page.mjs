@@ -104,7 +104,7 @@ const measure = ({ wantRanks = false, fold = false, interactive = false, generat
   const writing = [ink, soft]
   const lines = [ink, rule]
   const lawful = (el, colour) => colour === clear
-    || (colour === paper && (el === document.documentElement || el === document.body))
+    || (colour === paper && el.matches('html, body, header'))
     || (colour === field && el.matches('textarea, input'))
     || (colour === signal && (el.matches('.do, .next, button, mark') || (interactive && el.matches('.ready a, .stories a'))))
   const nameOf = (el) => el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '')
@@ -218,7 +218,7 @@ const measure = ({ wantRanks = false, fold = false, interactive = false, generat
   // every declaration in every sheet the page can reach is read as written and
   // held to the same law. Inline styles are not read: they cannot sit behind a
   // media query or a state, so the rendered passes already see all of them.
-  const chromeParts = 'header, form, .more, #again, .count, details.offices, .practice'
+  const chromeParts = 'header, form, .more, #again, .count, details.offices, .fill'
   const colourProps = new Set(['color', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'text-decoration-color', 'caret-color', 'accent-color', 'column-rule-color', 'fill', 'stroke', 'text-emphasis-color', '-webkit-text-fill-color'])
   // A colour in a rule is held to the same law as a colour on the page: ink and
   // soft are the only two the house writes in, ink and rule the only two it
@@ -250,7 +250,7 @@ const measure = ({ wantRanks = false, fold = false, interactive = false, generat
     if (prop === 'background-color') {
       if (c === signal) return actionSelector.test(selector) || pointerState.test(selector) ? null : `yellow on something that is not the action: ${selector}`
       if (c === field) { const el = subjectOf(selector); return !el || el.matches?.('textarea, input') ? null : `${selector} writes ${prop} in ${c}` }
-      if (c === paper) { const el = subjectOf(selector); return !el || el === document.documentElement || el === document.body ? null : `${selector} writes ${prop} in ${c}` }
+      if (c === paper) { const el = subjectOf(selector); return !el || el.matches?.('html, body, header') ? null : `${selector} writes ${prop} in ${c}` }
       return `${selector} writes ${prop} in ${c}`
     }
     if (prop === 'fill' || prop === 'stroke') return [ink, soft, rule, paper, field, signal].includes(c) ? null : `${selector} writes ${prop} in ${c}`
@@ -507,14 +507,14 @@ const measurePaper = () => {
   // Only the page's own copy of each part is removed on purpose — a second
   // header, a second share row, a second form somebody wrapped content in is
   // content, and print would take it away.
-  const parts = ['header', 'form', '.more', '#again', '.count', 'details.offices', '.practice']
+  const parts = ['header', 'form', '.more', '#again', '.count', 'details.offices', '.fill']
   const gone = (el) => {
     const box = el?.closest(parts.join(','))
     if (!box) return false
     const matched = parts.filter((selector) => box.matches(selector))
     return matched.length > 0 && matched.every((selector) => box === document.querySelector(selector))
   }
-  for (const [name, selector] of [['the header', 'header'], ['the question form', '#question-form'], ['the share row', '.more'], ['the date calculator', '.count'], ['the folded agency list', 'details.offices'], ['the practice exercise', '.practice']]) {
+  for (const [name, selector] of [['the header', 'header'], ['the question form', '#question-form'], ['the share row', '.more'], ['the date calculator', '.count'], ['the folded agency list', 'details.offices'], ['the message form', '.fill']]) {
     if (shown(document.querySelector(selector))) out.push(`${name} is on the paper`)
   }
   // Measured as geometry, not as a guess about which text counts as prose: an
@@ -534,7 +534,7 @@ const measurePaper = () => {
   // that quietly dropped the office, the phone number, the deadline or the list
   // of what to bring would have passed the checks above, and the reader would
   // arrive at the office with a page that no longer says where, when or with what.
-  for (const selector of ['.asked', '.do', '.place', '.when', '.bring', '.why', '.danger', '.next', '.opening']) {
+  for (const selector of ['.asked', '.do', '.place', '.when', '.bring', '.why', '.danger', '.next', '.opening', '.message']) {
     for (const el of document.querySelectorAll(selector)) if (!gone(el) && !shown(el)) out.push(`${selector} ${hidden(el)}: ${el.textContent.trim().slice(0, 24)}`)
   }
   for (const el of document.querySelectorAll('a[href^="tel"]')) if (!gone(el) && !shown(el)) out.push(`the phone number ${el.textContent.trim()} ${hidden(el)}`)

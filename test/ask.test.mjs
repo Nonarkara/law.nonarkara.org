@@ -7,6 +7,7 @@ import { limits } from '../server/ask/limits.mjs'
 import laws from '../server/ask/laws.json' with { type: 'json' }
 import { figures, supported, thaiNumber } from '../server/ask/figures.mjs'
 import { readyAnswers } from '../server/ask/ready.mjs'
+import { match, urgency } from '../site/match.js'
 import { handleQuestion } from '../server/ask/handle.mjs'
 
 const loaded = withCompanions(['PC328'])
@@ -174,4 +175,27 @@ test('a broken counter neither loses a finished answer nor lets an uncounted que
   const kept = await handleQuestion(ask(), origin, { ...context, budget: { reserve: async () => 'day', settle: async () => { throw Error('x') } } })
   assert.equal((await kept.json()).kind, 'answer')
   assert.equal((await handleQuestion(ask(), origin, { ...context, budget: { reserve: async () => { throw Error('x') } } })).status, 503)
+})
+
+test('a message cannot carry a figure, a section, a threat or a voice the reader did not choose', () => {
+  const says = (line, extra = {}) => buildCard({ ...draft({ why: [{ text: 'นายจ้างต้องคืนเงินประกัน', section: 'LPA10' }], deadline: null }), message: { to: 'ส่งให้นายจ้าง', lines: [line], ...extra } }, withCompanions(['LPA10']), true).message.lines
+  const good = 'รบกวนคืนเงินประกัน {ยอดเงิน} บาท ภายใน 7 วันนับจากวันที่ลาออก'
+  assert.deepEqual(says(good), [good])
+  for (const bad of ['รบกวนคืนเงินภายใน 3 วัน', 'รบกวนคืนเงิน 5,000 บาท', 'ตามมาตรา 999 ต้องคืนเงิน', 'คืนเงินด้วยครับ', 'ผมขอเงินคืน', 'คุณโกงเงิน', 'ถ้าไม่คืนจะฟ้อง', 'ถ้าไม่คืนจะแจ้งความ', 'โอนมาที่ {ยอด 5,000 บาท}', 'คืนเงิน {ยอด', 'ดูที่ evil.example', 'ติดต่อศูนย์พิทักษ์สิทธิแห่งชาติ']) assert.deepEqual(says(bad), [], bad)
+  assert.deepEqual(says('ขอร้องทุกข์ให้ดำเนินคดี', { office: true }), ['ขอร้องทุกข์ให้ดำเนินคดี'])
+  // The model never writes one: only a draft a person approves does.
+  assert.equal(buildCard({ ...draft(), message: { to: 'x', lines: ['y'] } }, loaded).message, undefined)
+})
+
+test('the reader\'s words find the answer, a stranger\'s topic finds none, and danger is heard first', () => {
+  const ready = readyAnswers().filter((a) => a.ask)
+  const best = (q) => match(q, ready)[0]?.slug
+  assert.equal(ready.length, 10)
+  for (const { slug, question } of ready) assert.equal(best(question), slug, question)
+  for (const [q, slug] of [['เงินเดิอนไม่ออกมาสองเดือนละ', 'salary-short'], ['เจ้านายบอกพรุ่งนี้ไม่ต้องมาแล้ว', 'fired-suddenly'], ['ย้ายออกแล้วไม่ได้มัดจำคืน เจ้าของห้องเงียบ', 'dorm-deposit'], ['แอพเงินกู้โทรหาแม่เรา', 'debt-harassment'], ['แฟนเก่ายืมตังแล้วบล็อก', 'friend-loan-chat']]) assert.equal(best(q), slug, q)
+  for (const q of ['ทำใบขับขี่หาย', 'ข้างบ้านเสียงดัง', 'อยากหย่า', 'โอนเงินผิดบัญชี', '']) assert.deepEqual(match(q, ready), [], q)
+  assert.deepEqual(urgency('แฟนกำลังจะตีเรา'), ['violence'])
+  assert.deepEqual(urgency('เพิ่งโดนหลอกให้โอนเงิน'), ['scam'])
+  assert.deepEqual(urgency('ไม่ไหวแล้วอยากตาย'), ['despair'])
+  assert.deepEqual(urgency('โดนขู่ฟ้องเรื่องหนี้'), [])
 })
