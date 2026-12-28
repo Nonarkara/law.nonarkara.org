@@ -3,7 +3,7 @@ import { drafts } from '../../content/answers/drafts.mjs'
 import { buildCard, withCompanions } from './card.mjs'
 
 export function readyAnswers() {
-  return drafts.map(({ slug, question, lesson, ask, law, d, danger = 'none', ...rest }) => {
+  return drafts.map(({ slug, question, lesson, law, d, danger = 'none', ...rest }) => {
     const draft = { ...rest, danger, law, deadline: d && { section: d[0], from: d[1] } }
     const ids = withCompanions(law)
     const card = buildCard(draft, ids, true)
@@ -21,6 +21,6 @@ export function readyAnswers() {
       ...(draft.message?.lines ?? []).filter((x) => !card.message.lines.includes(x)).map((x) => `message: ${x}`),
     ]
     if (lost.length) throw Error(`${slug}\n  ${lost.join('\n  ')}`)
-    return { slug, question, lesson, ask, card }
+    return { slug, question, lesson, card }
   })
 }

@@ -7,7 +7,8 @@ import { limits } from '../server/ask/limits.mjs'
 import laws from '../server/ask/laws.json' with { type: 'json' }
 import { figures, supported, thaiNumber } from '../server/ask/figures.mjs'
 import { readyAnswers } from '../server/ask/ready.mjs'
-import { match, urgency } from '../site/match.js'
+import { classify, urgency } from '../site/match.js'
+import { topics } from '../site/topics.js'
 import { handleQuestion } from '../server/ask/handle.mjs'
 
 const loaded = withCompanions(['PC328'])
@@ -188,12 +189,14 @@ test('a message cannot carry a figure, a section, a threat or a voice the reader
 })
 
 test('the reader\'s words find the answer, a stranger\'s topic finds none, and danger is heard first', () => {
-  const ready = readyAnswers().filter((a) => a.ask)
-  const best = (q) => match(q, ready)[0]?.slug
+  const ready = readyAnswers()
+  const best = (q) => classify(q, topics)[0]
   assert.equal(ready.length, 30)
+  // A topic without an answer, or an answer without examples, would be a dead end.
+  assert.deepEqual(topics.topics.filter(Boolean).sort(), ready.map(({ slug }) => slug).sort())
   for (const { slug, question } of ready) assert.equal(best(question), slug, question)
   for (const [q, slug] of [['เงินเดิอนไม่ออกมาสองเดือนละ', 'salary-short'], ['เจ้านายบอกพรุ่งนี้ไม่ต้องมาแล้ว', 'fired-suddenly'], ['ย้ายออกแล้วไม่ได้มัดจำคืน เจ้าของห้องเงียบ', 'dorm-deposit'], ['แอพเงินกู้โทรหาแม่เรา', 'debt-harassment'], ['แฟนเก่ายืมตังแล้วบล็อก', 'friend-loan-chat']]) assert.equal(best(q), slug, q)
-  for (const q of ['ทำใบขับขี่หาย', 'เจ้าของบ้านจะให้ย้ายออกก่อนครบสัญญา', 'ได้หมายเรียกเป็นพยาน', 'เปลี่ยนนามสกุลหลังแต่งงาน', 'โอนเงินผิดบัญชี', '']) assert.deepEqual(match(q, ready), [], q)
+  for (const q of ['ทำใบขับขี่หาย', 'เจ้าของบ้านจะให้ย้ายออกก่อนครบสัญญา', 'ได้หมายเรียกเป็นพยาน', 'เปลี่ยนนามสกุลหลังแต่งงาน', 'โอนเงินผิดบัญชี', '']) assert.deepEqual(classify(q, topics), [], q)
   assert.deepEqual(urgency('แฟนกำลังจะตีเรา'), ['violence'])
   assert.deepEqual(urgency('เพิ่งโดนหลอกให้โอนเงิน'), ['scam'])
   assert.deepEqual(urgency('ไม่ไหวแล้วอยากตาย'), ['despair'])

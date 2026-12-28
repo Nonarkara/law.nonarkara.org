@@ -1,7 +1,6 @@
-// Finds the published answers closest to what the reader typed. It runs on the reader's own device: nothing is sent.
-// An answer's `ask` lines say what a matching question must contain. Spaces separate parts that must all be there,
+// Finds what the reader's question is about. It runs on the reader's own device: nothing is sent.
+// A line of emergency words says what a matching question must contain. Spaces separate parts that must all be there,
 // | separates words for the same thing, and a part that starts with - must not be there.
-// A line with only a - part is a different matter altogether: the answer is not offered at all.
 
 // Tone marks, silent letters, spaces and doubled letters are where Thai typing goes wrong, so they do not count.
 export const plain = (text) => text.toLowerCase().replaceAll('ํา', 'ำ').replaceAll('เเ', 'แ').replace(/[ก-ฮ][ิุ]?์/gu, '').replace(/[็-๎\s\p{P}\p{Cf}]/gu, '')
@@ -37,28 +36,24 @@ function score(question, line) {
   return total
 }
 
-// No line fits: add up every word that points to a topic. A word shared by several topics counts for less.
-// ponytail: hand-made word lists; replace with the AI route when it opens.
-const enough = 2.5
-function guess(question, answers) {
-  const typed = question.toLowerCase(), text = plain(question), topics = new Map()
-  const words = answers.map(({ ask = [] }) => new Set(ask.flatMap((line) => line.split(' ').filter((part) => !part.startsWith('-'))).flatMap((part) => part.split('|'))))
-  for (const set of words) for (const word of set) topics.set(word, (topics.get(word) ?? 0) + 1)
-  const scores = words.map((set, i) => {
-    const hits = [...set].filter((word) => has(typed, text, word)).sort((a, b) => b.length - a.length)
-    const own = hits.filter((word, k) => !hits.slice(0, k).some((longer) => longer.includes(word))) // ยืมเงิน already says ยืม
-    return { answer: answers[i], score: own.reduce((sum, word) => sum + 1 / topics.get(word) ** 2, 0) }
-  })
-  return scores.sort((a, b) => b.score - a.score).filter((one) => one.score >= enough && one.score >= scores[0].score * .6).slice(0, 2).map(({ answer }) => answer)
+// Every run of two to six letters in a question. Together they carry the topic, however it is spelt.
+export function pieces(question) {
+  const text = `^${plain(question)}$`, found = new Set()
+  for (let n = 2; n <= 6; n++) for (let i = 0; i + n <= text.length; i++) found.add(text.slice(i, i + n))
+  return [...found]
 }
 
-export function match(question, all) {
-  const typed = question.toLowerCase(), text = plain(question)
-  const answers = all.filter(({ ask = [] }) => !ask.some((line) => /^-\S+$/.test(line) && line.slice(1).split('|').some((word) => has(typed, text, word))))
-  const found = answers.map((answer) => ({ answer, score: Math.max(0, ...(answer.ask ?? []).map((line) => score(question, line))) })).sort((a, b) => b.score - a.score)
-  // A match on far fewer letters than the best one is a coincidence, not a choice.
-  if (!found[0]?.score) return guess(question, answers)
-  return found.filter((one) => one.score && one.score >= found[0].score / 2).slice(0, 3).map(({ answer }) => answer)
+/** The topics a question is most likely about, best first. Topic '' stands for everything the site does not answer. */
+export function classify(question, model, limit = .1) {
+  const K = model.topics.length
+  model.index ??= new Map(model.words.split(' ').map((word, i) => [word, i]))
+  model.sizes ??= model.rare.split(' ').map((r) => r / 10)
+  const ids = pieces(question).filter((g) => model.index.has(g)).map((g) => model.index.get(g))
+  if (!ids.length) return []
+  const size = Math.hypot(...ids.map((i) => model.sizes[i]))
+  const points = model.base.map((b, k) => Math.exp(b + ids.reduce((sum, i) => sum + (model.weights.charCodeAt(i * K + k) - 80) * model.step, 0) / size))
+  const all = points.reduce((a, b) => a + b), share = points.map((p) => p / all)
+  return share.map((p, k) => [model.topics[k], p]).filter(([topic, p]) => topic && p >= limit && p >= share[0] / 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([topic]) => topic)
 }
 
 // Emergency numbers come before any answer. Showing them once too often is the safe mistake.

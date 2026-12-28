@@ -7,7 +7,7 @@ import { cardHtml, lessonHtml, placeHtml, urgentHtml } from '../site/card.js'
 
 const at = (path) => new URL(`../${path}`, import.meta.url)
 const read = (path) => readFileSync(at(path), 'utf8')
-const assets = ['styles.css', 'plex-thai.woff2', 'plex-thai-700.woff2', 'OFL.txt', 'question.js', 'card.js', 'match.js', 'dr-non-listens.webp', 'dr-non-explains.webp', 'favicon.svg', '404.html']
+const assets = ['styles.css', 'plex-thai.woff2', 'plex-thai-700.woff2', 'OFL.txt', 'question.js', 'card.js', 'match.js', 'topics.js', 'dr-non-listens.webp', 'dr-non-explains.webp', 'favicon.svg', '404.html']
 // The ten most common, in the order the home page and the owner's reading page show them.
 export const first10 = ['salary-short', 'fired-suddenly', 'dorm-deposit', 'scam-transfer', 'online-not-delivered', 'friend-loan-chat', 'debt-harassment', 'facebook-defamation', 'work-deposit', 'domestic-violence']
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -60,7 +60,7 @@ export function pages({ target = 'public', approved = approvals(), questions = N
     .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านเรื่องสั้น ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${mode}"`)
     .replace(/ *<!-- privacy -->[\s\S]*<!-- \/privacy -->\n/, (fold) => (questions ? fold : ''))
     .replace(/(<p id="question-note">)[^<]*/, (note, start) => (mode === 'local' ? `${start}คำถามไม่ถูกส่งออกจากเครื่องนี้` : note))
-    .replace('</main>', () => (mode === 'local' ? `<script type="application/json" id="answers">${JSON.stringify({ answers: answers.map(({ slug, question, ask }) => ({ slug, question, ask })), dangers }).replaceAll('<', '\\u003c')}</script>\n  </main>` : '</main>'))
+    .replace('</main>', () => (mode === 'local' ? `<script type="application/json" id="answers">${JSON.stringify({ answers: answers.map(({ slug, question }) => ({ slug, question })), dangers }).replaceAll('<', '\\u003c')}</script>\n  </main>` : '</main>'))
     .replace(/<h1 id="question-title" data-rank="1">[^<]*<\/h1>/, () => `<h1 id="question-title" data-rank="1">${headline}</h1>`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(headline)} · สิทธิในชีวิตจริง</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(homeAbout)}`))
