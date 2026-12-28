@@ -77,6 +77,9 @@ button:disabled { background: none; color: var(--soft); border-style: dashed; cu
 .count label { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
 .count input { min-block-size: 44px; border: 2px solid var(--ink); border-radius: 0; background: #fff; color: inherit; padding: 0 .5rem; font: inherit; }
 .count output { display: block; font-weight: 700; }
+/* The cue is a question, not the answer, so it is quieter than the answer it
+   replaces and never competes with the deadline above it. */
+.count output[data-cue] { font-weight: 400; color: var(--soft); }
 .why { display: grid; gap: .5rem; }
 .speaks { display: flex; align-items: end; gap: 1rem; border-block-end: 2px solid var(--ink); }
 .speaks img { inline-size: 104px; block-size: auto; flex: none; }
@@ -129,7 +132,7 @@ footer { margin-block: 1.5rem; color: var(--soft); }
 }
 
 @media print {
-  header, form, .more, #again, .count, .offices, .practice { display: none !important; }
+  header, form, .more, #again, .count, details.offices, .practice { display: none !important; }
   .do { background: none; }
   details::details-content { content-visibility: visible; block-size: auto; }
 }

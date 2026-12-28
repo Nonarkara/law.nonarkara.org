@@ -9,7 +9,7 @@ permissions:
 jobs:
   geometry:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -43,5 +43,53 @@ jobs:
           browser="$(node -e "console.log(require('playwright').chromium.executablePath())")"
           node scripts/check-page.mjs "$entry" "$browser" http://127.0.0.1:8501
           node scripts/check-page.mjs "$entry" "$browser" http://127.0.0.1:8502
-          # The gate must still be able to fail.
-          if node scripts/check-page.mjs "$entry" "$browser" http://127.0.0.1:8502 --routes / --inject 'header a{font-size:4rem!important}'; then exit 1; fi
+          # A gate that cannot fail is worse than no gate, so every claim it makes
+          # is planted as a defect. Each plant has to be caught *for the reason it
+          # names*: a plant that trips some other rule would leave the rule it is
+          # supposed to defend just as unguarded as before, while looking green.
+          plant () { # port route css reason
+            if out="$(node scripts/check-page.mjs "$entry" "$browser" "http://127.0.0.1:$1" --routes "$2" --inject "$3" 2>&1)"; then
+              echo "::error::plant passed but should have failed — $4"; exit 1
+            fi
+            case "$out" in
+              *"$4"*) echo "red for the right reason — $4" ;;
+              *) echo "::error::plant failed for the wrong reason — $4"; echo "$out"; exit 1 ;;
+            esac
+          }
+          plant 8501 / '.ready a{font-size:2rem!important}' 'is louder than an answer'
+          plant 8501 / '.ready a{background:#f4ec36!important}' 'yellow on something that is not the action'
+          plant 8501 / '@media print{header{display:flex!important}}' 'the header is on the paper'
+          plant 8501 /a/salary-short.html '.answer{background-image:linear-gradient(90deg,#b92b27,#102040)!important}' 'carries a background image or gradient'
+          plant 8501 /a/salary-short.html '.do{outline:12px solid #b92b27!important}' 'has an outline in'
+          plant 8501 /a/salary-short.html '.asked{color:#b92b27!important}' 'writes in'
+          plant 8501 /a/salary-short.html '.law blockquote{background:#b92b27!important}' 'deep: blockquote is painted'
+          plant 8501 /a/salary-short.html '.law blockquote p{font-size:2rem!important}' 'text sizes once the folds are open'
+          plant 8501 / '.ready a:hover{background:#b92b27!important}' 'deep: a is painted'
+          plant 8501 /a/salary-short.html '@media (min-width:1500px){.answer{background:#b92b27!important}}' 'wide: article.answer is painted'
+          plant 8501 /a/salary-short.html '@media print{.when{display:none!important}}' '.when is not on the paper'
+          plant 8501 /a/salary-short.html '@media print{.answer{background:#b92b27!important}}' 'paper: article.answer is painted'
+          plant 8501 /a/salary-short.html '@media print{details.law summary{display:none!important}}' 'the screen shows and the paper drops'
+          plant 8501 /a/salary-short.html '@media print{details::details-content{content-visibility:hidden!important}}' 'print folded away'
+          plant 8501 /a/salary-short.html '.do::after{content:"นำเอกสารไปยื่น"}@media print{.do::after{content:none!important}}' 'the paper drops generated text'
+          plant 8501 /a/salary-short.html 'dialog::backdrop{background:#b92b27}' 'writes background-color in'
+          plant 8501 /a/salary-short.html '@media print and (min-width:700px) and (max-width:900px){.do{display:none!important}}' 'a4 paper: .do is not on the paper'
+          plant 8501 /a/salary-short.html '@media print{.why{opacity:0.001!important}}' 'is faded out by'
+          plant 8501 /a/salary-short.html 'details::details-content{background:#b92b27!important}' 'details::details-content is painted'
+          plant 8501 /a/salary-short.html '@media (min-width:1024px) and (max-width:1099px){.answer{background:#b92b27!important}}' 'msh: article.answer is painted'
+          plant 8501 /a/salary-short.html '.facts{animation:late 200s linear infinite}@keyframes late{0%,30%{background:transparent}30.5%,100%{background:#b92b27}}' 'animates late'
+          plant 8501 /a/salary-short.html '.bring li::marker{content:"ต้องอ่าน "}@media print{.bring li::marker{content:none!important}}' 'the paper drops generated text'
+          # The rule scan: a declaration is read as written, so a paint or a hiding
+          # mechanism written for a width, a scheme or a state no view samples is
+          # still caught. Without these the scan is an assertion that cannot fail.
+          plant 8501 /a/salary-short.html '@media (min-width:1600px){.answer{background:#b92b27!important}}' 'writes background-color in'
+          plant 8501 /a/salary-short.html '@media (max-width:340px){.asked{font-family:"Ayuthaya",monospace!important}}' 'sets the face to'
+          plant 8501 /a/salary-short.html '@media print and (min-width:1000px) and (max-width:1300px){.do{display:none!important}}' 'print removes .do, which is not chrome'
+          plant 8501 /a/salary-short.html '.facts{transition:background-color 0s linear 30s!important}.facts:hover{background:#b92b27!important}' 'delays a transition by'
+          plant 8501 /a/salary-short.html '.asked{content:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27120%27%3E%3Crect width=%27300%27 height=%27120%27 fill=%27%23b92b27%27/%3E%3C/svg%3E")!important}' 'draws an image as its content'
+          plant 8501 /a/salary-short.html '@media print{.why{block-size:2px!important;contain:paint!important}}' 'contains its own paint'
+          plant 8501 /a/salary-short.html '@media print{.why{opacity:0.05!important}}' 'fades to'
+          plant 8501 /a/salary-short.html '@media print{.why > p{text-indent:-9999px!important;white-space:nowrap!important}}' 'pushes its text off the sheet'
+          plant 8501 /a/salary-short.html '@media (min-width:380px){.asked{inline-size:160px!important;justify-self:start!important;transform:scale(2);transform-origin:0 0!important}}' 'scales to 2'
+          plant 8501 /a/salary-short.html '@media (min-width:1600px){:root{--ink:#b92b27!important}}' 'writes color in'
+          plant 8502 / '@media print{header{display:flex!important}}' 'the header is on the paper'
+          plant 8502 / '@media print{.sources{display:none!important}}' 'the screen shows and the paper drops'

@@ -32,7 +32,21 @@ export function pages({ target = 'public', approved = approvals(), questions = N
   const rest = answers.filter((a) => !first.includes(a))
   const ready = !answers.length ? '' : questions
     ? `<nav class="ready" aria-label="คำตอบที่มีอยู่แล้ว">${list(first)}${rest.length ? `<details><summary>ดูอีก ${rest.length} เรื่องที่คนเจอบ่อย</summary>${list(rest)}</details>` : ''}</nav>`
-    : `<nav class="ready" data-rank="2" aria-label="คำตอบที่มีอยู่แล้ว"><h2>เลือกเรื่องที่ใกล้กับคุณที่สุด</h2>${list([...first, ...rest])}</nav>`
+    : `<nav class="ready" data-rank="2" aria-label="คำตอบที่มีอยู่แล้ว">${list([...first, ...rest])}</nav>`
+  // The headline has to promise what this page can actually do. With the engine
+  // closed and nothing approved, "What happened?" asked the reader for an answer
+  // the page could not give, and handed them a list of phone numbers instead.
+  const headline = questions ? 'เกิดอะไรขึ้น?' : answers.length ? 'เลือกเรื่องที่ใกล้กับคุณที่สุด' : 'หาหน่วยงานที่ช่วยได้'
+  const homeAbout = questions ? 'เล่าปัญหาที่เจอ แล้วดูว่าต้องทำอะไร ไปที่ไหน ภายในเมื่อไร พร้อมกฎหมายที่ใช้ตอบ'
+    : answers.length ? 'เลือกเรื่องที่ใกล้กับคุณที่สุด แล้วดูว่าต้องทำอะไร ไปที่ไหน ภายในเมื่อไร พร้อมกฎหมายที่ใช้ตอบ'
+    : 'หน่วยงานของรัฐที่รับเรื่องร้องเรียน และฐานค้นกฎหมายไทย'
+  // When the agencies are the whole page they are not a folded section under a
+  // headline about something else, and their summary would only repeat it.
+  const offices = /<!-- offices -->([\s\S]*?)<!-- \/offices -->/.exec(home)[1]
+  const bare = !questions && !answers.length
+  const agency = bare
+    ? offices.replace(/<details class="offices">\s*<summary>[^<]*<\/summary>/, '<div class="offices">').replace('</details>', '</div>')
+    : answers.length ? offices : offices.replace('<details class="offices">', '<details class="offices" open>')
   const out = new Map(assets.map((name) => [name, readFileSync(at(`site/${name}`))]))
   out.set('_headers', readFileSync(at('deploy/headers')))
   const page = (title, about, main) => home
@@ -41,9 +55,12 @@ export function pages({ target = 'public', approved = approvals(), questions = N
     .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(about)}`)
   // Live answers show the story of the ready answer that rests on the same section.
   const bySection = Object.fromEntries(answers.filter((a) => story(a.lesson)).map((a) => [a.card.why[0].section, story(a.lesson)]))
-  out.set('index.html', home.replace('<!-- ready-answers -->', () => ready)
+  out.set('index.html', home.replace(/<!-- offices -->[\s\S]*?<!-- \/offices -->/, () => agency)
+    .replace('<!-- ready-answers -->', () => ready)
     .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านการ์ตูน ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${questions ? 'enabled' : 'disabled'}"`)
-    .replace(answers.length ? '\0' : '<details class="offices">', '<details class="offices" open>'))
+    .replace(/<h1 id="question-title" data-rank="1">[^<]*<\/h1>/, () => `<h1 id="question-title" data-rank="1">${headline}</h1>`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(headline)} · สิทธิในชีวิตจริง</title>`)
+    .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(homeAbout)}`))
   for (const a of answers) out.set(`a/${a.slug}.html`, page(a.question, a.card.action, cardHtml(a.question, a.card, story(a.lesson))))
   for (const s of stories) {
     const place = s.next?.startsWith('place:') && places[s.next.slice(6)]

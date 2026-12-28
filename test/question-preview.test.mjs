@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { register } from 'node:module'
 import { readQuestion } from '../server/question/request.mjs'
 import { selectQuestion } from '../server/question/evidence.mjs'
 import { answerQuestion } from '../server/question/answer.mjs'
-import worker from '../deploy/worker.mjs'
+
+// The Worker entry reaches for the Workers runtime, which plain Node cannot
+// load. Its Durable Object base class is never constructed by the request path
+// under test, so the specifier is resolved to a stub. This proves the routing
+// answers nothing without a key; it does not prove the entry loads in the
+// Workers runtime, and no test here can.
+register('./cloudflare-hook.mjs', import.meta.url)
+const { default: worker } = await import('../deploy/worker.mjs')
 
 const origin = 'http://127.0.0.1:8472'
 const url = origin + '/api/question'
@@ -43,9 +51,17 @@ test('clarification and abstention have no legal claims or citations', () => {
 })
 
 test('the staged Worker has no public answering capability', async () => {
-  const result = await worker.fetch(new Request('https://law.nonarkara.org/api/question', { method: 'POST' }), {})
+  // A well-formed question, so the refusal comes from the engine being closed
+  // and not from the transport rejecting the request before it gets there.
+  const asked = new Request('https://law.nonarkara.org/api/question', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://law.nonarkara.org' },
+    body: JSON.stringify({ question, consent: true }),
+  })
+  const result = await worker.fetch(asked, {})
   assert.equal(result.status, 503)
   assert.equal(result.headers.get('cache-control'), 'no-store')
+  assert.match((await result.json()).error, /ยังตอบคำถามใหม่ไม่ได้/)
 })
 
 test('thirty fictional Thai prompts exercise supported and deliberately unsupported preview scope', async () => {

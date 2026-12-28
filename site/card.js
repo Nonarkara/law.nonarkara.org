@@ -5,6 +5,10 @@ const phrases = (text) => text.split(' ').map((part) => `<span>${esc(part)}</spa
 const items = (list) => `<ul>${list.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`
 const tel = (phone) => `<a class="tel" href="tel:${phone.replace(/\D.*กด.*/u, '').replace(/\s/g, '')}">โทร ${esc(phone)}</a>`
 const site = (url) => { const { protocol, href } = new URL(url); return protocol === 'https:' ? esc(href) : '#' }
+// Until a date is chosen the calculator said nothing, so the field read as a
+// form to fill in rather than as a way to find the last day. The cue sits where
+// the answer will appear, and says what the answer will be.
+const cue = 'เลือกวันที่เริ่มนับ เพื่อดูว่าต้องเสร็จก่อนวันไหน'
 
 /** A story page: read it, look at the two papers, try the questions, then go to the real answer. */
 export function lessonHtml(lesson, next) {
@@ -34,7 +38,7 @@ ${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
 <div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place)}</div>
 <div class="facts">
 <section class="when">${due
-    ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">ภายใน ${due.count} ${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output></output></p>`}`
+    ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">ภายใน ${due.count} ${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output data-cue>${cue}</output></p>`}`
     : `<h2>ภายในเมื่อไร</h2><p data-rank="2">ถาม${esc(card.place.name)}ว่าต้องยื่นภายในวันไหน อย่ารอ</p>`}</section>
 ${card.bring.length ? `<section class="bring"><h2>เอาไปด้วย</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
 </div>
@@ -60,11 +64,14 @@ export function wireDeadline(root) {
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
   input.max = today
   row.hidden = false
+  // The cue comes back whenever there is no date to count from, so the field
+  // never returns to saying nothing.
+  const say = (text, isCue) => { output.textContent = text; output.toggleAttribute('data-cue', isCue) }
   input.addEventListener('input', () => {
-    if (!input.value || input.value > today) { output.textContent = ''; return }
+    if (!input.value || input.value > today) return say(cue, true)
     const last = lastDay(input.value, Number(row.dataset.count), row.dataset.unit)
     const day = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(last)
     // "Before" the last day, not "on" it: offices close and some limits count the first day.
-    output.textContent = last.toISOString().slice(0, 10) > today ? `ทำให้เสร็จก่อน ${day}` : 'อาจเลยกำหนดแล้ว ยังไม่ต้องถอดใจ ถามเจ้าหน้าที่หรือทนายว่ายังทำอะไรได้'
+    say(last.toISOString().slice(0, 10) > today ? `ทำให้เสร็จก่อน ${day}` : 'อาจเลยกำหนดแล้ว ยังไม่ต้องถอดใจ ถามเจ้าหน้าที่หรือทนายว่ายังทำอะไรได้', false)
   })
 }

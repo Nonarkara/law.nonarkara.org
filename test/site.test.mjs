@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { answersToApprove, lessonsToApprove, pages } from '../deploy/pages.mjs'
 import { lastDay } from '../site/card.js'
 
@@ -10,7 +11,7 @@ const approve = (items) => Object.fromEntries(items.map(({ id, digest }) => [id,
 test('nothing unapproved is public, and changing one word withdraws an approval', () => {
   const none = pages({ approved: {}, questions: false })
   assert.deepEqual([...none.keys()].filter((name) => /^(a|l|lessons)\//.test(name)), [])
-  assert.match(text(none, 'index.html'), /<details class="offices" open>/)
+  assert.match(text(none, 'index.html'), /<div class="offices">/)
   assert.doesNotMatch(text(none, 'index.html'), /href="\/(a|l)\//)
 
   const [answer] = answersToApprove()
@@ -47,10 +48,55 @@ test('the home page keeps the seven agencies and shows the box only when questio
   assert.match(text(pages({ approved: {}, questions: false }), 'styles.css'), /body\[data-questions="disabled"\] form \{ display: none; \}/)
 })
 
+test('the home headline promises what the page can do, in all three states', () => {
+  const h1 = (files) => /<h1 id="question-title" data-rank="1">([^<]*)<\/h1>/.exec(text(files, 'index.html'))[1]
+  assert.equal(h1(pages({ approved: approve(everything), questions: true })), 'เกิดอะไรขึ้น?')
+  assert.equal(h1(pages({ approved: approve(everything), questions: false })), 'เลือกเรื่องที่ใกล้กับคุณที่สุด')
+  assert.equal(h1(pages({ approved: {}, questions: false })), 'หาหน่วยงานที่ช่วยได้')
+  // The engine closed and nothing approved is the state the public build is in
+  // today. The headline asked the reader what happened and then gave them a
+  // list of phone numbers, under a summary that repeated nothing.
+  const bare = text(pages({ approved: {}, questions: false }), 'index.html')
+  assert.doesNotMatch(bare, /<summary>หาหน่วยงานเอง<\/summary>/)
+  assert.doesNotMatch(bare, /เกิดอะไรขึ้น/)
+  // With answers and no engine, the instruction is the headline, not a second
+  // heading under it.
+  assert.doesNotMatch(text(pages({ approved: approve(everything), questions: false }), 'index.html'), /<h2>เลือกเรื่องที่ใกล้กับคุณที่สุด<\/h2>/)
+})
+
 test('the last day never lands in the wrong month', () => {
   const day = (...args) => lastDay(...args).toISOString().slice(0, 10)
   assert.equal(day('2026-12-25', 3, 'เดือน'), '2027-03-25')
   assert.equal(day('2026-11-30', 3, 'เดือน'), '2027-02-28')
   assert.equal(day('2028-02-29', 1, 'ปี'), '2029-02-28')
   assert.equal(day('2026-12-25', 7, 'วัน'), '2027-01-01')
+})
+
+test('the date calculator says what it will tell you before a date is chosen', () => {
+  const files = pages({ approved: approve(everything), questions: true })
+  const withCount = [...files.keys()].filter((name) => name.startsWith('a/') && text(files, name).includes('class="count"'))
+  assert.ok(withCount.length > 0, 'some answer has a deadline to count')
+  for (const name of withCount) {
+    // An empty output left the field reading as a form to fill in, with nothing
+    // to say what filling it would give.
+    assert.doesNotMatch(text(files, name), /<output><\/output>/, name)
+    assert.match(text(files, name), /<output data-cue>เลือกวันที่เริ่มนับ เพื่อดูว่าต้องเสร็จก่อนวันไหน<\/output>/, name)
+  }
+})
+
+test('the paper guard exempts exactly what the print stylesheet removes', () => {
+  // The guard holds the answer's parts to the paper, except the ones print
+  // removes on purpose. That exemption is written down three times — once in the
+  // stylesheet, once in the paper guard, once in the rule scan — and they can
+  // drift apart in the unsafe direction: a part print stops printing would keep
+  // passing.
+  const css = text(pages({ approved: {}, questions: false }), 'styles.css')
+  const block = /@media print \{([\s\S]*?)\n\}/.exec(css)[1]
+  const removed = [...block.matchAll(/([^{}]+)\{[^}]*display:\s*none/g)]
+    .flatMap(([, selectors]) => selectors.split(',').map((s) => s.trim())).sort()
+  const guard = readFileSync(new URL('../scripts/check-page.mjs', import.meta.url), 'utf8')
+  const exempt = [.../const parts = \[([^\]]+)\]/.exec(guard)[1].matchAll(/'([^']+)'/g)].map(([, s]) => s.trim()).sort()
+  assert.deepEqual(exempt, removed)
+  const chrome = /const chromeParts = '([^']+)'/.exec(guard)[1].split(',').map((s) => s.trim()).sort()
+  assert.deepEqual(chrome, removed)
 })
