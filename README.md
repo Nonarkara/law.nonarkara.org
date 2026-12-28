@@ -13,7 +13,8 @@ Every section, deadline and amount a reader sees, in an answer or in a message, 
 | Exact law text from the Council of State database | `server/ask/laws.json`, built by `scripts/law/` |
 | Notices copied by hand from the Royal Gazette (the weekly law check does not cover these) | `server/ask/notices.json` |
 | Offices and phone numbers | `server/ask/places.mjs` |
-| 30 ready answers, the words that lead to them, and the messages to send | `content/answers/drafts.mjs` |
+| 30 ready answers and the messages to send | `content/answers/drafts.mjs` |
+| Example questions that teach the search which answer fits and when someone is in danger | `content/questions/`; after a change run `node scripts/learn-questions.mjs`, which rewrites `site/topics.js` |
 | Finding the closest answer on the reader's own device; nothing is sent | `site/match.js` |
 | 18 stories | `content/lessons/` |
 | Live AI answers, closed (`DAILY_DOLLARS = "0"`): pick sections, load their text, write the card, check it | `server/ask/engine.mjs` |
