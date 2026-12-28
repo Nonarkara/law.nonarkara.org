@@ -20,7 +20,8 @@ if (form && document.body.dataset.questions === 'local') {
     found.replaceChildren()
     if (question.length < 3) { status.textContent = 'พิมพ์สั้น ๆ ว่าเกิดอะไรขึ้น'; field.focus(); return }
     const { topics, emergencies } = await learned, danger = numbers(emergencies)
-    const close = (topics ? classify(question, topics) : []).map((slug) => answers.find((a) => a.slug === slug)).filter(Boolean)
+    // Someone in despair gets the helpline, not a guess about their legal problem.
+    const close = (topics ? classify(question, topics, urgency(question, emergencies).includes('despair') ? .5 : .1) : []).map((slug) => answers.find((a) => a.slug === slug)).filter(Boolean)
     status.innerHTML = close.length ? `เรื่องที่ใกล้ที่สุด ${close.length} เรื่อง` : 'ยังไม่แน่ใจว่าเป็นเรื่องไหน เลือกจากรายการข้างล่าง หรือ<a href="#offices">ดูหน่วยงานที่ช่วยได้</a>'
     if (!close.length) for (const list of document.querySelectorAll('.ready details')) list.open = true
     found.replaceChildren(...close.map(({ slug, question }) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = `/a/${slug}`; a.textContent = question; li.append(a); return li }))

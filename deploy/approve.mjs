@@ -27,7 +27,7 @@ const state = ({ id, digest }) => (!digest ? '' : approved[id]?.digest === diges
 const row = (item, title, body) => `<details><summary>${state(item)}${title}</summary>${body}</details>`
 // What still waits for a decision is shown in full; what is already approved is folded below it.
 const now = answers.filter((a) => state(a) !== '✓ '), done = answers.filter((a) => !now.includes(a))
-const main = `<main class="frame"><h1>อ่านก่อนเผยแพร่</h1>${now.length ? `<p>คำตอบ ${now.length} เรื่องที่รอคุณอนุมัติ ตามที่ผู้อ่านจะเห็น ตอนนี้ยังไม่มีใครเห็น</p>
+const main = `<main class="frame review"><h1>อ่านก่อนเผยแพร่</h1>${now.length ? `<p>คำตอบ ${now.length} เรื่องที่รอคุณอนุมัติ ตามที่ผู้อ่านจะเห็น ตอนนี้ยังไม่มีใครเห็น</p>
 <p>อ่านจบแล้วตอบในแชตว่า “อนุมัติทั้ง ${now.length} เรื่อง” หรือบอกเลขเรื่องที่อยากแก้ และแก้เป็นอะไร</p>` : '<p>คุณอนุมัติคำตอบครบทุกเรื่องแล้ว</p>'}
 <nav id="list"><ol>${now.map((a) => `<li><a href="#${a.slug}">${state(a)}${a.question}</a></li>`).join('')}</ol></nav>
 ${now.map((a, i) => `<section class="approve" id="${a.slug}"><p>${state(a)}เรื่องที่ ${i + 1} จาก ${now.length}</p>${cardHtml(a.question, a.card).replace('href="#message"', `href="#message-${a.slug}"`).replace('id="message"', `id="message-${a.slug}"`).replace('<details><summary>อะไรทำให้คำตอบเปลี่ยน', '<details open><summary>อะไรทำให้คำตอบเปลี่ยน')}<p><a href="#list">กลับไปรายการ</a></p></section>`).join('')}

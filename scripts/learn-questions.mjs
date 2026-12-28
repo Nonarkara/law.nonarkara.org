@@ -3,6 +3,7 @@
 //   node scripts/learn-questions.mjs --exam file.json      scores unseen questions [{ q, slug, urgent }], writes nothing
 // Plain softmax regression on short runs of letters, so slang and typing mistakes need no word list.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { classify, pieces, plain, urgency } from '../site/match.js'
 import { drafts } from '../content/answers/drafts.mjs'
@@ -62,13 +63,16 @@ export function grade(model, exam, limit) {
   return out
 }
 
+/** Changes when the examples do, so a test can tell that site/topics.js is out of date. */
+export const stamp = () => createHash('sha256').update(['topics.json', 'emergencies.json'].map((name) => readFileSync(at(name))).join() + drafts.map((d) => d.question)).digest('hex').slice(0, 16)
+
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const exam = process.argv[2] === '--exam' && read(process.argv[3])
   const skip = new Set((exam || []).map(({ q }) => plain(q)))
   const fresh = (name) => read(at(name)).filter(([q]) => !skip.has(plain(q)))
   const examples = [...fresh('topics.json'), ...drafts.map((d) => [d.question, d.slug])], alarms = fresh('emergencies.json')
   const model = learn(examples), emergencies = learn(alarms, { keep: 5000 })
-  const text = `// Written by scripts/learn-questions.mjs from content/questions. Do not edit.\nexport const topics = ${JSON.stringify(model)}\nexport const emergencies = ${JSON.stringify(emergencies)}\n`
+  const text = `// Written by scripts/learn-questions.mjs from content/questions. Do not edit.\nexport const examples = '${stamp()}'\nexport const topics = ${JSON.stringify(model)}\nexport const emergencies = ${JSON.stringify(emergencies)}\n`
   console.log(`${examples.length} + ${alarms.length} examples, ${Math.round(text.length / 1024)} KB, ${Math.round(gzipSync(text).length / 1024)} KB sent`)
   if (exam) {
     for (const kind of ['words alone', 'words and examples']) {

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BudgetCore, visitor, worstCase } from '../server/ask/budget.mjs'
@@ -7,8 +8,9 @@ import { limits } from '../server/ask/limits.mjs'
 import laws from '../server/ask/laws.json' with { type: 'json' }
 import { figures, supported, thaiNumber } from '../server/ask/figures.mjs'
 import { readyAnswers } from '../server/ask/ready.mjs'
-import { classify, urgency } from '../site/match.js'
-import { topics } from '../site/topics.js'
+import { classify, plain, urgency } from '../site/match.js'
+import { stamp } from '../scripts/learn-questions.mjs'
+import { emergencies, examples as learnedFrom, topics } from '../site/topics.js'
 import { handleQuestion } from '../server/ask/handle.mjs'
 
 const loaded = withCompanions(['PC328'])
@@ -201,6 +203,19 @@ test('the reader\'s words find the answer, a stranger\'s topic finds none, and d
   assert.deepEqual(urgency('เพิ่งโดนหลอกให้โอนเงิน'), ['scam'])
   assert.deepEqual(urgency('ไม่ไหวแล้วอยากตาย'), ['despair'])
   assert.deepEqual(urgency('โดนขู่ฟ้องเรื่องหนี้'), [])
+})
+
+test('190 questions kept out of training: most find their answer, few find a wrong one, no emergency is missed', () => {
+  const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)))
+  assert.equal(learnedFrom, stamp(), 'examples changed: run node scripts/learn-questions.mjs')
+  const exam = read('./unseen-questions.json'), taught = new Set(['topics', 'emergencies'].flatMap((name) => read(`../content/questions/${name}.json`)).map(([q]) => plain(q)))
+  // A few very short questions are common enough to be written twice. More than that is a leak.
+  assert.ok(exam.filter(({ q }) => taught.has(plain(q))).length < 15)
+  const asked = exam.filter(({ slug }) => slug), outside = exam.filter(({ slug }) => !slug)
+  assert.ok(asked.filter(({ q, slug }) => classify(q, topics).includes(slug)).length >= asked.length * .9)
+  assert.ok(outside.filter(({ q }) => classify(q, topics).length).length <= outside.length * .1)
+  assert.deepEqual(exam.filter(({ q, urgent }) => urgent && !urgency(q, emergencies).includes(urgent)), [])
+  assert.ok(exam.filter(({ q, urgent }) => !urgent && urgency(q, emergencies).length).length <= 30)
 })
 
 test('the room deposit answer rests on the rental notice, quoted in full', () => {
