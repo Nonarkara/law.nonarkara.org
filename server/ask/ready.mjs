@@ -4,7 +4,7 @@ import { buildCard, withCompanions } from './card.mjs'
 
 export function readyAnswers() {
   return drafts.map(({ slug, question, lesson, ask, law, d, danger = 'none', ...rest }) => {
-    const draft = { ...rest, danger, deadline: d && { section: d[0], from: d[1] } }
+    const draft = { ...rest, danger, law, deadline: d && { section: d[0], from: d[1] } }
     const ids = withCompanions(law)
     const card = buildCard(draft, ids, true)
     const lost = [

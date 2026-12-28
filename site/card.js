@@ -33,7 +33,7 @@ ${lesson.practice.map((task) => `<section class="try"><h2>${esc(task.question)}<
 
 export const dangerHtml = (danger) => (danger?.length ? `<div class="danger">${danger.map(({ phone, text }) => `<p>${esc(text)} ${tel(phone)}</p>`).join('')}</div>` : '')
 // On the question page whatever is typed: no list of words can recognise every emergency.
-export const urgentHtml = (dangers) => `<p class="urgent">${[['ถูกทำร้าย', dangers.violence[0]], ['เจ็บหนัก', dangers.injury[0]], ['โดนหลอกโอน', dangers.scam[0]], ['ไม่ไหวแล้ว', dangers.despair[0]]].map(([when, { phone }]) => `<span>${when} ${tel(phone)}</span>`).join('')}</p>`
+export const urgentHtml = (dangers) => `<p class="urgent">${[['ถูกทำร้าย', dangers.violence[0]], ['เจ็บหนัก', dangers.injury[0]], ['โดนหลอกโอน', dangers.scam[0]], ['เครียดมาก', dangers.despair[0]]].map(([when, { phone }]) => `<span>${when} ${tel(phone)}</span>`).join('')}</p>`
 export const placeHtml = (place, lead = '') => `<p class="place"><span>${lead}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">${esc(place.name)}</a>` : `<strong>${esc(place.name)}</strong>`}</span>${place.phone ? tel(place.phone) : ''}</p>`
 export const noLimit = 'ไม่พบกำหนดเวลาในกฎหมายที่ใช้ตอบ แต่อย่าทิ้งไว้นาน และถามเจ้าหน้าที่อีกครั้ง'
 
@@ -59,7 +59,7 @@ ${card.message ? messageHtml(card.message) : ''}
 ${card.why.length ? `<section class="why"><div class="speaks"><img src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย"><div><h2>เพราะอะไร</h2><p>${esc(card.why[0].text)}</p></div></div>${card.why.slice(1).map((w) => `<p>${esc(w.text)}</p>`).join('')}</section>` : ''}
 ${lesson ? `<p class="lesson"><a href="${esc(lesson.href)}">อ่านเรื่องสั้น: ${esc(lesson.title)}</a></p>` : ''}
 ${card.changes.length ? `<details><summary>อะไรทำให้คำตอบเปลี่ยน</summary>${items(card.changes)}</details>` : ''}
-${card.laws.length ? `<details class="law"><summary>อ่านกฎหมายที่ใช้ตอบ ${card.laws.length} มาตรา</summary>${card.laws.map((law) => lawHtml(law, due?.section === law.id && due.quote)).join('')}</details>` : ''}
+${card.laws.length ? `<details class="law"><summary>อ่านกฎหมายที่ใช้ตอบ (${card.laws.length})</summary>${card.laws.map((law) => lawHtml(law, due?.section === law.id && due.quote)).join('')}</details>` : ''}
 </article>`
 }
 

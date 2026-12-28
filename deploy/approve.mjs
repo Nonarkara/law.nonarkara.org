@@ -29,7 +29,7 @@ const now = first10.map((slug) => answers.find((a) => a.slug === slug)), later =
 const main = `<main class="frame"><h1>อ่านก่อนเผยแพร่</h1><p>10 เรื่องแรก ตามที่ผู้อ่านจะเห็น เครื่องหมาย ✓ คือเรื่องที่คุณอนุมัติแล้ว เรื่องอื่นยังไม่มีใครเห็น</p>
 <p>อ่านจบแล้วตอบในแชตว่า “อนุมัติทั้ง 10 เรื่อง” หรือบอกเลขเรื่องที่อยากแก้ และแก้เป็นอะไร</p>
 <nav id="list"><ol>${now.map((a) => `<li><a href="#${a.slug}">${state(a)}${a.question}</a></li>`).join('')}</ol></nav>
-${now.map((a, i) => `<section class="approve" id="${a.slug}"><p>${state(a)}เรื่องที่ ${i + 1} จาก ${now.length}</p>${cardHtml(a.question, a.card).replace('href="#message"', `href="#message-${a.slug}"`).replace('id="message"', `id="message-${a.slug}"`)}<p><a href="#list">กลับไปรายการ</a></p></section>`).join('')}
+${now.map((a, i) => `<section class="approve" id="${a.slug}"><p>${state(a)}เรื่องที่ ${i + 1} จาก ${now.length}</p>${cardHtml(a.question, a.card).replace('href="#message"', `href="#message-${a.slug}"`).replace('id="message"', `id="message-${a.slug}"`).replace('<details><summary>อะไรทำให้คำตอบเปลี่ยน', '<details open><summary>อะไรทำให้คำตอบเปลี่ยน')}<p><a href="#list">กลับไปรายการ</a></p></section>`).join('')}
 <h2>ไว้รอบหน้า</h2>${row({ id: '' }, `คำตอบอีก ${later.length} เรื่อง`, later.map((a) => row(a, `${a.question} → ${a.card.action}`, cardHtml(a.question, a.card))).join(''))}
 ${row({ id: '' }, `เรื่องสั้น ${lessons.length} เรื่อง`, lessons.map((l) => row(l, l.title, lessonHtml(l))).join(''))}</main>`
 mkdirSync(new URL('../.preview-site/', import.meta.url), { recursive: true })

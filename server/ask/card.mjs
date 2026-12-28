@@ -94,6 +94,8 @@ export function buildCard(draft, loaded, own = false) {
   const message = words && { to: checked(words.to, allowed, 60), say: Boolean(words.say), lines: words.lines.map((text) => line(text, words.say || words.office)).filter(Boolean) }
   const list = (items, limit) => (items ?? []).map((item) => show(checked(item, allowed, limit))).filter(Boolean)
   // The largest line on the page carries no figure at all.
+  // A person chose these sections for a reason, so the reader can open every one of them.
+  if (own) for (const id of draft.law ?? []) if (allowed.includes(id) && !cited.includes(id)) cited.push(id)
   const action = why.length && !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90))
   return {
     kind: 'answer',
