@@ -1,12 +1,12 @@
 // Turns a draft into the card a reader sees. Anything the quoted law does not support is removed here,
 // whoever wrote the draft: the model, a person, or an attacker's question.
 import laws from './laws.json' with { type: 'json' }
+import { limits } from './limits.mjs'
 import { places, dangers } from './places.mjs'
 import { arabic, figures, supported } from './figures.mjs'
 
-const complaint = { section: 'PC96', quote: 'ภายในสามเดือนนับแต่วันที่รู้เรื่องความผิดและรู้ตัวผู้กระทำความผิด', from: 'นับจากวันที่รู้เรื่องและรู้ว่าใครทำ' }
 // Offences where the complaint must be filed within PC96's limit. Leaving it out is the mistake that costs a reader the case.
-const compoundable = new Set(['PC284/1', 'PC322', 'PC326', 'PC328', 'PC341', 'PC342', 'PC350', 'PC352', 'PC358', 'PC362', 'PC364', 'CCA16'])
+const compoundable = new Set(['PC278', 'PC284/1', 'PC309', 'PC322', 'PC326', 'PC328', 'PC341', 'PC342', 'PC350', 'PC352', 'PC358', 'PC362', 'PC364', 'CCA16'])
 const companions = {
   LPA17: ['LPA17/1'], LPA118: ['LPA17/1', 'LPA119', 'LPA123'], LPA70: ['LPA9', 'LPA123'], LPA76: ['LPA77', 'LPA123'], LPA10: ['LPA9', 'LPA123'], LPA57: ['LPA32', 'LPA123'],
   CCC420: ['CCC448'], CCC472: ['CCC473', 'CCC474'], CCC1516: ['CCC1529'], CCC1523: ['CCC1529'], CCC1629: ['CCC1635', 'CCC1754'],
@@ -27,48 +27,69 @@ export function withCompanions(ids) {
 const label = (id) => `${laws.acts[laws.sections[id].act].short} มาตรา ${laws.sections[id].number}`
 export const lawText = (ids) => ids.map((id) => `[${id}] ${label(id)}\n${laws.sections[id].text}`).join('\n\n')
 
-const squash = (text) => arabic(text).replace(/\s+/gu, '')
+const offices = [...Object.values(places).map((p) => p.name), 'สำนักงานใหญ่'].join(' ')
 const clean = (text, limit) => {
-  const flat = typeof text === 'string' ? text.replace(/\s+/gu, ' ').trim() : ''
-  return flat && flat.length <= limit && !/[<>]|https?:|www\.|@/iu.test(flat) ? flat : ''
+  const flat = typeof text === 'string' ? text.replace(/\p{Cf}/gu, '').replace(/\s+/gu, ' ').trim() : ''
+  // No links, contacts or fees: the page has its own checked ones, and these are what a scammer would plant.
+  return flat && flat.length <= limit && !/[<>@]|:\/\/|[a-z0-9-]\.[a-z]{2,}|แอด\s*(?:ไลน์|line)|ไอดีไลน์|ค่าธรรมเนียม|โทร[^ก-๙]*[\d๐-๙]/iu.test(flat) ? flat : ''
 }
 
-/** Text survives only if its figures and any section it names are in the sections it rests on. */
+const lawOf = (ids) => ids.map((id) => laws.sections[id].text).join('\n')
+/** Text survives only if its figures, any section it names and any office it names are in the law or on our list. */
 function checked(text, ids, limit) {
   const flat = clean(text, limit)
   const numbers = new Set(ids.map((id) => laws.sections[id].number))
   let ok = Boolean(flat)
   const rest = arabic(flat).replace(/(?:มาตรา|ม\.)\s*(\d+(?:\/\d+)?)/gu, (_, n) => { if (!numbers.has(n)) ok = false; return ' ' })
-  return ok && supported(rest, ids.map((id) => laws.sections[id].text).join('\n')) ? flat : ''
+  const law = lawOf(ids)
+  for (const [name] of flat.matchAll(/(?:ศูนย์|สำนักงาน|มูลนิธิ|สมาคม|กระทรวง)[ก-๙]{0,6}/gu)) if (!(offices + law).includes(name)) ok = false
+  return ok && supported(rest, law) ? flat : ''
 }
 
-function deadline(draft, ids) {
-  if (!draft || !ids.includes(draft.section)) return null
-  const quote = clean(draft.quote, 400), from = clean(draft.from, 120)
-  if (!from || figures(from).pairs.size || /\d/.test(arabic(from)) || squash(quote).length < 8 || !squash(laws.sections[draft.section].text).includes(squash(quote))) return null
-  const spans = [...figures(quote).pairs].map((p) => p.split('|')).filter(([, u]) => ['ชั่วโมง', 'วัน', 'เดือน', 'ปี'].includes(u))
-  if (spans.length !== 1) return null
-  return { count: Number(spans[0][0]), unit: spans[0][1], from, section: draft.section, quote }
+/** The period and the quote come from the hand-checked table. Only a person's draft may reword the starting day. */
+export function deadline(id, from) {
+  const [quote, start] = limits[id]
+  const [[count, unit]] = [...figures(quote).pairs].map((p) => p.split('|'))
+  return { count: Number(count), unit, from: from ?? start, section: id, quote }
 }
 
-export function buildCard(draft, loaded) {
+/** `own` is true for the drafts a person writes and approves: their wording of the clock, timing and labels is kept. */
+export function buildCard(draft, loaded, own = false) {
   const allowed = loaded.filter((id) => Object.hasOwn(laws.sections, id))
   const place = Object.hasOwn(places, draft.place) ? places[draft.place] : places.justice
   const why = (draft.why ?? []).filter((w) => allowed.includes(w.section)).map((w) => ({ text: checked(w.text, [w.section], 260), section: w.section })).filter((w) => w.text).slice(0, 3)
   const cited = [...new Set(why.map((w) => w.section))]
-  const due = deadline(draft.deadline, allowed) ?? (cited.some((id) => compoundable.has(id)) ? deadline(complaint, ['PC96']) : null)
-  if (due && !cited.includes(due.section)) cited.push(due.section)
-  const list = (items, limit) => (items ?? []).map((item) => checked(item, allowed, limit)).filter(Boolean)
+  const pick = draft.deadline
+  let due = pick && allowed.includes(pick.section) && Object.hasOwn(limits, pick.section) ? deadline(pick.section, own ? pick.from : undefined) : null
+  // The police have their own, shorter clock. It is always shown, beside a longer one if there is one.
+  const crime = cited.some((id) => compoundable.has(id)) && due?.section !== 'PC96' ? deadline('PC96', `ถ้าจะแจ้งความ ${limits.PC96[1]}`) : null
+  const police = due ? crime : null
+  due ??= crime
+  for (const limit of [due, police]) if (limit && !cited.includes(limit.section)) cited.push(limit.section)
+  // A line that rests on a loaded section brings that section onto the page, so its figure can be read there.
+  const show = (text) => {
+    if (text && !checked(text, cited, 400)) {
+      const id = allowed.find((id) => !cited.includes(id) && checked(text, [...cited, id], 400))
+      if (!id) return ''
+      cited.push(id)
+    }
+    return text
+  }
+  const list = (items, limit) => (items ?? []).map((item) => show(checked(item, allowed, limit))).filter(Boolean)
+  // The largest line on the page carries no figure at all.
+  const action = why.length && !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90))
   return {
     kind: 'answer',
     danger: Object.hasOwn(dangers, draft.danger) ? dangers[draft.danger] : [],
     // A card with no law left under it still sends the reader somewhere, and says nothing more.
-    action: (why.length && checked(draft.action, allowed, 90)) || `ติดต่อ${place.name}`,
+    action: action || `ติดต่อ${place.name}`,
     place,
     deadline: due,
+    police,
+    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note) } : {}),
     bring: list(draft.bring, 120).slice(0, 4),
     why,
-    changes: list(draft.changes, 220).slice(0, 3),
+    changes: list(draft.changes, 220).slice(0, 4),
     laws: cited.map((id) => {
       const { act, text } = laws.sections[id]
       return { id, label: label(id), act: laws.acts[act].name, text: text.replace(/^มาตรา\s*\S+\s*/u, ''), url: laws.acts[act].url, checked: laws.acts[act].checked }

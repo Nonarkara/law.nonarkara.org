@@ -57,7 +57,7 @@ export function pages({ target = 'public', approved = approvals(), questions = N
   const bySection = Object.fromEntries(answers.filter((a) => story(a.lesson)).map((a) => [a.card.why[0].section, story(a.lesson)]))
   out.set('index.html', home.replace(/<!-- offices -->[\s\S]*?<!-- \/offices -->/, () => agency)
     .replace('<!-- ready-answers -->', () => ready)
-    .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านการ์ตูน ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${questions ? 'enabled' : 'disabled'}"`)
+    .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านเรื่องสั้น ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${questions ? 'enabled' : 'disabled'}"`)
     .replace(/<h1 id="question-title" data-rank="1">[^<]*<\/h1>/, () => `<h1 id="question-title" data-rank="1">${headline}</h1>`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(headline)} · สิทธิในชีวิตจริง</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(homeAbout)}`))

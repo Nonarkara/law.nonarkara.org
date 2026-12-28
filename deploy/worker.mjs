@@ -7,6 +7,7 @@ export class Budget extends DurableObject {
   core = new BudgetCore(this.ctx.storage)
   // One at a time: two questions must never both pass on the same remaining money.
   reserve(...args) { return this.ctx.blockConcurrencyWhile(() => this.core.reserve(...args)) }
+  alarm() { return this.ctx.storage.deleteAll() }
   settle(...args) { return this.ctx.blockConcurrencyWhile(() => this.core.settle(...args)) }
 }
 

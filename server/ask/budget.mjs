@@ -1,7 +1,8 @@
 // One counter for the whole site. It answers "may this visitor ask now, and is there money left today?"
-// Visitor keys are hashed with a random daily salt and wiped with the day, so they cannot be traced back.
+// Visitor keys are hashed with a random daily salt. Whoever holds this storage could still test addresses against it,
+// so an alarm wipes it all just after midnight Thai time.
 export const worstCase = 0.6 // dollars held while a question is running; the real cost replaces it
-const perMinute = 3, perDay = 15
+const perMinute = 3, perDay = 8
 
 export class BudgetCore {
   constructor(storage) { this.storage = storage }
@@ -11,6 +12,7 @@ export class BudgetCore {
     if (await this.storage.get('day') !== day) {
       await this.storage.deleteAll()
       await this.storage.put({ day, salt: crypto.randomUUID(), spent: 0 })
+      await this.storage.setAlarm(Date.parse(`${day}T00:01:00+07:00`) + 86400e3)
     }
     const spent = await this.storage.get('spent')
     if (!(spent + worstCase <= dailyDollars)) return 'closed'
@@ -28,4 +30,9 @@ export class BudgetCore {
 }
 
 // An IPv6 household owns a whole /64, so its last half is not a different visitor.
-export const visitor = (ip) => (ip.includes(':') ? ip.split('::')[0].split(':').slice(0, 4).join(':') : ip)
+export function visitor(ip) {
+  if (!ip.includes(':')) return ip
+  const [head, tail] = ip.toLowerCase().split('::').map((half) => half.split(':').filter(Boolean))
+  const full = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head
+  return full.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, '')).join(':')
+}

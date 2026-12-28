@@ -3,7 +3,7 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 // Thai has no spaces between words, so a big line may only break where the writer left a space.
 const phrases = (text) => text.split(' ').map((part) => `<span>${esc(part)}</span>`).join(' ')
 const items = (list) => `<ul>${list.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>`
-const tel = (phone) => `<a class="tel" href="tel:${phone.replace(/\D.*กด.*/u, '').replace(/\s/g, '')}">โทร ${esc(phone)}</a>`
+const tel = (phone) => `<a class="tel" href="tel:${phone.replace(/\D.*กด.*/u, '').replace(/\D/g, '')}">โทร ${esc(phone)}</a>`
 const site = (url) => { const { protocol, href } = new URL(url); return protocol === 'https:' ? esc(href) : '#' }
 // Until a date is chosen the calculator said nothing, so the field read as a
 // form to fill in rather than as a way to find the last day. The cue sits where
@@ -22,7 +22,8 @@ ${lesson.practice.map((task) => `<section class="try"><h2>${esc(task.question)}<
 }
 
 export const dangerHtml = (danger) => (danger?.length ? `<div class="danger">${danger.map(({ phone, text }) => `<p>${esc(text)} ${tel(phone)}</p>`).join('')}</div>` : '')
-export const placeHtml = (place) => `<p class="place"><strong>${esc(place.name)}</strong>${place.phone ? tel(place.phone) : ''}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">เปิดเว็บ</a>` : ''}</p>`
+export const placeHtml = (place, lead = '') => `<p class="place"><span>${lead}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">${esc(place.name)}</a>` : `<strong>${esc(place.name)}</strong>`}</span>${place.phone ? tel(place.phone) : ''}</p>`
+export const noLimit = 'ไม่พบกำหนดเวลาในกฎหมายที่ใช้ตอบ แต่อย่าทิ้งไว้นาน และถามเจ้าหน้าที่อีกครั้ง'
 
 function lawHtml(law, quote) {
   const text = esc(law.text), marked = quote && text.includes(esc(quote)) ? text.replace(esc(quote), (hit) => `<mark>${hit}</mark>`) : text
@@ -35,15 +36,15 @@ export function cardHtml(question, card, lesson) {
   return `<article class="answer" data-hierarchy>
 ${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
 <p class="asked">${esc(question)}</p>
-<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place)}</div>
+<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place, card.ifNot ? 'ถ้าไม่สำเร็จ ไปที่ ' : '')}</div>
 <div class="facts">
 <section class="when">${due
     ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">ภายใน ${due.count} ${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output data-cue>${cue}</output></p>`}`
-    : `<h2>ภายในเมื่อไร</h2><p data-rank="2">ถาม${esc(card.place.name)}ว่าต้องยื่นภายในวันไหน อย่ารอ</p>`}</section>
-${card.bring.length ? `<section class="bring"><h2>เอาไปด้วย</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
+    : `<h2>ทำเมื่อไร</h2><p data-rank="2">${esc(card.when || noLimit)}</p>`}${card.police ? `<p>${esc(card.police.from)} มีเวลา ${card.police.count} ${esc(card.police.unit)}</p>` : ''}</section>
+${card.bring.length ? `<section class="bring"><h2>${card.note ? 'จดไว้' : 'เอาไปด้วย'}</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
 </div>
 ${card.why.length ? `<section class="why"><div class="speaks"><img src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย"><div><h2>เพราะอะไร</h2><p>${esc(card.why[0].text)}</p></div></div>${card.why.slice(1).map((w) => `<p>${esc(w.text)}</p>`).join('')}</section>` : ''}
-${lesson ? `<p class="lesson"><a href="${esc(lesson.href)}">อ่านการ์ตูนเรื่องนี้: ${esc(lesson.title)}</a></p>` : ''}
+${lesson ? `<p class="lesson"><a href="${esc(lesson.href)}">อ่านเรื่องสั้น: ${esc(lesson.title)}</a></p>` : ''}
 ${card.changes.length ? `<details><summary>อะไรทำให้คำตอบเปลี่ยน</summary>${items(card.changes)}</details>` : ''}
 ${card.laws.length ? `<details class="law"><summary>อ่านกฎหมายที่ใช้ตอบ ${card.laws.length} มาตรา</summary>${card.laws.map((law) => lawHtml(law, due?.section === law.id && due.quote)).join('')}</details>` : ''}
 </article>`
@@ -68,10 +69,12 @@ export function wireDeadline(root) {
   // never returns to saying nothing.
   const say = (text, isCue) => { output.textContent = text; output.toggleAttribute('data-cue', isCue) }
   input.addEventListener('input', () => {
-    if (!input.value || input.value > today) return say(cue, true)
+    if (!input.value) return say(cue, true)
+    if (input.value > today) return say('เลือกวันที่ผ่านมาแล้ว หรือวันนี้', true)
     const last = lastDay(input.value, Number(row.dataset.count), row.dataset.unit)
     const day = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(last)
     // "Before" the last day, not "on" it: offices close and some limits count the first day.
-    say(last.toISOString().slice(0, 10) > today ? `ทำให้เสร็จก่อน ${day}` : 'อาจเลยกำหนดแล้ว ยังไม่ต้องถอดใจ ถามเจ้าหน้าที่หรือทนายว่ายังทำอะไรได้', false)
+    const left = (last - Date.parse(today)) / 864e5
+    say(left > 1 ? `ทำให้เสร็จก่อน ${day}` : left >= 0 ? 'วันนี้อาจเป็นวันสุดท้าย ทำเดี๋ยวนี้' : 'อาจเลยกำหนดแล้ว ยังไม่ต้องถอดใจ ถามเจ้าหน้าที่หรือทนายว่ายังทำอะไรได้', false)
   })
 }

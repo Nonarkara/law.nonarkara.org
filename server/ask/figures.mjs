@@ -5,7 +5,7 @@ const word = `(?:${[...Object.keys(words), ...Object.keys(powers), 'ล้าน
 const units = { วัน: 'วัน', เดือน: 'เดือน', ปี: 'ปี', ขวบ: 'ปี', ชั่วโมง: 'ชั่วโมง', 'ชม.': 'ชั่วโมง', นาที: 'นาที', สัปดาห์: 'สัปดาห์', อาทิตย์: 'สัปดาห์', บาท: 'บาท', นาฬิกา: 'นาฬิกา', 'น.': 'นาฬิกา', เท่า: 'เท่า', ครั้ง: 'ครั้ง', คน: 'คน', '%': '%', เปอร์เซ็นต์: '%' }
 const unit = `(?:${Object.keys(units).map((u) => u.replace('.', '\\.')).join('|')})`
 
-export const arabic = (text) => String(text).replace(/[๐-๙]/g, (d) => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d))
+export const arabic = (text) => String(text).replace(/\p{Cf}/gu, '').replace(/[๐-๙]/g, (d) => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d))
 
 export function thaiNumber(text) {
   let total = 0, group = 0, digit = 0
@@ -22,17 +22,30 @@ export function figures(input) {
   let text = arabic(input).replace(/(\d),(?=\d{3})/g, '$1').replace(/ห้าม/gu, ' ')
   const pairs = new Set(), values = new Set()
   const add = (value, name) => { values.add(value); if (name) pairs.add(`${value}|${units[name]}`) }
+  // "5 แสน" is 500,000, not 100,000; "เท่าครึ่ง" is 1.5 times, not one.
+  text = text.replace(/(\d+(?:\.\d+)?)\s*((?:สิบ|ร้อย|พัน|หมื่น|แสน|ล้าน)+)/gu, (_, n, p) => String(parseFloat(n) * thaiNumber(p)))
   const number = (raw) => (/\d/.test(raw) ? parseFloat(raw) : thaiNumber(raw))
   text = text.replace(new RegExp(`ร้อยละ\\s*(\\d+(?:\\.\\d+)?|${word}+)`, 'gu'), (_, n) => { add(number(n), '%'); return ' ' })
+  text = text.replace(new RegExp(`(\\d+|${word}+)\\s*(${unit})ครึ่ง`, 'gu'), (_, n, name) => { add(number(n) + 0.5, name); return ' ' })
   for (const [, half, name] of text.matchAll(new RegExp(`(ครึ่ง)\\s*(${unit})`, 'gu'))) if (half) add(0.5, name)
   for (const [, name] of text.matchAll(new RegExp(`(วัน|เดือน|ปี)หนึ่ง(?!${word})`, 'gu'))) add(1, name)
   for (const [, n, name] of text.matchAll(new RegExp(`(\\d+(?:\\.\\d+)?|${word}+)\\s*(${unit})?`, 'gu'))) add(number(n), name)
   return { pairs, values }
 }
 
+// A number written in a way this file cannot read is not a supported one.
+const unread = new RegExp([
+  '[^\\P{N}0-9๐-๙]', `${word}(?:กว่า|[^ก-๙\\w]{1,3})${unit}`, `(?:หนึ่ง)?ใน(?:สาม|สี่|ห้า)(?!${unit})`, 'ทศวรรษ|ไตรมาส|ครึ่งหนึ่ง|ครึ่งนึง',
+  '(?:เป็น|หลัก|หลาย)(?:สิบ|ร้อย|พัน|หมื่น|แสน|ล้าน)', `[a-z]+\\s*${unit}`, 'section|(?:day|week|month|year|hour|baht|percent)s?\\b',
+  `(?:มาตรา|ม\\.?)\\s*(?:${word}|[0-9๐-๙])`, '[0-9๐-๙]\\s+[0-9๐-๙]', `${word}\\s+${word}`,
+].join('|'), 'iu')
+// Penalties are never a reader's figure, and neither are the law's own paragraph and section numbers.
+const facts = (law) => arabic(law).replace(new RegExp(`(?:จำคุก|ปรับ)(?:ไม่เกิน|ตั้งแต่|กว่า)?\\s*(?:${word}+|\\d+)\\s*${unit}(?:ถึง(?:${word}+|\\d+)${unit})?`, 'gu'), ' ').replace(/มาตรา\s*\d+(?:\/\d+)?|\(\d+\)/gu, ' ')
+
 /** True when every figure in `text` is stated by `law`. Spelled-out numbers count only with a unit: "ฝ่ายหนึ่ง" is not a figure. */
 export function supported(text, law) {
-  const said = figures(text), stated = figures(law)
+  if (unread.test(text)) return false
+  const said = figures(text), stated = figures(facts(law))
   if ([...said.pairs].some((pair) => !stated.pairs.has(pair))) return false
   // Two number words together ("สิบแปด") are always a figure, with or without a unit.
   if ([...text.matchAll(new RegExp(`${word}{2,}`, 'gu'))].some(([n]) => !stated.values.has(thaiNumber(n)))) return false
