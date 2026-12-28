@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { answersToApprove, first10, lessonsToApprove, pages } from '../deploy/pages.mjs'
+import { answersToApprove, lessonsToApprove, pages } from '../deploy/pages.mjs'
 import { lastDay } from '../site/card.js'
 
 const text = (files, name) => files.get(name).toString()
@@ -110,9 +110,9 @@ test('the box on the reader\'s device says where the question goes, and knows on
   assert.match(ai, /Anthropic/)
 })
 
-test('nine of the first ten carry a message; a shared phone gets none for violence at home', () => {
+test('every answer but one carries a message; a shared phone gets none for violence at home', () => {
   const files = pages({ approved: approve(everything), questions: false })
-  assert.deepEqual(first10.filter((slug) => !text(files, `a/${slug}.html`).includes('class="message"')), ['domestic-violence'])
+  assert.deepEqual(answersToApprove().map(({ slug }) => slug).filter((slug) => !text(files, `a/${slug}.html`).includes('class="message"')), ['domestic-violence'])
 })
 
 test('the emergency numbers are on the question page before anything is typed', () => {

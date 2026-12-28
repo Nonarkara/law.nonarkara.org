@@ -190,10 +190,10 @@ test('a message cannot carry a figure, a section, a threat or a voice the reader
 test('the reader\'s words find the answer, a stranger\'s topic finds none, and danger is heard first', () => {
   const ready = readyAnswers().filter((a) => a.ask)
   const best = (q) => match(q, ready)[0]?.slug
-  assert.equal(ready.length, 10)
+  assert.equal(ready.length, 30)
   for (const { slug, question } of ready) assert.equal(best(question), slug, question)
   for (const [q, slug] of [['เงินเดิอนไม่ออกมาสองเดือนละ', 'salary-short'], ['เจ้านายบอกพรุ่งนี้ไม่ต้องมาแล้ว', 'fired-suddenly'], ['ย้ายออกแล้วไม่ได้มัดจำคืน เจ้าของห้องเงียบ', 'dorm-deposit'], ['แอพเงินกู้โทรหาแม่เรา', 'debt-harassment'], ['แฟนเก่ายืมตังแล้วบล็อก', 'friend-loan-chat']]) assert.equal(best(q), slug, q)
-  for (const q of ['ทำใบขับขี่หาย', 'ข้างบ้านเสียงดัง', 'อยากหย่า', 'โอนเงินผิดบัญชี', '']) assert.deepEqual(match(q, ready), [], q)
+  for (const q of ['ทำใบขับขี่หาย', 'เจ้าของบ้านจะให้ย้ายออกก่อนครบสัญญา', 'ได้หมายเรียกเป็นพยาน', 'เปลี่ยนนามสกุลหลังแต่งงาน', 'โอนเงินผิดบัญชี', '']) assert.deepEqual(match(q, ready), [], q)
   assert.deepEqual(urgency('แฟนกำลังจะตีเรา'), ['violence'])
   assert.deepEqual(urgency('เพิ่งโดนหลอกให้โอนเงิน'), ['scam'])
   assert.deepEqual(urgency('ไม่ไหวแล้วอยากตาย'), ['despair'])
