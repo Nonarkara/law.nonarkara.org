@@ -92,4 +92,4 @@ jobs:
           plant 8501 /a/salary-short.html '@media (min-width:380px){.asked{inline-size:160px!important;justify-self:start!important;transform:scale(2);transform-origin:0 0!important}}' 'scales to 2'
           plant 8501 /a/salary-short.html '@media (min-width:1600px){:root{--ink:#b92b27!important}}' 'writes color in'
           plant 8502 / '@media print{header{display:flex!important}}' 'the header is on the paper'
-          plant 8502 / '@media print{.sources{display:none!important}}' 'the screen shows and the paper drops'
+          plant 8502 / '@media print{.urgent{display:none!important}}' 'the screen shows and the paper drops'
