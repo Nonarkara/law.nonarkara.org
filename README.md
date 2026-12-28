@@ -11,6 +11,7 @@ Every section, deadline and amount a reader sees, in an answer or in a message, 
 | Part | Where |
 |---|---|
 | Exact law text from the Council of State database | `server/ask/laws.json`, built by `scripts/law/` |
+| Notices copied by hand from the Royal Gazette (the weekly law check does not cover these) | `server/ask/notices.json` |
 | Offices and phone numbers | `server/ask/places.mjs` |
 | 30 ready answers, the words that lead to them, and the messages to send | `content/answers/drafts.mjs` |
 | Finding the closest answer on the reader's own device; nothing is sent | `site/match.js` |
