@@ -19,7 +19,8 @@ export function thaiNumber(text) {
 
 /** Returns the figures with a unit ("3|เดือน") and every bare value (3). */
 export function figures(input) {
-  let text = arabic(input).replace(/(\d),(?=\d{3})/g, '$1').replace(/ห้าม/gu, ' ')
+  // Words that only contain the letters of a number (สามารถ is "can", not three) are taken out first.
+  let text = arabic(input).replace(/(\d),(?=\d{3})/g, '$1').replace(/ห้าม|ห้าง|สามารถ|สามี|สามัญ|สามัคคี|เสี่ยง|เยี่ยม|ยี่ห้อ|สหกรณ์|สหกิจ|อุตสาหกรรม/gu, ' ')
   const pairs = new Set(), values = new Set()
   const add = (value, name) => { values.add(value); if (name) pairs.add(`${value}|${units[name]}`) }
   // "5 แสน" is 500,000, not 100,000; "เท่าครึ่ง" is 1.5 times, not one.
@@ -40,7 +41,7 @@ const unread = new RegExp([
   `(?:มาตรา|ม\\.?)\\s*(?:${word}|[0-9๐-๙])`, '[0-9๐-๙]\\s+[0-9๐-๙]', `${word}\\s+${word}`,
 ].join('|'), 'iu')
 // Penalties are never a reader's figure, and neither are the law's own paragraph and section numbers.
-const facts = (law) => arabic(law).replace(new RegExp(`(?:จำคุก|ปรับ)(?:ไม่เกิน|ตั้งแต่|กว่า)?\\s*(?:${word}+|\\d+)\\s*${unit}(?:ถึง(?:${word}+|\\d+)${unit})?`, 'gu'), ' ').replace(/มาตรา\s*\d+(?:\/\d+)?|\(\d+\)/gu, ' ')
+const facts = (law) => arabic(law).replace(new RegExp(`(?:จำคุก|ปรับ)(?:ไม่เกิน|ตั้งแต่|กว่า)?\\s*(?:${word}+|\\d+)\\s*${unit}(?:ถึง(?:${word}+|\\d+)${unit})?`, 'gu'), ' ').replace(/มาตรา\s*\d+(?:\/\d+)?|ข้อ\s*\d+|\(\d+(?:\/\d+|\s*ทวิ)?\s*\)/gu, ' ').replace(new RegExp(`วรรค${word}+`, 'gu'), ' ')
 
 /** True when every figure in `text` is stated by `law`. Spelled-out numbers count only with a unit: "ฝ่ายหนึ่ง" is not a figure. */
 export function supported(text, law) {

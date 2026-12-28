@@ -218,7 +218,7 @@ const measure = ({ wantRanks = false, fold = false, interactive = false, generat
   // every declaration in every sheet the page can reach is read as written and
   // held to the same law. Inline styles are not read: they cannot sit behind a
   // media query or a state, so the rendered passes already see all of them.
-  const chromeParts = 'header, form, .more, #again, .count, details.offices, .fill'
+  const chromeParts = 'header, form, .more, #again, .count:not(.due), .count label, .jump, details.offices, .fill'
   const colourProps = new Set(['color', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'text-decoration-color', 'caret-color', 'accent-color', 'column-rule-color', 'fill', 'stroke', 'text-emphasis-color', '-webkit-text-fill-color'])
   // A colour in a rule is held to the same law as a colour on the page: ink and
   // soft are the only two the house writes in, ink and rule the only two it
@@ -507,7 +507,7 @@ const measurePaper = () => {
   // Only the page's own copy of each part is removed on purpose — a second
   // header, a second share row, a second form somebody wrapped content in is
   // content, and print would take it away.
-  const parts = ['header', 'form', '.more', '#again', '.count', 'details.offices', '.fill']
+  const parts = ['header', 'form', '.more', '#again', '.count:not(.due)', '.count label', '.jump', 'details.offices', '.fill']
   const gone = (el) => {
     const box = el?.closest(parts.join(','))
     if (!box) return false
@@ -523,7 +523,7 @@ const measurePaper = () => {
   // slipped through it. A disclosure that prints open is taller than its summary
   // and shows everything inside it; one whose content is hidden keeps a pixel or
   // two of box and shows nothing.
-  const shut = [...document.querySelectorAll('details:not([open])')].filter(shown).filter((d) => {
+  const shut = [...document.querySelectorAll('details:not([open]):not(.law)')].filter(shown).filter((d) => {
     const summary = d.querySelector('summary')
     const gap = summary ? d.getBoundingClientRect().bottom - summary.getBoundingClientRect().bottom : 0
     const inside = [...d.querySelectorAll('*')].filter((el) => !el.closest('summary'))

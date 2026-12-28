@@ -42,7 +42,6 @@ header a:first-child { text-decoration: none; }
 .hello h1 { font-size: var(--one); line-height: 1.35; padding-block-end: .25rem; }
 form { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem .75rem; }
 body[data-questions="disabled"] form { display: none; }
-@media (scripting: none) { form, .fill { display: none; } }
 textarea { flex: 0 0 100%; inline-size: 100%; border: 2px solid var(--ink); border-radius: 0; background: #fff; color: inherit; padding: .5rem .75rem; font: inherit; resize: vertical; }
 textarea::placeholder { color: var(--soft); opacity: 1; }
 button { min-block-size: 44px; padding: .25rem 1.25rem; border: 2px solid var(--ink); border-radius: 0; background: var(--signal); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
@@ -62,6 +61,8 @@ button[aria-disabled] { background: none; color: var(--soft); border-style: dash
 .answer { display: grid; gap: 1rem; padding-block-start: .75rem; }
 .asked { color: var(--soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .asked { margin-block-end: -.5rem; }
+.urgent { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); column-gap: 1rem; }
+.urgent span { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; }
 .danger { border: 2px solid var(--ink); padding: .25rem .75rem; }
 .danger p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .75rem; }
 .tel { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; white-space: nowrap; }
@@ -69,7 +70,7 @@ button[aria-disabled] { background: none; color: var(--soft); border-style: dash
 .do h1 { font-size: var(--one); line-height: 1.35; text-wrap: balance; }
 .do h1 span { display: inline-block; }
 .place { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; }
-.place a { font-weight: 700; display: inline-flex; align-items: center; min-block-size: 44px; }
+.place a, .jump a { font-weight: 700; display: inline-flex; align-items: center; min-block-size: 44px; }
 .facts { display: grid; gap: 1rem; }
 .facts h2 { color: var(--soft); font-weight: 400; }
 .limit { font-size: var(--two); font-weight: 700; line-height: 1.4; }
@@ -118,7 +119,6 @@ button[aria-disabled] { background: none; color: var(--soft); border-style: dash
 /* ---------- the owner's reading page ---------- */
 
 .approve { border-block-start: 2px solid var(--ink); margin-block-start: 2rem; padding-block-start: .5rem; }
-.approve h1 { font-size: var(--two); }
 
 /* ---------- folded ---------- */
 
@@ -149,8 +149,12 @@ footer { margin-block: 1.5rem; color: var(--soft); }
   .sources { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem 2rem; }
 }
 
+/* On paper an unfilled blank keeps its name and room to write. A counted day prints; the statutes, pages long, do not. */
 @media print {
-  header, form, .more, #again, .count, details.offices, .fill { display: none !important; }
+  header, form, .more, #again, .count:not(.due), .count label, .jump, details.offices, .fill { display: none !important; }
   .do { background: none; }
-  details::details-content { content-visibility: visible; block-size: auto; }
+  .blank:not([data-full]) { padding-inline-end: 6rem; }
+  details:not(.law)::details-content { content-visibility: visible; block-size: auto; }
 }
+
+@media (scripting: none) { form, .fill { display: none; } }

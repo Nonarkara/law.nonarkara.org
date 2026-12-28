@@ -24,10 +24,11 @@
       </div>
       <div id="alert" role="alert"></div>
       <form id="question-form" data-rank="2">
-        <textarea id="question" rows="3" maxlength="1000" autocomplete="off" aria-labelledby="question-title" aria-describedby="question-note" placeholder="เช่น ลาออกแล้วบริษัทไม่จ่ายเงินเดือนงวดสุดท้าย"></textarea>
+        <textarea enterkeyhint="search" id="question" rows="3" maxlength="1000" autocomplete="off" aria-labelledby="question-title" aria-describedby="question-note" placeholder="เช่น ลาออกแล้วบริษัทไม่จ่ายเงินเดือนงวดสุดท้าย"></textarea>
         <button type="submit" id="ask">ถาม</button>
         <p id="question-note">อย่าใส่ชื่อหรือเลขบัตร คำถามจะส่งให้ AI ในต่างประเทศ</p>
       </form>
+      <!-- urgent -->
       <div class="ready">
         <p id="question-status" role="status"></p>
         <ul id="found"></ul>
@@ -39,7 +40,7 @@
     <p id="again" hidden><a href="/">ถามเรื่องอื่น</a></p>
 
     <!-- offices -->
-    <details class="offices">
+    <details class="offices" id="offices">
       <summary>หาหน่วยงานเอง</summary>
       <ul class="sources">
         <li>

@@ -17,7 +17,7 @@ function messageHtml({ to, say, lines }) {
   const text = lines.map((line) => `<p>${esc(line).replace(blanks, (_, name) => `<span class="blank" data-name="${name}">${name}</span>`)}</p>`).join('')
   // Someone calling the bank has no time for a form: they read it out and fill it in by voice.
   const fill = say ? '' : `<div class="fill"><p>เติมช่องที่ขีดเส้นใต้ สิ่งที่พิมพ์อยู่ในเครื่องนี้เท่านั้น</p>${names.map((name) => `<label>${esc(name)} <input type="${name.startsWith('วันที่') ? 'date' : 'text'}"${/^(?:ยอด|ค่าจ้าง)/u.test(name) ? ' inputmode="decimal"' : ''} autocomplete="off" data-fill="${esc(name)}"></label>`).join('')}<p><button type="button" data-copy>คัดลอกข้อความ</button><button type="button" data-send hidden>ส่งต่อ</button></p><p role="status"></p></div>`
-  return `<section class="message"><h2>${esc(to)}</h2><div class="sheet">${text}</div>${fill}</section>`
+  return `<section class="message" id="message"><h2>${esc(to)}</h2><div class="sheet">${text}</div>${fill}</section>`
 }
 
 /** A story page: read it, look at the two papers, try the questions, then go to the real answer. */
@@ -32,6 +32,8 @@ ${lesson.practice.map((task) => `<section class="try"><h2>${esc(task.question)}<
 }
 
 export const dangerHtml = (danger) => (danger?.length ? `<div class="danger">${danger.map(({ phone, text }) => `<p>${esc(text)} ${tel(phone)}</p>`).join('')}</div>` : '')
+// On the question page whatever is typed: no list of words can recognise every emergency.
+export const urgentHtml = (dangers) => `<p class="urgent">${[['ถูกทำร้าย', dangers.violence[0]], ['เจ็บหนัก', dangers.injury[0]], ['โดนหลอกโอน', dangers.scam[0]], ['ไม่ไหวแล้ว', dangers.despair[0]]].map(([when, { phone }]) => `<span>${when} ${tel(phone)}</span>`).join('')}</p>`
 export const placeHtml = (place, lead = '') => `<p class="place"><span>${lead}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">${esc(place.name)}</a>` : `<strong>${esc(place.name)}</strong>`}</span>${place.phone ? tel(place.phone) : ''}</p>`
 export const noLimit = 'ไม่พบกำหนดเวลาในกฎหมายที่ใช้ตอบ แต่อย่าทิ้งไว้นาน และถามเจ้าหน้าที่อีกครั้ง'
 
@@ -46,10 +48,10 @@ export function cardHtml(question, card, lesson) {
   return `<article class="answer" data-hierarchy>
 ${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
 <p class="asked">${esc(question)}</p>
-<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place, card.ifNot ? 'ถ้าไม่สำเร็จ ไปที่ ' : '')}</div>
+<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place, card.ifNot ? 'ถ้าไม่สำเร็จ ไปที่ ' : '')}${card.message ? `<p class="jump"><a href="#message">${card.message.say ? 'ดูคำพูดตอนโทร' : 'ดูข้อความพร้อมใช้'} ↓</a></p>` : ''}</div>
 <div class="facts">
 <section class="when">${due
-    ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">ภายใน ${due.count} ${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output data-cue>${cue}</output></p>`}`
+    ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">${esc(card.within ?? '')}ภายใน ${due.count} ${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output data-cue>${cue}</output></p>`}`
     : `<h2>ทำเมื่อไร</h2><p data-rank="2">${esc(card.when || noLimit)}</p>`}${card.police ? `<p>${esc(card.police.from)} มีเวลา ${card.police.count} ${esc(card.police.unit)}</p>` : ''}</section>
 ${card.bring.length ? `<section class="bring"><h2>${card.note ? 'จดไว้' : 'เอาไปด้วย'}</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
 </div>
@@ -70,15 +72,17 @@ export function lastDay(from, count, unit) {
 }
 
 export function wireDeadline(root) {
-  const row = root.querySelector('.count')
-  if (!row) return
+  root.querySelectorAll('.count').forEach(wireCount)
+}
+
+function wireCount(row) {
   const input = row.querySelector('input'), output = row.querySelector('output')
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
   input.max = today
   row.hidden = false
   // The cue comes back whenever there is no date to count from, so the field
   // never returns to saying nothing.
-  const say = (text, isCue) => { output.textContent = text; output.toggleAttribute('data-cue', isCue) }
+  const say = (text, isCue) => { output.textContent = text; output.toggleAttribute('data-cue', isCue); row.classList.toggle('due', !isCue) }
   input.addEventListener('input', () => {
     if (!input.value) return say(cue, true)
     if (input.value > today) return say('เลือกวันที่ผ่านมาแล้ว หรือวันนี้', true)

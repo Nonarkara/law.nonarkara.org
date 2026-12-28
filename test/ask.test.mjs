@@ -199,3 +199,15 @@ test('the reader\'s words find the answer, a stranger\'s topic finds none, and d
   assert.deepEqual(urgency('ไม่ไหวแล้วอยากตาย'), ['despair'])
   assert.deepEqual(urgency('โดนขู่ฟ้องเรื่องหนี้'), [])
 })
+
+test('the room deposit answer rests on the rental notice, quoted in full', () => {
+  const { card } = readyAnswers().find((a) => a.slug === 'dorm-deposit')
+  const shown = card.laws.filter((law) => law.label.includes('ข้อ')).map((law) => law.text).join()
+  for (const words of ['ตั้งแต่สามหน่วยขึ้นไป', 'ภายในเจ็ดวัน', 'ภายในสิบสี่วัน']) assert.ok(shown.includes(words), words)
+})
+
+test('a word that only begins like a number is not a number', () => {
+  for (const word of ['สามารถ', 'สามี', 'สามัญ', 'ห้าม', 'เสี่ยง', 'สหกรณ์', 'อุตสาหกรรม']) assert.equal(figures(word).values.size, 0, word)
+  for (const label of ['(9/3) พิจารณา', '(3 ทวิ) ตรวจ', 'ตามวรรคสาม', 'ข้อ 3 ให้', 'ผู้บริโภคสามารถร้อง']) assert.equal(supported('ตั้งแต่ 3 หน่วย', label), false, label)
+  assert.equal(supported('ตั้งแต่ 3 หน่วย', 'ตั้งแต่สามหน่วยขึ้นไป'), true)
+})

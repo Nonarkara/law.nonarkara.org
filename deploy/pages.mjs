@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { readyAnswers } from '../server/ask/ready.mjs'
 import { dangers, places } from '../server/ask/places.mjs'
-import { cardHtml, lessonHtml, placeHtml } from '../site/card.js'
+import { cardHtml, lessonHtml, placeHtml, urgentHtml } from '../site/card.js'
 
 const at = (path) => new URL(`../${path}`, import.meta.url)
 const read = (path) => readFileSync(at(path), 'utf8')
@@ -45,8 +45,8 @@ export function pages({ target = 'public', approved = approvals(), questions = N
   const offices = /<!-- offices -->([\s\S]*?)<!-- \/offices -->/.exec(home)[1]
   const bare = mode === 'disabled'
   const agency = bare
-    ? offices.replace(/<details class="offices">\s*<summary>[^<]*<\/summary>/, '<div class="offices">').replace('</details>', '</div>')
-    : answers.length ? offices : offices.replace('<details class="offices">', '<details class="offices" open>')
+    ? offices.replace(/<details class="offices" id="offices">\s*<summary>[^<]*<\/summary>/, '<div class="offices" id="offices">').replace('</details>', '</div>')
+    : answers.length ? offices : offices.replace('<details class="offices" id="offices">', '<details class="offices" id="offices" open>')
   const out = new Map(assets.map((name) => [name, readFileSync(at(`site/${name}`))]))
   out.set('_headers', readFileSync(at('deploy/headers')))
   const page = (title, about, main) => home
@@ -56,7 +56,7 @@ export function pages({ target = 'public', approved = approvals(), questions = N
   // Live answers show the story of the ready answer that rests on the same section.
   const bySection = Object.fromEntries(answers.filter((a) => story(a.lesson)).map((a) => [a.card.why[0].section, story(a.lesson)]))
   out.set('index.html', home.replace(/<!-- offices -->[\s\S]*?<!-- \/offices -->/, () => agency)
-    .replace('<!-- ready-answers -->', () => ready)
+    .replace('<!-- ready-answers -->', () => ready).replace('<!-- urgent -->', () => urgentHtml(dangers))
     .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านเรื่องสั้น ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${mode}"`)
     .replace(/ *<!-- privacy -->[\s\S]*<!-- \/privacy -->\n/, (fold) => (questions ? fold : ''))
     .replace(/(<p id="question-note">)[^<]*/, (note, start) => (mode === 'local' ? `${start}คำถามไม่ถูกส่งออกจากเครื่องนี้` : note))

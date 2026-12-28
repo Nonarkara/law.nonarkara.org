@@ -1,9 +1,13 @@
 // Turns a draft into the card a reader sees. Anything the quoted law does not support is removed here,
 // whoever wrote the draft: the model, a person, or an attacker's question.
-import laws from './laws.json' with { type: 'json' }
+import acts from './laws.json' with { type: 'json' }
+import notices from './notices.json' with { type: 'json' }
 import { limits } from './limits.mjs'
 import { places, dangers } from './places.mjs'
 import { arabic, figures, supported } from './figures.mjs'
+
+// Notices are copied by hand from the Royal Gazette: the Council of State database that laws.json is built from does not hold them.
+const laws = { acts: { ...acts.acts, ...notices.acts }, sections: { ...acts.sections, ...notices.sections } }
 
 // Offences where the complaint must be filed within PC96's limit. Leaving it out is the mistake that costs a reader the case.
 const compoundable = new Set(['PC278', 'PC284/1', 'PC309', 'PC322', 'PC326', 'PC328', 'PC341', 'PC342', 'PC350', 'PC352', 'PC358', 'PC362', 'PC364', 'CCA16'])
@@ -24,7 +28,7 @@ export function withCompanions(ids) {
   return [...new Set([...known, ...extra])]
 }
 
-const label = (id) => `${laws.acts[laws.sections[id].act].short} มาตรา ${laws.sections[id].number}`
+const label = (id) => `${laws.acts[laws.sections[id].act].short} ${laws.acts[laws.sections[id].act].unit ?? 'มาตรา'} ${laws.sections[id].number}`
 export const lawText = (ids) => ids.map((id) => `[${id}] ${label(id)}\n${laws.sections[id].text}`).join('\n\n')
 
 const offices = [...Object.values(places).map((p) => p.name), 'สำนักงานใหญ่'].join(' ')
@@ -99,13 +103,13 @@ export function buildCard(draft, loaded, own = false) {
     place,
     deadline: due,
     police,
-    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(message ? { message } : {}) } : {}),
+    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : {}),
     bring: list(draft.bring, 120).slice(0, 4),
     why,
     changes: list(draft.changes, 220).slice(0, 4),
     laws: cited.map((id) => {
       const { act, text } = laws.sections[id]
-      return { id, label: label(id), act: laws.acts[act].name, text: text.replace(/^มาตรา\s*\S+\s*/u, ''), url: laws.acts[act].url, checked: laws.acts[act].checked }
+      return { id, label: label(id), act: laws.acts[act].name, text: text.replace(/^(?:มาตรา|ข้อ)\s*\S+\s*/u, ''), url: laws.acts[act].url, checked: laws.acts[act].checked }
     }),
   }
 }

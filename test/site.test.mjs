@@ -11,7 +11,7 @@ const approve = (items) => Object.fromEntries(items.map(({ id, digest }) => [id,
 test('nothing unapproved is public, and changing one word withdraws an approval', () => {
   const none = pages({ approved: {}, questions: false })
   assert.deepEqual([...none.keys()].filter((name) => /^(a|l|lessons)\//.test(name)), [])
-  assert.match(text(none, 'index.html'), /<div class="offices">/)
+  assert.match(text(none, 'index.html'), /<div class="offices" id="offices">/)
   assert.doesNotMatch(text(none, 'index.html'), /href="\/(a|l)\//)
 
   const [answer] = answersToApprove()
@@ -113,4 +113,8 @@ test('the box on the reader\'s device says where the question goes, and knows on
 test('nine of the first ten carry a message; a shared phone gets none for violence at home', () => {
   const files = pages({ approved: approve(everything), questions: false })
   assert.deepEqual(first10.filter((slug) => !text(files, `a/${slug}.html`).includes('class="message"')), ['domestic-violence'])
+})
+
+test('the emergency numbers are on the question page before anything is typed', () => {
+  for (const approved of [{}, approve(everything)]) for (const n of ['191', '1669', '1441', '1323']) assert.ok(text(pages({ approved, questions: false }), 'index.html').includes(`href="tel:${n}"`), n)
 })

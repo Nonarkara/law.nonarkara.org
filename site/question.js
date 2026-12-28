@@ -18,15 +18,14 @@ if (form && document.body.dataset.questions === 'local') {
     found.replaceChildren()
     if (question.length < 3) { status.textContent = 'พิมพ์สั้น ๆ ว่าเกิดอะไรขึ้น'; field.focus(); return }
     const close = match(question, answers)
-    status.textContent = close.length ? 'เรื่องที่ใกล้ที่สุด' : 'ยังไม่มีคำตอบที่ตรงกับเรื่องนี้ ลองพิมพ์คำอื่น หรือดูหน่วยงานในหน้านี้'
+    status.innerHTML = close.length ? `เรื่องที่ใกล้ที่สุด ${close.length} เรื่อง` : 'ยังไม่แน่ใจว่าเป็นเรื่องไหน เลือกจากรายการข้างล่าง หรือ<a href="#offices">ดูหน่วยงานที่ช่วยได้</a>'
     if (!close.length) document.querySelector('.offices').open = true
     found.append(...close.map(({ slug, question }) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = `/a/${slug}`; a.textContent = question; li.append(a); return li }))
     // The keyboard would cover the numbers and the choices.
     field.blur()
     ;(danger.length ? alarm : status).scrollIntoView({ block: 'nearest' })
   })
-  // After the quick exit, Back must not bring the words up again.
-  addEventListener('pageshow', () => { if (sessionStorage.getItem('left')) { sessionStorage.removeItem('left'); form.reset(); found.replaceChildren(); status.textContent = ''; alarm.innerHTML = '' } })
+  field.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit() } })
 }
 
 if (form && document.body.dataset.questions === 'enabled') {
@@ -84,6 +83,16 @@ if (form && document.body.dataset.questions === 'enabled') {
 }
 
 // Leaving replaces this page, so Back does not bring it up again. The link still works without this script.
+// After the quick exit, Back must not bring back what was read or typed. It holds until the reader starts again.
+addEventListener('pageshow', ({ persisted }) => {
+  if (!sessionStorage.getItem('left')) return
+  const back = persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
+  if (location.pathname !== '/') { if (back) location.replace('/'); else sessionStorage.removeItem('left'); return }
+  form?.reset()
+  for (const id of ['found', 'question-status', 'alert', 'result']) $(id)?.replaceChildren()
+})
+addEventListener('click', ({ target }) => { if (target.closest('a:not(.exit), button')) sessionStorage.removeItem('left') })
+
 document.querySelector('.exit').addEventListener('click', (event) => {
   event.preventDefault()
   history.replaceState(null, '')
