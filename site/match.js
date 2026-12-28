@@ -65,4 +65,9 @@ const urgent = [
     'หลอก|โกง|มิจฉาชีพ|คอลเซ็นเตอร์|แก๊งคอล|สแกม|ตุ๋น|แฮก|ปลอม โอน|กดลิงก์|กดลิ้ง|บัญชี|รหัส|otp', 'ถอนไม่ได้|ถอนเงินไม่ได้|ถอนไม่ออก|ปลดล็อค|ปลดล็อก โอน|เติม|เงิน|ลงทุน',
     'ดูดเงิน|เงินหายจากบัญชี|เงินในบัญชีหาย|เงินออกเอง|เงินไหลออก', 'กดลิงก์|กดลิ้ง|โหลดแอป|โหลดแอพ|ติดตั้งแอป เงิน|ตัง|บัญชี|มือถือค้าง|เครื่องค้าง', 'บัญชี|แอปธนาคาร|แอพธนาคาร ออกไปเรื่อย|ถูกถอน|โดนถอน|หายเกลี้ยง|หายหมด']],
 ]
-export const urgency = (question) => urgent.filter(([, lines]) => lines.some((line) => score(question, line))).map(([kind]) => kind)
+/** The kinds of danger in a question: from the words above, and from examples once that file has arrived. */
+export function urgency(question, examples) {
+  const kinds = new Set(urgent.filter(([, lines]) => lines.some((line) => score(question, line))).map(([kind]) => kind))
+  if (examples) for (const kind of classify(question, examples, .25)) kinds.add(kind)
+  return [...kinds]
+}

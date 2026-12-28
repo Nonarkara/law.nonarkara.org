@@ -12,18 +12,18 @@ if (form && document.body.dataset.questions === 'local') {
   const field = $('question'), status = $('question-status'), found = $('found'), alarm = $('alert')
   const { answers, dangers } = JSON.parse($('answers').textContent)
   // Fetched with the page, never while asking. Without it the reader still gets the list.
-  const learned = import('./topics.js').then(({ topics }) => topics, () => null)
+  const learned = import('./topics.js').catch(() => ({}))
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    const question = field.value.trim(), danger = urgency(question).flatMap((kind) => dangers[kind])
-    alarm.innerHTML = dangerHtml(danger)
+    const question = field.value.trim(), numbers = (examples) => { const all = urgency(question, examples).flatMap((kind) => dangers[kind]); alarm.innerHTML = dangerHtml(all); return all }
+    numbers()
     found.replaceChildren()
     if (question.length < 3) { status.textContent = 'พิมพ์สั้น ๆ ว่าเกิดอะไรขึ้น'; field.focus(); return }
-    const topics = await learned
+    const { topics, emergencies } = await learned, danger = numbers(emergencies)
     const close = (topics ? classify(question, topics) : []).map((slug) => answers.find((a) => a.slug === slug)).filter(Boolean)
     status.innerHTML = close.length ? `เรื่องที่ใกล้ที่สุด ${close.length} เรื่อง` : 'ยังไม่แน่ใจว่าเป็นเรื่องไหน เลือกจากรายการข้างล่าง หรือ<a href="#offices">ดูหน่วยงานที่ช่วยได้</a>'
-    if (!close.length) for (const list of document.querySelectorAll('.ready details, .offices')) list.open = true
-    found.append(...close.map(({ slug, question }) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = `/a/${slug}`; a.textContent = question; li.append(a); return li }))
+    if (!close.length) for (const list of document.querySelectorAll('.ready details')) list.open = true
+    found.replaceChildren(...close.map(({ slug, question }) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = `/a/${slug}`; a.textContent = question; li.append(a); return li }))
     // The keyboard would cover the numbers and the choices.
     field.blur()
     ;(danger.length ? alarm : status).scrollIntoView({ block: 'nearest' })

@@ -1,10 +1,10 @@
-// Learns which answer a question is about from example questions, and writes the result to site/topics.js.
+// Learns from example questions which answer a question is about, and whether someone is in danger. Writes site/topics.js.
 //   node scripts/learn-questions.mjs                       after changing content/questions/*.json
-//   node scripts/learn-questions.mjs --exam file.json      scores a file of unseen questions, writes nothing
+//   node scripts/learn-questions.mjs --exam file.json      scores unseen questions [{ q, slug, urgent }], writes nothing
 // Plain softmax regression on short runs of letters, so slang and typing mistakes need no word list.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { classify, pieces, plain } from '../site/match.js'
+import { classify, pieces, plain, urgency } from '../site/match.js'
 import { drafts } from '../content/answers/drafts.mjs'
 
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
@@ -65,10 +65,18 @@ export function grade(model, exam, limit) {
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const exam = process.argv[2] === '--exam' && read(process.argv[3])
   const skip = new Set((exam || []).map(({ q }) => plain(q)))
-  const examples = [...read(at('topics.json')).filter(([q]) => !skip.has(plain(q))), ...drafts.map((d) => [d.question, d.slug])]
-  const model = learn(examples, { keep: Number(process.env.KEEP ?? 12000) })
-  const text = `// Written by scripts/learn-questions.mjs from content/questions. Do not edit.\nexport const topics = ${JSON.stringify(model)}\n`
-  console.log(`${examples.length} examples, ${Math.round(text.length / 1024)} KB, ${Math.round(gzipSync(text).length / 1024)} KB sent`)
-  if (exam) for (const limit of [.05, .1, .15, .2]) { const g = grade(model, exam, limit); console.log(`limit ${limit}: right ${g.right}/${g.asked}, outside wrongly matched ${g.wrong}/${g.outside}, choices shown ${(g.shown / g.asked).toFixed(2)}`) }
-  else writeFileSync(new URL('../site/topics.js', import.meta.url), text)
+  const fresh = (name) => read(at(name)).filter(([q]) => !skip.has(plain(q)))
+  const examples = [...fresh('topics.json'), ...drafts.map((d) => [d.question, d.slug])], alarms = fresh('emergencies.json')
+  const model = learn(examples), emergencies = learn(alarms, { keep: 5000 })
+  const text = `// Written by scripts/learn-questions.mjs from content/questions. Do not edit.\nexport const topics = ${JSON.stringify(model)}\nexport const emergencies = ${JSON.stringify(emergencies)}\n`
+  console.log(`${examples.length} + ${alarms.length} examples, ${Math.round(text.length / 1024)} KB, ${Math.round(gzipSync(text).length / 1024)} KB sent`)
+  if (exam) {
+    for (const kind of ['words alone', 'words and examples']) {
+      const heard = exam.map(({ q, urgent }) => [urgent, urgency(q, kind === 'words alone' ? null : emergencies), q])
+      const missed = heard.filter(([urgent, kinds]) => urgent && !kinds.includes(urgent)), calm = heard.filter(([urgent]) => !urgent)
+      console.log(`emergencies, ${kind}: missed ${missed.length}/${exam.length - calm.length} (no number at all ${missed.filter(([, kinds]) => !kinds.length).length}), extra number on ${calm.filter(([, kinds]) => kinds.length).length}/${calm.length} calm questions`)
+      if (process.env.SHOW) console.log(missed.map(([urgent, , q]) => `  ${urgent} | ${q}`).join('\n'))
+    }
+    for (const limit of [.05, .1, .15, .2]) { const g = grade(model, exam, limit); console.log(`limit ${limit}: right ${g.right}/${g.asked}, outside wrongly matched ${g.wrong}/${g.outside}, choices shown ${(g.shown / g.asked).toFixed(2)}`); if (process.env.SHOW && limit === .1) console.log(g.misses.map((m) => '  ' + m.join(' | ')).join('\n')) }
+  } else writeFileSync(new URL('../site/topics.js', import.meta.url), text)
 }

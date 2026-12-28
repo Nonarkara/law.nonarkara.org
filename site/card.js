@@ -16,7 +16,7 @@ function messageHtml({ to, say, lines }) {
   const names = [...new Set(lines.flatMap((line) => [...line.matchAll(blanks)].map(([, name]) => name)))]
   const text = lines.map((line) => `<p>${esc(line).replace(blanks, (_, name) => `<span class="blank" data-name="${name}">${name}</span>`)}</p>`).join('')
   // Someone calling the bank has no time for a form: they read it out and fill it in by voice.
-  const fill = say ? '' : `<div class="fill"><p>เติมช่องที่ขีดเส้นใต้ สิ่งที่พิมพ์อยู่ในเครื่องนี้เท่านั้น</p>${names.map((name) => `<label>${esc(name)} <input type="${name.startsWith('วันที่') ? 'date' : 'text'}"${/^(?:ยอด|ค่าจ้าง)/u.test(name) ? ' inputmode="decimal"' : ''} autocomplete="off" data-fill="${esc(name)}"></label>`).join('')}<p><button type="button" data-copy>คัดลอกข้อความ</button><button type="button" data-send hidden>ส่งต่อ</button></p><p role="status"></p></div>`
+  const fill = say ? (names.length ? '<p>ช่องที่ขีดเส้นใต้คือข้อมูลที่ควรเตรียมไว้ก่อนพูด</p>' : '') : `<div class="fill"><p>เติมช่องที่ขีดเส้นใต้ สิ่งที่พิมพ์อยู่ในเครื่องนี้เท่านั้น</p>${names.map((name) => `<label>${esc(name)} <input type="${name.startsWith('วันที่') ? 'date' : 'text'}"${/^(?:ยอด|ค่าจ้าง)/u.test(name) ? ' inputmode="decimal"' : ''} autocomplete="off" data-fill="${esc(name)}"></label>`).join('')}<p><button type="button" data-copy>คัดลอกข้อความ</button><button type="button" data-send hidden>ส่งต่อ</button></p><p role="status"></p></div>`
   return `<section class="message" id="message"><h2>${esc(to)}</h2><div class="sheet">${text}</div>${fill}</section>`
 }
 
@@ -48,7 +48,7 @@ export function cardHtml(question, card, lesson) {
   return `<article class="answer" data-hierarchy>
 ${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
 <p class="asked">${esc(question)}</p>
-<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place, card.ifNot ? 'ถ้าไม่สำเร็จ ไปที่ ' : '')}${card.message ? `<p class="jump"><a href="#message">${card.message.say ? (card.message.to.includes('โทร') ? 'ดูคำพูดตอนโทร' : 'ดูคำที่พูดได้เลย') : 'ดูข้อความพร้อมใช้'} ↓</a></p>` : ''}</div>
+<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place, card.ifNot ? 'ถ้าไม่สำเร็จ ไปที่ ' : '')}${card.message ? `<p class="jump"><a href="#message">${card.message.say ? (card.message.to.startsWith('โทรถาม') ? esc(card.message.to.split(' ')[0]) : card.message.to.includes('โทร') ? 'ดูคำพูดตอนโทร' : 'ดูคำที่พูดได้เลย') : 'ดูข้อความพร้อมใช้'} ↓</a></p>` : ''}</div>
 <div class="facts">
 <section class="when">${due
     ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">${esc(card.within ?? '')}ภายใน ${due.count} ${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output data-cue>${cue}</output></p>`}`
