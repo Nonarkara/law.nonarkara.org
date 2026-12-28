@@ -4,7 +4,7 @@
 
 ## The one rule
 
-Every section, deadline and amount a reader sees is found in the official law text quoted beside it. If it is not, `server/ask/card.mjs` removes the line, and the reader still gets a place to go.
+Every section, deadline and amount a reader sees, in an answer or in a message, is found in the official law text quoted beside it or is a blank the reader fills. If it is not, `server/ask/card.mjs` removes the line, and the reader still gets a place to go.
 
 ## How it works
 
@@ -12,9 +12,10 @@ Every section, deadline and amount a reader sees is found in the official law te
 |---|---|
 | Exact law text from the Council of State database | `server/ask/laws.json`, built by `scripts/law/` |
 | Offices and phone numbers | `server/ask/places.mjs` |
-| 30 ready answers, checked by the same code as live ones | `content/answers/drafts.mjs` |
+| 30 ready answers, the words that lead to them, and the messages to send | `content/answers/drafts.mjs` |
+| Finding the closest answer on the reader's own device; nothing is sent | `site/match.js` |
 | 18 stories | `content/lessons/` |
-| Live answers: pick sections, load their text, write the card, check it | `server/ask/engine.mjs` |
+| Live AI answers, closed (`DAILY_DOLLARS = "0"`): pick sections, load their text, write the card, check it | `server/ask/engine.mjs` |
 | Spending cap and visitor limits | `server/ask/budget.mjs`, `wrangler.toml` |
 | The answer card, used by the build and the browser | `site/card.js` |
 | What may be published | `deploy/pages.mjs`, `content/approvals.json` |

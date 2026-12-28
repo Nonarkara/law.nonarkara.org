@@ -29,6 +29,7 @@ const types = {
 const memory = new Map()
 const budget = new BudgetCore({
   get: async (key) => memory.get(key),
+  setAlarm: async () => {}, // the preview is restarted long before midnight
   put: async (key, value) => { for (const [k, v] of typeof key === 'string' ? [[key, value]] : Object.entries(key)) memory.set(k, v) },
   deleteAll: async () => memory.clear(),
 })
