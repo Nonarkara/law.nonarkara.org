@@ -48,5 +48,105 @@
   "digest": "b52894892c25298ae7580164f8712f1c2bbf9e8114f78b4061dccdde6e575fff",
   "by": "Dr Non",
   "on": "2026-12-29"
+ },
+ "answers/police-search-car": {
+  "digest": "610b772cd5d24bc595ca814ac342a23fdb5721c477795d602db855dddca42eca",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/hit-and-run": {
+  "digest": "7411852bd735da883a73f21a018b4c46412ebf80240d3d77e28f61463d275a8f",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/sick-leave-deducted": {
+  "digest": "f7e6aba21c76ef86d8d0a8ab41d703b52bbfe206698c6190c6fd61418689c19b",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/noisy-neighbour": {
+  "digest": "2d5cd6a941658d5d14612d57aee18b809708881ed6c3c0ca0140130344480e81",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/online-return": {
+  "digest": "05170a5385ad5a18f762140c9540f5059f050b0d0577b197542b37d49757fefe",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/faulty-goods": {
+  "digest": "297dd1bd9783f47d8803a7bc37835f3c5cfc7d8e22bf1748f234390fe66e2204",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/loan-shark": {
+  "digest": "183956cbf91f8a724ccab9a22dd32aee4a476e578de87240d3a5319fe8eeb13c",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/guarantor": {
+  "digest": "7f3547f945191563021f709fc32b6bfd22666de150b624c45026d50abc2abffe",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/court-summons": {
+  "digest": "76222b58172dcdae512cdc1338d520e1d0947628a33ab3a40389c8cd28d9e91f",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/arrested": {
+  "digest": "bc80cdaf1f79e8d079a1ce5a73c01f12b93f3da2d50e526c8b1a770e454ee7d6",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/divorce-refused": {
+  "digest": "1f44181e042d7d39be1b758325911bd9ff5714bf65bd3e19d6851de312a08d16",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/child-support": {
+  "digest": "016ae93fc28b02698366a3d06e891f60577cc328c9ee0f17965c2ae5d2aa20bf",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/inherited-debt": {
+  "digest": "33584e5d4f7f162ae8794d43c2214c15af035e96b594bf8f6c0be890136566f2",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/work-injury": {
+  "digest": "45c91eb1531a49c6367905389d88359054e955b6e4266458f693b495f9390792",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/unemployment": {
+  "digest": "f830cc3c8d7a1352b0a9bee60b829c63ca6a28958912103eb4b4a32ee7bbdd01",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/unpaid-overtime": {
+  "digest": "de031371d89db70ce8a2837bf156defacef75d44e8f98c4cb230909af6df69e6",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/boss-harassment": {
+  "digest": "8e9f51717c009f28af907abb884c7d288af12fc44fe7663bc7cdf529df8f9ecc",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/photo-blackmail": {
+  "digest": "5e2502525079def167ea05cce10bf3d7108b8e1accd5b57c9fa03f8f89fab317",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/dog-bite": {
+  "digest": "de66dd9abac9c6866ae040d5a5ba39d71d3d830f352415d15006e7c8c573ddf1",
+  "by": "Dr Non",
+  "on": "2026-12-29"
+ },
+ "answers/public-information": {
+  "digest": "69764bfbd1fa87ba8b2d319c655b54ebf45e6fd2f3260f70c9e7f3289ced8962",
+  "by": "Dr Non",
+  "on": "2026-12-29"
  }
 }
