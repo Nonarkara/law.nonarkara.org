@@ -5,6 +5,8 @@ wireDeadline(document)
 wireMessage(document)
 
 const $ = (id) => document.getElementById(id)
+// Storage can be blocked or full. The answer and the exit must work without it.
+const store = Object.fromEntries(['getItem', 'setItem', 'removeItem'].map((name) => [name, (...args) => { try { return sessionStorage[name](...args) } catch { return null } }]))
 const form = $('question-form')
 
 // The reader's own device looks first and sends nothing. Only the second button, when the AI is open, sends the question.
@@ -51,7 +53,7 @@ if (form && document.body.dataset.questions !== 'disabled') {
       result.querySelector('h1').focus({ preventScroll: true })
     }
     // The answer took half a minute, so Back and Forward keep it. It lives in this tab only, and the quick exit deletes it.
-    const kept = () => JSON.parse(sessionStorage.getItem('answers') ?? '{}')
+    const kept = () => { try { return JSON.parse(store.getItem('answers')) ?? {} } catch { return {} } }
     const restore = () => {
       const answer = kept()[history.state?.answer]
       if (answer) return show(answer)
@@ -88,13 +90,15 @@ if (form && document.body.dataset.questions !== 'disabled') {
       } catch {
         reply = { error: response ? 'เว็บขัดข้อง คำถามยังอยู่ ลองส่งอีกครั้ง' : 'ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่ หรือเลือกเรื่องในหน้านี้' }
       }
+      // They left while it was on its way.
+      if (store.getItem('left')) return
       button.removeAttribute('aria-disabled')
       field.readOnly = false
       status.textContent = reply.error ?? ''
       if (reply.kind === 'answer') {
         reply.danger = merge(reply.danger)
         const answer = String(Date.now())
-        sessionStorage.setItem('answers', JSON.stringify({ ...kept(), [answer]: { question, reply } }))
+        store.setItem('answers', JSON.stringify({ ...kept(), [answer]: { question, reply } }))
         history.pushState({ answer }, '')
         return show({ question, reply })
       }
@@ -111,20 +115,20 @@ if (form && document.body.dataset.questions !== 'disabled') {
 // Leaving replaces this page, so Back does not bring it up again. The link still works without this script.
 // After the quick exit, Back must not bring back what was read or typed. It holds until the reader starts again.
 addEventListener('pageshow', ({ persisted }) => {
-  if (!sessionStorage.getItem('left')) return
+  if (!store.getItem('left')) return
   const back = persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
-  if (location.pathname !== '/') { if (back) location.replace('/'); else sessionStorage.removeItem('left'); return }
+  if (location.pathname !== '/') { if (back) location.replace('/'); else store.removeItem('left'); return }
   form?.reset()
   for (const id of ['found', 'question-status', 'alert', 'result']) $(id)?.replaceChildren()
   if ($('send')) { $('send').hidden = $('result').hidden = $('again').hidden = true; $('desk').hidden = false }
 })
-addEventListener('click', ({ target }) => { if (target.closest('a:not(.exit), button')) sessionStorage.removeItem('left') })
+addEventListener('click', ({ target }) => { if (target.closest('a:not(.exit), button')) store.removeItem('left') })
 
 document.querySelector('.exit').addEventListener('click', (event) => {
   event.preventDefault()
   history.replaceState(null, '')
-  sessionStorage.removeItem('answers')
-  sessionStorage.setItem('left', '1')
+  store.removeItem('answers')
+  store.setItem('left', '1')
   location.replace(event.currentTarget.href)
 })
 

@@ -23,22 +23,59 @@ export const places = {
   justice: { name: 'สำนักงานยุติธรรมจังหวัด', phone: '1111 กด 77', url: 'https://www.moj.go.th/' },
 }
 
-// The largest line of a live answer. The AI picks one; it never writes one.
+// A live answer is put together from the lines below. The AI picks them by id and words none of them.
+// [the largest line on the page, the offices it may point to: any if empty, the first if the AI picks another]
 export const actions = {
-  write: 'ทวงเป็นข้อความ แล้วเก็บหลักฐานไว้',
-  talk: 'คุยตกลงกันก่อน แล้วเขียนเป็นหนังสือ',
-  evidence: 'เก็บหลักฐานไว้ก่อน แล้วขอคำแนะนำ',
-  complain: 'รวมหลักฐาน แล้วยื่นเรื่องร้องเรียน',
-  report: 'เก็บหลักฐาน แล้วไปแจ้งความ',
-  claim: 'เตรียมเอกสาร แล้วยื่นขอสิทธิ',
-  lawyer: 'รวมเอกสาร แล้วปรึกษาทนาย',
-  court: 'อ่านวันนัดในหมาย แล้วหาทนายทันที',
-  nosign: 'อย่าเพิ่งเซ็นอะไร ขอคำแนะนำก่อน',
-  nopay: 'อย่าเพิ่งจ่าย ขอดูหลักฐานก่อน',
-  stop: 'หยุดไว้ก่อน อย่าเพิ่งทำ',
-  bank: 'โทรหาธนาคารเดี๋ยวนี้ ขอให้ระงับเงิน',
-  safe: 'ไปอยู่ที่ปลอดภัย แล้วแจ้งตำรวจ',
-  ask: 'ถามเจ้าหน้าที่ก่อนตัดสินใจ',
+  write: ['ทวงเป็นข้อความ แล้วเก็บหลักฐานไว้'],
+  talk: ['คุยตกลงกันก่อน แล้วเขียนเป็นหนังสือ'],
+  evidence: ['เก็บหลักฐานไว้ก่อน แล้วขอคำแนะนำ'],
+  complain: ['รวมหลักฐาน แล้วยื่นเรื่องร้องเรียน'],
+  report: ['เก็บหลักฐาน แล้วไปแจ้งความ', 'police', 'cyberpolice'],
+  claim: ['เตรียมเอกสาร แล้วไปยื่นเรื่อง'],
+  lawyer: ['รวมเอกสาร แล้วปรึกษาทนาย', 'lawyer', 'justice'],
+  court: ['อ่านวันนัดในหมาย แล้วหาทนายทันที', 'justice', 'lawyer'],
+  nosign: ['อย่าเพิ่งเซ็นอะไร ขอคำแนะนำก่อน'],
+  check: ['เช็กหนังสือทวงกับสัญญาก่อน'],
+  bank: ['โทรหาธนาคารเดี๋ยวนี้ ขอให้ระงับเงิน', 'bank'],
+  safe: ['ไปอยู่ที่ปลอดภัย แล้วแจ้งตำรวจ', 'police'],
+  ask: ['ถามเจ้าหน้าที่ก่อนตัดสินใจ'],
+}
+// In danger, only these first steps are offered, and the first replaces any other.
+export const steps = { violence: ['safe', 'report'], scam: ['bank', 'report'] }
+
+export const papers = {
+  id: 'บัตรประชาชน',
+  contract: 'สัญญาหรือข้อตกลงที่เขียนไว้',
+  chat: 'แชตหรือข้อความที่คุยกัน',
+  photos: 'รูปหรือคลิปของเรื่องที่เกิด',
+  receipts: 'ใบเสร็จหรือคำสั่งซื้อ',
+  payment: 'สลิปโอนเงิน',
+  salary: 'สลิปเงินเดือน',
+  hours: 'บันทึกวันและเวลาทำงาน',
+  letter: 'หนังสือหรือคำสั่งที่ได้รับ',
+  summons: 'หมายศาลและสำเนาคำฟ้องทุกหน้า',
+  dates: 'บันทึกว่าเกิดอะไร วันไหน เวลาไหน',
+  witness: 'ชื่อคนที่เห็นเหตุการณ์',
+  medical: 'ใบรับรองแพทย์และใบเสร็จค่ารักษา',
+  threats: 'ข้อความที่ขู่',
+  account: 'ชื่อบัญชีและลิงก์ของคนที่ทำ',
+  land: 'โฉนดหรือเอกสารที่ดิน',
+  marriage: 'ทะเบียนสมรส',
+  birth: 'สูติบัตรของลูก',
+  death: 'ใบมรณบัตร',
+  will: 'พินัยกรรม ถ้ามี',
+  assets: 'รายการทรัพย์สินและหนี้',
+  insurance: 'กรมธรรม์ประกันภัย',
+  request: 'สำเนาคำขอที่เห็นวันที่ยื่น',
+}
+
+export const asks = {
+  who: 'อีกฝ่ายเป็นใคร เช่น นายจ้าง เจ้าของห้อง ร้านค้า หรือคนในบ้าน',
+  what: 'เขาทำหรือบอกอะไรกับคุณ',
+  when: 'เรื่องนี้เกิดขึ้นเมื่อไร',
+  paper: 'มีสัญญา หนังสือ หรือแชตเรื่องนี้ไหม',
+  paid: 'จ่ายเงินหรือได้รับของไปแล้วหรือยัง',
+  want: 'คุณอยากให้เรื่องนี้จบแบบไหน',
 }
 
 // Shown above everything else, before any law.

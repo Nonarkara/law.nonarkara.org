@@ -1,7 +1,7 @@
 // One counter for the whole site. It answers "may this visitor ask now, and is there money left today?"
 // Visitor keys are hashed with a random daily salt. Whoever holds this storage could still test addresses against it,
 // so an alarm wipes it all just after midnight Thai time.
-export const worstCase = 0.6 // dollars held while a question is running; the real cost replaces it
+export const worstCase = 0.65 // dollars held while a question is running; the real cost replaces it
 const perMinute = 3, perDay = 8
 
 export class BudgetCore {

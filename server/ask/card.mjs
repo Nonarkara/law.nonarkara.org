@@ -3,7 +3,7 @@
 import acts from './laws.json' with { type: 'json' }
 import notices from './notices.json' with { type: 'json' }
 import { limits } from './limits.mjs'
-import { actions, dangers, places } from './places.mjs'
+import { actions, dangers, papers, places, steps } from './places.mjs'
 import { arabic, figures, supported } from './figures.mjs'
 
 // Notices are copied by hand from the Royal Gazette: the Council of State database that laws.json is built from does not hold them.
@@ -50,15 +50,15 @@ function checkedText(text, ids, limit) {
   return ok && supported(rest, law) ? flat : ''
 }
 
-// What a person's draft may say after they approve it, but the AI may not: contacts, payments and loose deadlines.
-// NFKC turns look-alike letters (ｅｖｉｌ) into plain ones. It would also split ำ, so it is only read, never shown.
-const loose = /[a-z]|ไลน์|เพจ|เว็บ|ดอท|ลิงก์|ลิ้งก์|คิวอาร์|สายด่วน|เบอร์|(?:โอน|จ่าย|ชำระ|วางเงิน).*(?:ก่อน|เจ้าหน้าที่|ตำรวจ)|ไม่มีกำหนด|ไม่มีอายุความ|ไม่หมดอายุ|เมื่อ(?:ไร|ไหร่|ไหร)ก็ได้|ไม่ต้องรีบ|พรุ่งนี้|มะรืน|(?:วัน|เดือน|ปี|สัปดาห์|อาทิตย์)(?:นี้|หน้า)|ทนายความ?ชื่อ|(?:บริษัท|สำนัก|สำนักงาน)(?:ทนาย|กฎหมาย)|ศาล(?:ปกครอง|ทหาร|รัฐธรรมนูญ|ล้มละลาย|ภาษี|ทรัพย์สิน)/iu
+// The "why" lines are the only words the AI writes. They hold no figure at all: a true number beside the wrong case is still wrong,
+// and the reader sees the numbers in the quoted law. Nor may they name a contact, a payment to someone or a loose deadline.
+// ponytail: a word list leaks. The second reading in engine.mjs is what checks the meaning.
+// NFKC turns look-alike letters (ｅｖｉｌ) into plain ones, but splits ำ, which is put back.
+const loose = /[a-z]|[ก-๙]{2,}\.[ก-๙]{2,}|(?:^|\s)[ก-ฮเ-ไ](?:\s[ก-ฮเ-ไ]){2}|(?<!ออน)ไลน์|เพจ|เว็บ|ดอท|ลิงก์|ลิ้งก์|คิวอาร์|สายด่วน|เบอร์|ทัก|แอด|เฟซ|เทเลแกรม|(?:โอน|ส่ง|วาง)เงิน.*(?:ก่อน|เจ้าหน้าที่|ตำรวจ|ทนาย)|(?:จ่าย|ชำระ).*(?:เจ้าหน้าที่|ตำรวจ|ทนาย)|ไม่มี(?:กำหนด|อายุความ|เวลาจำกัด)|ไม่จำกัดเวลา|ไม่หมดอายุ|(?:เมื่อไร|เมื่อไหร่|แค่ไหน)ก็ได้|ไม่ต้องรีบ|ไม่เป็นไร|ชนะแน่|คุณ(?:จะ|ต้อง)?ชนะ|พรุ่งนี้|มะรืน|สิ้น(?:เดือน|ปี)|(?:วัน|เดือน|ปี|สัปดาห์|อาทิตย์)(?:นี้|หน้า)|ภายใน(?!เวลา|กำหนด|ครอบครัว|บ้าน)|กองปราบ|ชมรม|(?:บริษัท|สำนัก|สำนักงาน)(?:ทนาย|กฎหมาย)|ศาล(?:ปกครอง|ทหาร|รัฐธรรมนูญ|ล้มละลาย|ภาษี|ทรัพย์สิน)/iu
 const named = /(?:กรม(?!ธรรม์)|คณะกรรมการ|สถาบัน|องค์การ|สภา(?!พ))[ก-๙]{0,6}/gu
 export function plainWords(text, law = '') {
-  const flat = String(text ?? '').normalize('NFKC').replace(/\p{Cf}/gu, '')
-  // "within" must be followed by a period the figure check can read.
-  const within = [...flat.matchAll(/ภายใน(.{0,12})/gu)].every(([, rest]) => figures(rest).pairs.size)
-  return !loose.test(flat) && within && [...String(text).matchAll(named)].every(([name]) => (offices + law).includes(name))
+  const flat = String(text ?? '').normalize('NFKC').replace(/\u0e4d\u0e32/gu, 'ำ').replace(/\p{Cf}/gu, '')
+  return !/\p{N}/u.test(flat) && !figures(flat).values.size && !loose.test(flat) && [...String(text).matchAll(named)].every(([name]) => (offices + law).includes(name))
 }
 
 /** The period and the quote come from the hand-checked table. Only a person's draft may reword the starting day. */
@@ -76,14 +76,12 @@ const blank = /\{([^{}]+)\}/gu
 /** `own` is true for the drafts a person writes and approves: their wording of the clock, timing and labels is kept. */
 export function buildCard(draft, loaded, own = false) {
   const allowed = loaded.filter((id) => Object.hasOwn(laws.sections, id))
-  // For the AI, all figures in a line must also stand together in one paragraph: 120 days never pairs with another paragraph's 400.
-  const checked = (text, ids, limit) => {
-    const flat = checkedText(text, ids, limit)
-    if (own || !flat) return flat
-    const rest = arabic(flat).replace(/(?:มาตรา|ม\.)\s*\d+(?:\/\d+)?/gu, ' ')
-    return plainWords(flat, lawOf(ids)) && lawOf(ids).split('\n').some((paragraph) => supported(rest, paragraph)) ? flat : ''
-  }
-  const place = Object.hasOwn(places, draft.place) ? places[draft.place] : places.justice
+  const checked = (text, ids, limit) => { const flat = checkedText(text, ids, limit); return own || plainWords(flat, lawOf(ids)) ? flat : '' }
+  // In danger, the first step is one of the safe ones, whatever was picked. Each step then goes only to an office that does it.
+  const step = own || !Object.hasOwn(actions, draft.action) ? null : steps[draft.danger]?.includes(draft.action) === false ? steps[draft.danger][0] : draft.action
+  const [words, ...theirs] = actions[step] ?? []
+  const chosen = theirs.length && !theirs.includes(draft.place) ? theirs[0] : draft.place
+  const place = Object.hasOwn(places, chosen) ? places[chosen] : places.justice
   const why = (draft.why ?? []).filter((w) => allowed.includes(w.section)).map((w) => ({ text: checked(w.text, [w.section], 260), section: w.section })).filter((w) => w.text).slice(0, 3)
   const cited = [...new Set(why.map((w) => w.section))]
   const pick = draft.deadline
@@ -108,13 +106,13 @@ export function buildCard(draft, loaded, own = false) {
     if (/[{}]/u.test(bare) || voice.test(text) || (!free && threat.test(text)) || names.some((name) => !clean(name, 40) || figures(name).values.size)) return ''
     return show(checked(bare, allowed, 300)) && text
   }
-  const words = own && draft.message
-  const message = words && { to: checked(words.to, allowed, 60), say: Boolean(words.say), lines: words.lines.map((text) => line(text, words.say || words.office)).filter(Boolean) }
+  const sent = own && draft.message
+  const message = sent && { to: checked(sent.to, allowed, 60), say: Boolean(sent.say), lines: sent.lines.map((text) => line(text, sent.say || sent.office)).filter(Boolean) }
   const list = (items, limit) => (items ?? []).map((item) => show(checked(item, allowed, limit))).filter(Boolean)
   // The largest line on the page carries no figure at all.
   // A person chose these sections for a reason, so the reader can open every one of them.
   if (own) for (const id of draft.law ?? []) if (allowed.includes(id) && !cited.includes(id)) cited.push(id)
-  const action = why.length && (own ? !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90)) : Object.hasOwn(actions, draft.action) && actions[draft.action])
+  const action = why.length && (own ? !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90)) : words)
   return {
     kind: 'answer',
     danger: Object.hasOwn(dangers, draft.danger) ? dangers[draft.danger] : [],
@@ -123,10 +121,11 @@ export function buildCard(draft, loaded, own = false) {
     place,
     deadline: due,
     police,
-    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : {}),
-    bring: list(draft.bring, 120).slice(0, 4),
+    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : { ifNot: Boolean(words && why.length) && ['write', 'talk', 'check'].includes(step) }),
+    // Someone living with violence is not sent back into the house for papers.
+    bring: own ? list(draft.bring, 120).slice(0, 4) : (draft.danger === 'violence' ? ['medical', 'threats'] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
     why,
-    changes: list(draft.changes, 220).slice(0, 4),
+    changes: own ? list(draft.changes, 220).slice(0, 4) : [],
     laws: cited.map((id) => {
       const { act, text } = laws.sections[id]
       return { id, label: label(id), act: laws.acts[act].name, text: text.replace(/^(?:มาตรา|ข้อ)\s*\S+\s*/u, ''), url: laws.acts[act].url, checked: laws.acts[act].checked }
