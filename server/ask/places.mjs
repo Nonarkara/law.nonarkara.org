@@ -41,7 +41,7 @@ export const actions = {
   ask: ['ถามเจ้าหน้าที่ก่อนตัดสินใจ'],
 }
 // In danger, only these first steps are offered, and the first replaces any other.
-export const steps = { violence: ['safe', 'report'], scam: ['bank', 'report'] }
+export const steps = { violence: ['safe'], scam: ['bank', 'report'] }
 
 export const papers = {
   id: 'บัตรประชาชน',
@@ -58,7 +58,7 @@ export const papers = {
   witness: 'ชื่อคนที่เห็นเหตุการณ์',
   medical: 'ใบรับรองแพทย์และใบเสร็จค่ารักษา',
   threats: 'ข้อความที่ขู่',
-  account: 'ชื่อบัญชีและลิงก์ของคนที่ทำ',
+  account: 'ชื่อบัญชีและลิงก์ของอีกฝ่าย',
   land: 'โฉนดหรือเอกสารที่ดิน',
   marriage: 'ทะเบียนสมรส',
   birth: 'สูติบัตรของลูก',

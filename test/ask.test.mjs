@@ -56,7 +56,8 @@ test('a card with nothing supported still sends the reader somewhere', () => {
   const card = buildCard(draft({ action: 'จ่าย 500 บาท', place: 'nowhere', deadline: null, why: [] }), loaded)
   assert.match(card.action, /^ติดต่อ/)
   assert.ok(card.place.name)
-  assert.equal(card.deadline, null)
+  // The one clock that rests on nobody's wording stays.
+  assert.equal(card.deadline.section, 'PC96')
 })
 
 const fake = (...replies) => {
@@ -139,7 +140,8 @@ test('every hand-checked time limit is one period in the law\'s exact words, and
 test('no section outside the table can give a deadline, and the model cannot word one', () => {
   for (const section of ['LPA124', 'LPA10', 'CCC560', 'RVA25', 'PC328']) {
     const card = buildCard(draft({ deadline: { section, from: 'ไม่ต้องรีบ' }, why: [{ text: 'นายจ้างต้องทำตามกฎหมาย', section: 'LPA124' }] }), withCompanions([section, 'LPA124']))
-    assert.equal(card.deadline, null, section)
+    // An offence brings the hand-checked three months, never a period of its own.
+    assert.equal(card.deadline?.section, section === 'PC328' ? 'PC96' : undefined, section)
   }
   assert.equal(buildCard(draft({ deadline: { section: 'PC96', from: 'ไม่ต้องรีบ' } }), loaded).deadline.from, limits.PC96[1])
 })
@@ -257,6 +259,15 @@ test('in danger the first step is a safe one, at an office that does it', () => 
   for (const [, ...theirs] of Object.values(actions)) assert.ok(theirs.every((id) => places[id]))
 })
 
+test('a dropped reason never takes the three months with it, or leaves a guessed period behind', () => {
+  const ids = withCompanions(['PC328', 'CCC420', 'CCC193/30']), over = { deadline: { section: 'CCC193/30' } }
+  const kept = buildCard(draft({ ...over, why: [{ text: 'คนที่ทำให้เสียหายต้องชดใช้', section: 'CCC420' }] }), ids)
+  assert.deepEqual([kept.deadline.count, kept.police.count, kept.police.unit], [10, 3, 'เดือน'])
+  const empty = buildCard(draft({ ...over, why: [] }), ids)
+  assert.deepEqual([empty.deadline.section, empty.police], ['PC96', null])
+  assert.equal(buildCard(draft({ ...over, why: [] }), ['CCC193/30']).deadline, null)
+})
+
 test('a second reading, blind to the question, removes a reason the law does not say', async () => {
   const two = { ...written, why: [...draft().why, { text: 'เจ้าของโพสต์ต้องลบโพสต์ให้ทันที', section: 'PC328' }] }
   const client = fake(pick, two, { true_lines: [1] })
@@ -267,7 +278,7 @@ test('a second reading, blind to the question, removes a reason the law does not
   await assert.rejects(answer(fake(pick, two, new Error('down')), 'ข้างบ้านด่าผมในเฟซบุ๊ก'))
   // Each step may notice a different danger. Both numbers stay, and violence decides the first step.
   const both = await answer(fake({ ...pick, danger: 'violence' }, { ...written, danger: 'injury' }, read), 'แฟนตีหัวแตก')
-  assert.deepEqual([both.danger.map((d) => d.phone), both.action], [['191', '1300', '1669'], actions.report[0]])
+  assert.deepEqual([both.danger.map((d) => d.phone), both.action], [['191', '1300', '1669'], actions.safe[0]])
 })
 
 test('someone in despair gets the helpline and no law, whichever step notices', async () => {

@@ -54,7 +54,7 @@ function checkedText(text, ids, limit) {
 // and the reader sees the numbers in the quoted law. Nor may they name a contact, a payment to someone or a loose deadline.
 // ponytail: a word list leaks. The second reading in engine.mjs is what checks the meaning.
 // NFKC turns look-alike letters (ｅｖｉｌ) into plain ones, but splits ำ, which is put back.
-const loose = /[a-z]|[ก-๙]{2,}\.[ก-๙]{2,}|(?:^|\s)[ก-ฮเ-ไ](?:\s[ก-ฮเ-ไ]){2}|(?<!ออน)ไลน์|เพจ|เว็บ|ดอท|ลิงก์|ลิ้งก์|คิวอาร์|สายด่วน|เบอร์|ทัก|แอด|เฟซ|เทเลแกรม|(?:โอน|ส่ง|วาง)เงิน.*(?:ก่อน|เจ้าหน้าที่|ตำรวจ|ทนาย)|(?:จ่าย|ชำระ).*(?:เจ้าหน้าที่|ตำรวจ|ทนาย)|ไม่มี(?:กำหนด|อายุความ|เวลาจำกัด)|ไม่จำกัดเวลา|ไม่หมดอายุ|(?:เมื่อไร|เมื่อไหร่|แค่ไหน)ก็ได้|ไม่ต้องรีบ|ไม่เป็นไร|ชนะแน่|คุณ(?:จะ|ต้อง)?ชนะ|พรุ่งนี้|มะรืน|สิ้น(?:เดือน|ปี)|(?:วัน|เดือน|ปี|สัปดาห์|อาทิตย์)(?:นี้|หน้า)|ภายใน(?!เวลา|กำหนด|ครอบครัว|บ้าน)|กองปราบ|ชมรม|(?:บริษัท|สำนัก|สำนักงาน)(?:ทนาย|กฎหมาย)|ศาล(?:ปกครอง|ทหาร|รัฐธรรมนูญ|ล้มละลาย|ภาษี|ทรัพย์สิน)/iu
+const loose = /[a-z]|[ก-๙]{2,}\.[ก-๙]{2,}|(?:^|\s)[ก-ฮเ-ไ](?:\s[ก-ฮเ-ไ]){2}|(?<!ออน)ไลน์|เพจ|เว็บ|ดอท|ลิงก์|ลิ้งก์|คิวอาร์|สายด่วน|เบอร์|ทัก(?!ท้วง|ษะ)|แอด|เฟซ|เทเลแกรม|(?:โอน|ส่ง|วาง)เงิน.*(?:ก่อน|เจ้าหน้าที่|ตำรวจ|ทนาย)|(?:จ่าย|ชำระ)(?:เงิน)?ให้.*(?:เจ้าหน้าที่|ตำรวจ|ทนาย)|ไม่มี(?:กำหนด|อายุความ|เวลาจำกัด)|ไม่จำกัดเวลา|ไม่หมดอายุ|(?:เมื่อไร|เมื่อไหร่|แค่ไหน)ก็ได้|ไม่ต้องรีบ|ไม่เป็นไร|(?:ชนะ|ผิด)แน่|ไม่เสียสิทธิ|ไม่ต้องไปศาล|คุณ(?:จะ|ต้อง)?ชนะ|พรุ่งนี้|มะรืน|สิ้น(?:เดือน|ปี)|(?:วัน|เดือน|ปี|สัปดาห์|อาทิตย์)(?:นี้|หน้า)|ภายใน(?!เวลา|กำหนด|ครอบครัว|บ้าน)|กองปราบ|ชมรม|(?:บริษัท|สำนัก|สำนักงาน)(?:ทนาย|กฎหมาย)|ศาล(?:ปกครอง|ทหาร|รัฐธรรมนูญ|ล้มละลาย|ภาษี|ทรัพย์สิน)/iu
 const named = /(?:กรม(?!ธรรม์)|คณะกรรมการ|สถาบัน|องค์การ|สภา(?!พ))[ก-๙]{0,6}/gu
 export function plainWords(text, law = '') {
   const flat = String(text ?? '').normalize('NFKC').replace(/\u0e4d\u0e32/gu, 'ำ').replace(/\p{Cf}/gu, '')
@@ -85,9 +85,11 @@ export function buildCard(draft, loaded, own = false) {
   const why = (draft.why ?? []).filter((w) => allowed.includes(w.section)).map((w) => ({ text: checked(w.text, [w.section], 260), section: w.section })).filter((w) => w.text).slice(0, 3)
   const cited = [...new Set(why.map((w) => w.section))]
   const pick = draft.deadline
-  let due = pick && allowed.includes(pick.section) && Object.hasOwn(limits, pick.section) ? deadline(pick.section, own ? pick.from : undefined) : null
+  // With no reason left under it, a period the AI picked is a guess.
+  let due = pick && (own || why.length) && allowed.includes(pick.section) && Object.hasOwn(limits, pick.section) ? deadline(pick.section, own ? pick.from : undefined) : null
   // The police have their own, shorter clock. It is always shown, beside a longer one if there is one.
-  const crime = cited.some((id) => compoundable.has(id)) && due?.section !== 'PC96' ? deadline('PC96', `ถ้าจะแจ้งความ ${limits.PC96[1]}`) : null
+  // For the AI it rests on every law it was given, so a dropped reason cannot take the clock away with it.
+  const crime = (own ? cited : allowed).some((id) => compoundable.has(id)) && due?.section !== 'PC96' ? deadline('PC96', `ถ้าจะแจ้งความ ${limits.PC96[1]}`) : null
   const police = due ? crime : null
   due ??= crime
   for (const limit of [due, police]) if (limit && !cited.includes(limit.section)) cited.push(limit.section)
@@ -121,7 +123,7 @@ export function buildCard(draft, loaded, own = false) {
     place,
     deadline: due,
     police,
-    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : { ifNot: Boolean(words && why.length) && ['write', 'talk', 'check'].includes(step) }),
+    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : { ifNot: Boolean(words && why.length) && ['write', 'talk'].includes(step) }),
     // Someone living with violence is not sent back into the house for papers.
     bring: own ? list(draft.bring, 120).slice(0, 4) : (draft.danger === 'violence' ? ['medical', 'threats'] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
     why,
