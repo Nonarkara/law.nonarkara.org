@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { answersToApprove, lastStep, lessonsToApprove, pages } from '../deploy/pages.mjs'
 import { dangers, places } from '../server/ask/places.mjs'
-import { lastDay } from '../site/card.js'
+import { cardHtml, lastDay } from '../site/card.js'
 
 const text = (files, name) => files.get(name).toString()
 const everything = [...answersToApprove(), ...lessonsToApprove()]
@@ -107,8 +107,12 @@ test('the box on the reader\'s device says where the question goes, and knows on
   assert.doesNotMatch(home, /Anthropic|ต่างประเทศ/)
   assert.ok(home.includes(one.slug) && !home.includes(two.slug) && !home.includes(two.question))
   const ai = text(pages({ approved: approve([one]), questions: true }), 'index.html')
-  assert.match(ai, /คำถามจะส่งให้ AI ในต่างประเทศ/)
+  // Open or closed, the first button only looks on the device. Sending is its own button, with its own sentence.
+  assert.match(ai, /ยังไม่ส่งไปไหน/)
+  assert.match(ai, /คำถามจะถูกส่งไปต่างประเทศ[^<]*<\/p>\s*<button type="button" id="ask-ai">/)
   assert.match(ai, /Anthropic/)
+  assert.ok(ai.includes(`"slug":"${one.slug}"`) && !ai.includes(two.slug))
+  assert.doesNotMatch(home, /id="send"|<!-- /)
 })
 
 test('every answer but one carries a message; a shared phone gets none for violence at home', () => {
@@ -133,4 +137,14 @@ test('a story gives no number that its answer or the checked phone list does not
     for (const [who, line] of story.panels) if (who !== 'ดร.นน') assert.doesNotMatch(line, /ผม|ครับ/, story.id)
   }
   for (const a of answers) if (a.lesson) assert.ok(lessonsToApprove().some((s) => s.id === `lessons/${a.lesson}`), a.lesson)
+})
+
+test('a live answer says AI wrote it and never puts its words in Dr Non\'s mouth; an approved one does neither', () => {
+  const [{ question, card }] = answersToApprove()
+  const live = cardHtml(question, { ...card, ai: true }), ready = cardHtml(question, card)
+  assert.match(live, /AI เขียนคำตอบนี้[^<]*ยังไม่มีคนตรวจ/)
+  assert.doesNotMatch(live, /dr-non/)
+  assert.ok(live.includes(card.why[0].text.slice(0, 10)))
+  assert.doesNotMatch(ready, /AI เขียน/)
+  assert.match(ready, /dr-non-explains/)
 })

@@ -44,12 +44,13 @@ function lawHtml(law, quote) {
   return `<h3>${esc(law.label)}</h3><p>${esc(law.act)}</p><blockquote>${marked.split('\n').map((line) => `<p>${line}</p>`).join('')}</blockquote><p><a href="${site(law.url)}" rel="noreferrer">ดูฉบับทางการ</a> ตรวจเมื่อ ${day}</p>`
 }
 
+// `ai` marks a live answer: it says who wrote it, and Dr Non is not drawn saying words nobody has checked.
 export function cardHtml(question, card, lesson) {
   const { deadline: due } = card
   return `<article class="answer" data-hierarchy>
 ${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
 <p class="asked">${esc(question)}</p>
-<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place, card.ifNot ? 'ถ้าไม่สำเร็จ ไปที่ ' : '')}${card.message ? `<p class="jump"><a href="#message">${card.message.say ? (card.message.to.startsWith('โทรถาม') ? esc(card.message.to.split(' ')[0]) : card.message.to.includes('โทร') ? 'ดูคำพูดตอนโทร' : 'ดูคำที่พูดได้เลย') : 'ดูข้อความพร้อมใช้'} ↓</a></p>` : ''}</div>
+${card.ai ? '<p class="by-ai">AI เขียนคำตอบนี้จากกฎหมายที่แสดงข้างล่าง ยังไม่มีคนตรวจ อ่านกฎหมายหรือถามเจ้าหน้าที่ก่อนทำตาม</p>\n' : ''}<div class="do"><h1 data-rank="1" tabindex="-1">${phrases(card.action)}</h1>${placeHtml(card.place, card.ifNot ? 'ถ้าไม่สำเร็จ ไปที่ ' : '')}${card.message ? `<p class="jump"><a href="#message">${card.message.say ? (card.message.to.startsWith('โทรถาม') ? esc(card.message.to.split(' ')[0]) : card.message.to.includes('โทร') ? 'ดูคำพูดตอนโทร' : 'ดูคำที่พูดได้เลย') : 'ดูข้อความพร้อมใช้'} ↓</a></p>` : ''}</div>
 <div class="facts">
 <section class="when">${due
     ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">${esc(card.within ?? '')}ภายใน ${due.count}&nbsp;${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output data-cue>${cue}</output></p>`}`
@@ -57,7 +58,7 @@ ${dangerHtml(card.danger?.filter(({ phone }) => phone !== card.place.phone))}
 ${card.bring.length ? `<section class="bring"><h2>${card.note ? 'จดไว้' : 'เอาไปด้วย'}</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
 </div>
 ${card.message ? messageHtml(card.message) : ''}
-${card.why.length ? `<section class="why"><div class="speaks"><img src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย"><div><h2>เพราะอะไร</h2><p>${esc(card.why[0].text)}</p></div></div>${card.why.slice(1).map((w) => `<p>${esc(w.text)}</p>`).join('')}</section>` : ''}
+${card.why.length ? `<section class="why">${card.ai ? `<h2>เพราะอะไร</h2><p>${esc(card.why[0].text)}</p>` : `<div class="speaks"><img src="/dr-non-explains.webp" width="320" height="289" alt="ดร.นนชี้นิ้ว กำลังอธิบาย"><div><h2>เพราะอะไร</h2><p>${esc(card.why[0].text)}</p></div></div>`}${card.why.slice(1).map((w) => `<p>${esc(w.text)}</p>`).join('')}</section>` : ''}
 ${lesson ? `<p class="lesson"><a href="${esc(lesson.href)}">อ่านเรื่องสั้น: ${esc(lesson.title)}</a></p>` : ''}
 ${card.changes.length ? `<details><summary>อะไรทำให้คำตอบเปลี่ยน</summary>${items(card.changes)}</details>` : ''}
 ${card.laws.length ? `<details class="law"><summary>อ่านกฎหมายที่ใช้ตอบ (${card.laws.length})</summary>${card.laws.map((law) => lawHtml(law, due?.section === law.id && due.quote)).join('')}</details>` : ''}

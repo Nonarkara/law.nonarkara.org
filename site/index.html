@@ -26,12 +26,18 @@
       <form id="question-form" data-rank="2">
         <textarea enterkeyhint="search" id="question" rows="3" maxlength="1000" autocomplete="off" aria-labelledby="question-title" aria-describedby="question-note" placeholder="เช่น ลาออกแล้วบริษัทไม่จ่ายเงินเดือนงวดสุดท้าย"></textarea>
         <button type="submit" id="ask">ถาม</button>
-        <p id="question-note">อย่าใส่ชื่อหรือเลขบัตร คำถามจะส่งให้ AI ในต่างประเทศ</p>
+        <p id="question-note">คำถามไม่ถูกส่งออกจากเครื่องนี้</p>
       </form>
       <!-- urgent -->
       <div class="ready">
         <p id="question-status" role="status"></p>
         <ul id="found"></ul>
+        <!-- send -->
+        <div id="send" hidden>
+          <p>ถ้ายังไม่ตรงกับเรื่องของคุณ ให้ AI อ่านกฎหมายแล้วตอบได้ คำถามจะถูกส่งไปต่างประเทศ อย่าใส่ชื่อหรือเลขบัตร</p>
+          <button type="button" id="ask-ai">ส่งให้ AI ตอบ</button>
+        </div>
+        <!-- /send -->
       </div>
       <!-- ready-answers -->
     </section>
@@ -81,7 +87,7 @@
     <!-- privacy -->
     <details class="privacy">
       <summary>คำถามของคุณไปไหนบ้าง</summary>
-      <p>เมื่อกดถาม คำถามจะถูกส่งไปให้ AI ของบริษัท Anthropic ในต่างประเทศช่วยตอบ บริษัทอาจเก็บไว้ถึง 30 วัน เว็บนี้ไม่เก็บคำถามของคุณ</p>
+      <p>ปุ่มถามค้นในเครื่องนี้เท่านั้น เมื่อกดส่งให้ AI ตอบ คำถามจะถูกส่งไปให้ AI ของบริษัท Anthropic ในต่างประเทศช่วยตอบ บริษัทอาจเก็บไว้ถึง 30 วัน เว็บนี้ไม่เก็บคำถามของคุณ</p>
     </details>
     <!-- /privacy -->
   </main>

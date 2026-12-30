@@ -36,7 +36,7 @@ export function pages({ target = 'public', approved = approvals(), questions = N
   const story = (slug) => stories.filter((s) => s.slug === slug).map((s) => ({ href: `/l/${s.slug}`, title: s.title }))[0]
   const home = read('site/index.html')
   const list = (some) => `<ul>${some.map((a) => `<li><a href="/a/${a.slug}">${esc(a.question)}</a></li>`).join('')}</ul>`
-  // With the AI closed, the reader's own device finds the closest approved answer.
+  // The reader's own device finds the closest approved answer. 'enabled' adds a button that sends the question to the AI.
   const mode = questions ? 'enabled' : answers.length ? 'local' : 'disabled'
   const first = first10.map((slug) => answers.find((a) => a.slug === slug)).filter(Boolean)
   const rest = answers.filter((a) => !first.includes(a))
@@ -66,8 +66,9 @@ export function pages({ target = 'public', approved = approvals(), questions = N
     .replace('<!-- ready-answers -->', () => ready).replace('<!-- urgent -->', () => urgentHtml(dangers))
     .replace('<!-- lessons -->', () => (stories.length ? `<details class="stories"><summary>อ่านเรื่องสั้น ${stories.length} เรื่อง</summary><ul>${stories.map((s) => `<li><a href="/l/${s.slug}">${esc(s.title)}</a></li>`).join('')}</ul></details>${questions ? `<script type="application/json" id="lessons">${JSON.stringify(bySection).replaceAll('<', '\\u003c')}</script>` : ''}` : '')).replace('data-questions="disabled"', `data-questions="${mode}"`)
     .replace(/ *<!-- privacy -->[\s\S]*<!-- \/privacy -->\n/, (fold) => (questions ? fold : ''))
-    .replace(/(<p id="question-note">)[^<]*/, (note, start) => (mode === 'local' ? `${start}คำถามไม่ถูกส่งออกจากเครื่องนี้` : note))
-    .replace('</main>', () => (mode === 'local' ? `<script type="application/json" id="answers">${JSON.stringify({ answers: answers.map(({ slug, question }) => ({ slug, question })), dangers }).replaceAll('<', '\\u003c')}</script>\n  </main>` : '</main>'))
+    .replace(/(<p id="question-note">)[^<]*/, (note, start) => (questions ? `${start}กดถามแล้วหาคำตอบในเครื่องนี้ก่อน ยังไม่ส่งไปไหน` : note))
+    .replace(/ *<!-- send -->\n([\s\S]*) *<!-- \/send -->\n/, (_, box) => (questions ? box : ''))
+    .replace('</main>', () => (mode !== 'disabled' ? `<script type="application/json" id="answers">${JSON.stringify({ answers: answers.map(({ slug, question }) => ({ slug, question })), dangers }).replaceAll('<', '\\u003c')}</script>\n  </main>` : '</main>'))
     .replace(/<h1 id="question-title" data-rank="1">[^<]*<\/h1>/, () => `<h1 id="question-title" data-rank="1">${headline}</h1>`)
     .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(headline)} · สิทธิในชีวิตจริง</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(homeAbout)}`))

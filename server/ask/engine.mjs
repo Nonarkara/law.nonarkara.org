@@ -9,8 +9,9 @@ const model = 'claude-opus-5-6'
 // US dollars per token for claude-opus-5-6: input, output, cache write, cache read (checked 2026-12-25).
 const price = { input_tokens: 4e-6, output_tokens: 20e-6, cache_creation_input_tokens: 5e-6, cache_read_input_tokens: 0.2e-6 }
 // If a second model had to finish the reply, each attempt is listed in `iterations` and each is billed.
+// ponytail: that model costs up to 2.5 times as much per token, so it is counted at 2.5 and never undercounted.
 export const cost = (usage) => (usage?.iterations?.length ? usage.iterations : [usage]).reduce((total, part) =>
-  Object.entries(price).reduce((sum, [key, rate]) => sum + (part?.[key] ?? 0) * rate, total), 0)
+  Object.entries(price).reduce((sum, [key, rate]) => sum + (part?.[key] ?? 0) * rate * (part?.type === 'fallback_message' ? 2.5 : 1), total), 0)
 
 const text = { type: 'string' }
 const texts = { type: 'array', items: text }
@@ -102,5 +103,5 @@ export async function answer(client, question, { signal, spend = () => {} } = {}
     draft = await call(client, { system: draftPrompt, schema: draftSchema, content: `${asked}\n\n<law>\n${lawText(ids)}\n</law>\n\n${marked || 'No given section is marked TIME LIMIT.'}`, effort: 'medium', maxTokens: 8000, signal, spend })
   } catch (error) { throw Object.assign(error, { danger }) } // the emergency numbers must survive a failed answer
   const card = buildCard({ ...draft, deadline: { section: draft.deadline } }, ids)
-  return { ...card, danger: card.danger.length ? card.danger : danger }
+  return { ...card, ai: true, danger: card.danger.length ? card.danger : danger }
 }

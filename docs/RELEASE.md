@@ -13,7 +13,9 @@ To revert, check out the last good commit and run the same steps. To take one pa
 
 ## Live answers
 
-They stay closed until both exist: the key, entered by the owner with `wrangler secret put ANTHROPIC_API_KEY`, and a daily limit above 0 in `wrangler.toml` (`DAILY_DOLLARS`). The box appears as soon as a limit above 0 is released, so enter the key first. Set `DAILY_DOLLARS` to the monthly limit divided by 31. Setting it to `"0"` and releasing closes the box again.
+They stay closed until both exist: the key, entered by the owner with `wrangler secret put ANTHROPIC_API_KEY`, and a daily limit above 0 in `wrangler.toml` (`DAILY_DOLLARS`). The question box always looks on the reader's own device first. The button that sends a question to the AI appears as soon as a limit above 0 is released, so enter the key first. A question holds $0.60 while it runs, so a daily limit under $0.60 answers nothing. Set `DAILY_DOLLARS` to the monthly limit divided by 31. Setting it to `"0"` and releasing closes the box again.
+
+Try the real AI before opening it, and after any change to `server/ask/`: `node scripts/try-live.mjs <questions.json> <most dollars> <out.json>`, then have someone who did not write the change judge every answer against its quoted law.
 
 A question goes to Anthropic's API, which may keep it for up to 30 days. This site stores no question and no address, only a daily scrambled visitor count and the day's spending.
 
