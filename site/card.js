@@ -23,6 +23,7 @@ function messageHtml({ to, say, lines }) {
 /** A story page: read it, look at the two papers, try the questions, then go to the real answer. */
 export function lessonHtml(lesson, next) {
   return `<article class="story" data-hierarchy>
+${dangerHtml(lesson.danger)}
 <div class="opening${lesson.art ? '' : ' plain'}"><div><h1 data-rank="1">${phrases(lesson.title)}</h1><p data-rank="2">${esc(lesson.prompt)}</p></div>${lesson.art ? `<img src="/lessons/${esc(lesson.art)}" width="508" height="508" alt="${esc(lesson.alt)}">` : ''}
 <dl class="talk">${lesson.panels.map(([who, line]) => `<div><dt>${esc(who)}</dt><dd>${esc(line)}</dd></div>`).join('')}</dl></div>
 <section><h2>${esc(lesson.propTitle)}</h2><dl class="papers">${lesson.props.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { answersToApprove, lessonsToApprove, pages } from '../deploy/pages.mjs'
+import { answersToApprove, lastStep, lessonsToApprove, pages } from '../deploy/pages.mjs'
+import { dangers, places } from '../server/ask/places.mjs'
 import { lastDay } from '../site/card.js'
 
 const text = (files, name) => files.get(name).toString()
@@ -117,4 +118,19 @@ test('every answer but one carries a message; a shared phone gets none for viole
 
 test('the emergency numbers are on the question page before anything is typed', () => {
   for (const approved of [{}, approve(everything)]) for (const n of ['191', '1669', '1441', '1323']) assert.ok(text(pages({ approved, questions: false }), 'index.html').includes(`href="tel:${n}"`), n)
+})
+
+test('a story gives no number that its answer or the checked phone list does not hold, and links to an answer that exists', () => {
+  const answers = answersToApprove(), phones = JSON.stringify([places, dangers])
+  for (const story of lessonsToApprove()) {
+    const linked = answers.filter((a) => a.slug === story.next || a.lesson === story.slug)
+    if (story.next && !story.next.startsWith('place:')) assert.ok(answers.some((a) => a.slug === story.next), story.id)
+    if (story.next?.startsWith('place:')) assert.ok(places[story.next.slice(6)], story.id)
+    if (linked.length) assert.match(lastStep(story, answers) ?? '', /href="\/a\//, story.id)
+    const known = new Set((phones + JSON.stringify(linked.map((a) => a.card))).match(/\d+/g))
+    const advice = [story.shortcut, ...story.panels.filter(([who]) => who === 'ดร.นน').map(([, line]) => line), ...story.practice.flatMap((task) => [task.options[task.correct][0], ...task.options.map(([, reply]) => reply)])].join(' ')
+    for (const number of advice.match(/\d+/g) ?? []) assert.ok(known.has(number), `${story.id}: ${number}`)
+    for (const [who, line] of story.panels) if (who !== 'ดร.นน') assert.doesNotMatch(line, /ผม|ครับ/, story.id)
+  }
+  for (const a of answers) if (a.lesson) assert.ok(lessonsToApprove().some((s) => s.id === `lessons/${a.lesson}`), a.lesson)
 })

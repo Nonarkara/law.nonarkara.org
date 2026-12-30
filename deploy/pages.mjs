@@ -19,8 +19,15 @@ const seal = ({ question, card }) => digest({ question, card: { ...card, laws: c
 export const answersToApprove = () => readyAnswers().map((answer) => ({ ...answer, id: `answers/${answer.slug}`, digest: seal(answer) }))
 
 const lessons = JSON.parse(read('content/lessons/lessons.json'))
-export const lessonsToApprove = () => lessons.map((lesson) => ({ ...lesson, slug: lesson.id, id: `lessons/${lesson.id}`,
+export const lessonsToApprove = () => lessons.map((lesson) => ({ ...lesson, danger: lesson.danger?.flatMap((kind) => dangers[kind]) })).map((lesson) => ({ ...lesson, slug: lesson.id, id: `lessons/${lesson.id}`,
   digest: digest([lesson, lesson.art && createHash('sha256').update(readFileSync(at(`content/lessons/${lesson.art}`))).digest('hex')]) }))
+
+/** A story ends at the office that helps, or at the answer it belongs to. */
+export function lastStep(story, answers) {
+  if (story.next?.startsWith('place:')) return placeHtml(places[story.next.slice(6)])
+  const answer = answers.find((a) => (story.next ? a.slug === story.next : a.lesson === story.slug))
+  return answer && `<p><a href="/a/${answer.slug}">ดูคำตอบ: ${esc(answer.question)}</a></p>`
+}
 
 export function pages({ target = 'public', approved = approvals(), questions = Number(/^DAILY_DOLLARS = "([\d.]+)"/m.exec(read('wrangler.toml'))?.[1]) > 0 } = {}) {
   const allowed = (item) => target === 'preview' || approved[item.id]?.digest === item.digest
@@ -66,9 +73,7 @@ export function pages({ target = 'public', approved = approvals(), questions = N
     .replace(/(<meta name="description" content=")[^"]*/, (_, start) => `${start}${esc(homeAbout)}`))
   for (const a of answers) out.set(`a/${a.slug}.html`, page(a.question, a.card.action, cardHtml(a.question, a.card, story(a.lesson))))
   for (const s of stories) {
-    const place = s.next?.startsWith('place:') && places[s.next.slice(6)]
-    const answer = answers.find((a) => (s.next ? a.slug === s.next : a.lesson === s.slug))
-    out.set(`l/${s.slug}.html`, page(s.title, s.prompt, lessonHtml(s, place ? placeHtml(place) : answer && `<p><a href="/a/${answer.slug}">ดูคำตอบ: ${esc(answer.question)}</a></p>`)))
+    out.set(`l/${s.slug}.html`, page(s.title, s.prompt, lessonHtml(s, lastStep(s, answers))))
     if (s.art) out.set(`lessons/${s.art}`, readFileSync(at(`content/lessons/${s.art}`)))
   }
   return out

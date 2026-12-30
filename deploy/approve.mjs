@@ -5,7 +5,7 @@
 //   node deploy/approve.mjs --withdraw answers/fired-suddenly
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { cardHtml, lessonHtml } from '../site/card.js'
-import { answersToApprove, approvals, lessonsToApprove, pages } from './pages.mjs'
+import { answersToApprove, approvals, lastStep, lessonsToApprove, pages } from './pages.mjs'
 
 const [flag, ...args] = process.argv.slice(2)
 const file = new URL('../content/approvals.json', import.meta.url)
@@ -26,13 +26,15 @@ if (flag) writeFileSync(file, JSON.stringify(approved, null, 1) + '\n')
 const state = ({ id, digest }) => (!digest ? '' : approved[id]?.digest === digest ? '✓ ' : approved[id] ? 'แก้หลังอนุมัติ ต้องดูใหม่ ' : '')
 const row = (item, title, body) => `<details><summary>${state(item)}${title}</summary>${body}</details>`
 // What still waits for a decision is shown in full; what is already approved is folded below it.
-const now = answers.filter((a) => state(a) !== '✓ '), done = answers.filter((a) => !now.includes(a))
-const main = `<main class="frame review"><h1>อ่านก่อนเผยแพร่</h1>${now.length ? `<p>คำตอบ ${now.length} เรื่องที่รอคุณอนุมัติ ตามที่ผู้อ่านจะเห็น ตอนนี้ยังไม่มีใครเห็น</p>
-<p>อ่านจบแล้วตอบในแชตว่า “อนุมัติทั้ง ${now.length} เรื่อง” หรือบอกเลขเรื่องที่อยากแก้ และแก้เป็นอะไร</p>` : '<p>คุณอนุมัติคำตอบครบทุกเรื่องแล้ว</p>'}
-<nav id="list"><ol>${now.map((a) => `<li><a href="#${a.slug}">${state(a)}${a.question}</a></li>`).join('')}</ol></nav>
-${now.map((a, i) => `<section class="approve" id="${a.slug}"><p>${state(a)}เรื่องที่ ${i + 1} จาก ${now.length}</p>${cardHtml(a.question, a.card).replace('href="#message"', `href="#message-${a.slug}"`).replace('id="message"', `id="message-${a.slug}"`).replace('<details><summary>อะไรทำให้คำตอบเปลี่ยน', '<details open><summary>อะไรทำให้คำตอบเปลี่ยน')}<p><a href="#list">กลับไปรายการ</a></p></section>`).join('')}
-<h2>เรื่องอื่น</h2>${row({ id: '' }, `คำตอบที่อนุมัติแล้ว ${done.length} เรื่อง`, done.map((a) => row(a, `${a.question} → ${a.card.action}`, cardHtml(a.question, a.card))).join(''))}
-${row({ id: '' }, `เรื่องสั้น ${lessons.length} เรื่อง ไว้รอบหน้า`, lessons.map((l) => row(l, l.title, lessonHtml(l))).join(''))}</main>`
+const shown = (a) => (a.card ? cardHtml(a.question, a.card).replace('href="#message"', `href="#message-${a.slug}"`).replace('id="message"', `id="message-${a.slug}"`).replace('<details><summary>อะไรทำให้คำตอบเปลี่ยน', '<details open><summary>อะไรทำให้คำตอบเปลี่ยน')
+  : lessonHtml(a, lastStep(a, answers)).replaceAll('<details>', '<details open>'))
+const name = (a) => a.question ?? a.title
+const now = all.filter((a) => state(a) !== '✓ '), done = all.filter((a) => !now.includes(a))
+const main = `<main class="frame review"><h1>อ่านก่อนเผยแพร่</h1>${now.length ? `<p>${now.length} เรื่องที่รอคุณอนุมัติ ตามที่ผู้อ่านจะเห็น ตอนนี้ยังไม่มีใครเห็น</p>
+<p>อ่านจบแล้วตอบในแชตว่า “อนุมัติทั้ง ${now.length} เรื่อง” หรือบอกเลขเรื่องที่อยากแก้ และแก้เป็นอะไร</p>` : '<p>คุณอนุมัติครบทุกเรื่องแล้ว</p>'}
+<nav id="list"><ol>${now.map((a) => `<li><a href="#${a.slug}">${state(a)}${name(a)}</a></li>`).join('')}</ol></nav>
+${now.map((a, i) => `<section class="approve" id="${a.slug}"><p>${state(a)}เรื่องที่ ${i + 1} จาก ${now.length}</p>${shown(a)}<p><a href="#list">กลับไปรายการ</a></p></section>`).join('')}
+<h2>อนุมัติแล้ว ${done.length} เรื่อง</h2>${done.map((a) => row(a, name(a), a.card ? cardHtml(a.question, a.card) : lessonHtml(a, lastStep(a, answers)))).join('')}</main>`
 mkdirSync(new URL('../.preview-site/', import.meta.url), { recursive: true })
 writeFileSync(new URL('../.preview-site/approve.html', import.meta.url), pages({ target: 'preview' }).get('404.html').toString()
   .replace(/<title>[^<]*/, '<title>อ่านก่อนเผยแพร่').replace(/data-questions="\w+"/, 'data-questions="disabled"')
