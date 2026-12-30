@@ -39,6 +39,8 @@ const unread = new RegExp([
   '[^\\P{N}0-9๐-๙]', `${word}(?:กว่า|[^ก-๙\\w]{1,3})${unit}`, `(?:หนึ่ง)?ใน(?:สาม|สี่|ห้า)(?!${unit})`, 'ทศวรรษ|ไตรมาส|ครึ่งหนึ่ง|ครึ่งนึง',
   '(?:เป็น|หลัก|หลาย)(?:สิบ|ร้อย|พัน|หมื่น|แสน|ล้าน)', `[a-z]+\\s*${unit}`, 'section|(?:day|week|month|year|hour|baht|percent)s?\\b',
   `(?:มาตรา|ม\\.?)\\s*(?:${word}|[0-9๐-๙])`, '[0-9๐-๙]\\s+[0-9๐-๙]', `${word}\\s+${word}`,
+  // Digits read out one by one are a phone number: หนึ่งหกเจ็ดเก้า.
+  '(?:หนึ่ง|สอง|สาม|สี่|ห้า(?![มง])|หก|เจ็ด|แปด|เก้า){3,}',
 ].join('|'), 'iu')
 // Penalties are never a reader's figure, and neither are the law's own paragraph and section numbers.
 const facts = (law) => arabic(law).replace(/^\d+\.\d+ /gmu, ' ').replace(new RegExp(`(?:จำคุก|ปรับ)(?:ไม่เกิน|ตั้งแต่|กว่า)?\\s*(?:${word}+|\\d+)\\s*${unit}(?:ถึง(?:${word}+|\\d+)${unit})?`, 'gu'), ' ').replace(/มาตรา\s*\d+(?:\/\d+)?|ข้อ\s*\d+|\(\d+(?:\/\d+|\s*ทวิ)?\s*\)/gu, ' ').replace(new RegExp(`วรรค${word}+`, 'gu'), ' ')

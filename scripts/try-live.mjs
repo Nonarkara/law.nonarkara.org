@@ -12,7 +12,7 @@ if (!out || !(Number(most) > 0)) {
   console.error('Usage: node scripts/try-live.mjs <questions.json> <most dollars> <out.json>')
   process.exit(1)
 }
-const client = new Anthropic({ maxRetries: 1 }), results = []
+const client = new Anthropic({ maxRetries: 0 }), results = []
 let total = 0
 for (const { q, ...about } of JSON.parse(readFileSync(file, 'utf8'))) {
   if (total + worstCase > Number(most)) { console.log('stopped before the limit'); break }
@@ -21,7 +21,7 @@ for (const { q, ...about } of JSON.parse(readFileSync(file, 'utf8'))) {
   try { reply = await answer(client, q, { signal: AbortSignal.timeout(75_000), spend: (d) => { dollars += d } }) } catch (error) {
     reply = { failed: `${error.name} ${error.status ?? error.message}`.slice(0, 120) }
     // An interrupted call has an unknown bill, so it counts as the most it can be.
-    if (!(error instanceof EngineError || error.status >= 400)) dollars = worstCase
+    if (!(error instanceof EngineError || (error.status >= 400 && error.status < 500))) dollars = worstCase
   }
   total += dollars
   results.push({ q, ...about, seconds: Math.round((Date.now() - start) / 1000), dollars, reply })

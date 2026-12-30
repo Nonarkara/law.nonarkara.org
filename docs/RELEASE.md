@@ -17,7 +17,7 @@ They stay closed until both exist: the key, entered by the owner with `wrangler 
 
 Try the real AI before opening it, and after any change to `server/ask/`: `node scripts/try-live.mjs <questions.json> <most dollars> <out.json>`, then have someone who did not write the change judge every answer against its quoted law.
 
-A question goes to Anthropic's API, which may keep it for up to 30 days. This site stores no question and no address, only a daily scrambled visitor count and the day's spending.
+A question goes to Anthropic's API, which may keep it for up to 30 days, or up to 2 years if its safety system flags it. This site stores no question and no address, only a daily scrambled visitor count and the day's spending.
 
 ## Weekly checks
 

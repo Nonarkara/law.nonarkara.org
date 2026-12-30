@@ -3,7 +3,7 @@
 import acts from './laws.json' with { type: 'json' }
 import notices from './notices.json' with { type: 'json' }
 import { limits } from './limits.mjs'
-import { places, dangers } from './places.mjs'
+import { actions, dangers, places } from './places.mjs'
 import { arabic, figures, supported } from './figures.mjs'
 
 // Notices are copied by hand from the Royal Gazette: the Council of State database that laws.json is built from does not hold them.
@@ -40,7 +40,7 @@ const clean = (text, limit) => {
 
 const lawOf = (ids) => ids.map((id) => laws.sections[id].text).join('\n')
 /** Text survives only if its figures, any section it names and any office it names are in the law or on our list. */
-function checked(text, ids, limit) {
+function checkedText(text, ids, limit) {
   const flat = clean(text, limit)
   const numbers = new Set(ids.map((id) => laws.sections[id].number))
   let ok = Boolean(flat)
@@ -48,6 +48,17 @@ function checked(text, ids, limit) {
   const law = lawOf(ids)
   for (const [name] of flat.matchAll(/(?:ศูนย์|สำนักงาน|มูลนิธิ|สมาคม|กระทรวง)[ก-๙]{0,6}/gu)) if (!(offices + law).includes(name)) ok = false
   return ok && supported(rest, law) ? flat : ''
+}
+
+// What a person's draft may say after they approve it, but the AI may not: contacts, payments and loose deadlines.
+// NFKC turns look-alike letters (ｅｖｉｌ) into plain ones. It would also split ำ, so it is only read, never shown.
+const loose = /[a-z]|ไลน์|เพจ|เว็บ|ดอท|ลิงก์|ลิ้งก์|คิวอาร์|สายด่วน|เบอร์|(?:โอน|จ่าย|ชำระ|วางเงิน).*(?:ก่อน|เจ้าหน้าที่|ตำรวจ)|ไม่มีกำหนด|ไม่มีอายุความ|ไม่หมดอายุ|เมื่อ(?:ไร|ไหร่|ไหร)ก็ได้|ไม่ต้องรีบ|พรุ่งนี้|มะรืน|(?:วัน|เดือน|ปี|สัปดาห์|อาทิตย์)(?:นี้|หน้า)|ทนายความ?ชื่อ|(?:บริษัท|สำนัก|สำนักงาน)(?:ทนาย|กฎหมาย)|ศาล(?:ปกครอง|ทหาร|รัฐธรรมนูญ|ล้มละลาย|ภาษี|ทรัพย์สิน)/iu
+const named = /(?:กรม(?!ธรรม์)|คณะกรรมการ|สถาบัน|องค์การ|สภา(?!พ))[ก-๙]{0,6}/gu
+export function plainWords(text, law = '') {
+  const flat = String(text ?? '').normalize('NFKC').replace(/\p{Cf}/gu, '')
+  // "within" must be followed by a period the figure check can read.
+  const within = [...flat.matchAll(/ภายใน(.{0,12})/gu)].every(([, rest]) => figures(rest).pairs.size)
+  return !loose.test(flat) && within && [...String(text).matchAll(named)].every(([name]) => (offices + law).includes(name))
 }
 
 /** The period and the quote come from the hand-checked table. Only a person's draft may reword the starting day. */
@@ -65,6 +76,13 @@ const blank = /\{([^{}]+)\}/gu
 /** `own` is true for the drafts a person writes and approves: their wording of the clock, timing and labels is kept. */
 export function buildCard(draft, loaded, own = false) {
   const allowed = loaded.filter((id) => Object.hasOwn(laws.sections, id))
+  // For the AI, all figures in a line must also stand together in one paragraph: 120 days never pairs with another paragraph's 400.
+  const checked = (text, ids, limit) => {
+    const flat = checkedText(text, ids, limit)
+    if (own || !flat) return flat
+    const rest = arabic(flat).replace(/(?:มาตรา|ม\.)\s*\d+(?:\/\d+)?/gu, ' ')
+    return plainWords(flat, lawOf(ids)) && lawOf(ids).split('\n').some((paragraph) => supported(rest, paragraph)) ? flat : ''
+  }
   const place = Object.hasOwn(places, draft.place) ? places[draft.place] : places.justice
   const why = (draft.why ?? []).filter((w) => allowed.includes(w.section)).map((w) => ({ text: checked(w.text, [w.section], 260), section: w.section })).filter((w) => w.text).slice(0, 3)
   const cited = [...new Set(why.map((w) => w.section))]
@@ -96,7 +114,7 @@ export function buildCard(draft, loaded, own = false) {
   // The largest line on the page carries no figure at all.
   // A person chose these sections for a reason, so the reader can open every one of them.
   if (own) for (const id of draft.law ?? []) if (allowed.includes(id) && !cited.includes(id)) cited.push(id)
-  const action = why.length && !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90))
+  const action = why.length && (own ? !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90)) : Object.hasOwn(actions, draft.action) && actions[draft.action])
   return {
     kind: 'answer',
     danger: Object.hasOwn(dangers, draft.danger) ? dangers[draft.danger] : [],

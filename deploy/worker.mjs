@@ -20,7 +20,7 @@ export default {
     }
     if (url.pathname === '/api/question') {
       return handleQuestion(request, url.origin, {
-        client: env.ANTHROPIC_API_KEY && new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 }),
+        client: env.ANTHROPIC_API_KEY && new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 }),
         budget: env.BUDGET?.getByName('site'),
         dailyDollars: Number(env.DAILY_DOLLARS),
         address: request.headers.get('cf-connecting-ip') ?? 'unknown',

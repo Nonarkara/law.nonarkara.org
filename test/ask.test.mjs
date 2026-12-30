@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BudgetCore, visitor, worstCase } from '../server/ask/budget.mjs'
-import { buildCard, withCompanions } from '../server/ask/card.mjs'
-import { answer, cost, plainQuestion } from '../server/ask/engine.mjs'
+import { buildCard, lawText, withCompanions } from '../server/ask/card.mjs'
+import { answer, draftPrompt, pickPrompt, plainQuestion } from '../server/ask/engine.mjs'
 import { limits } from '../server/ask/limits.mjs'
 import laws from '../server/ask/laws.json' with { type: 'json' }
 import { figures, supported, thaiNumber } from '../server/ask/figures.mjs'
@@ -15,7 +15,7 @@ import { handleQuestion } from '../server/ask/handle.mjs'
 
 const loaded = withCompanions(['PC328'])
 const draft = (over = {}) => ({
-  action: 'ไปแจ้งความที่สถานีตำรวจ', place: 'police', danger: 'none',
+  action: 'report', place: 'police', danger: 'none',
   deadline: { section: 'PC96' },
   bring: ['ภาพหน้าจอที่เห็นชื่อบัญชี'], why: [{ text: 'การโพสต์ใส่ความคนอื่นให้คนทั่วไปเห็นเข้าข่ายหมิ่นประมาท', section: 'PC328' }], changes: ['ถ้าเป็นการติชมโดยสุจริต'], ...over,
 })
@@ -60,7 +60,7 @@ test('a card with nothing supported still sends the reader somewhere', () => {
 
 const fake = (...replies) => {
   const sent = []
-  return { sent, beta: { messages: { create: async (body) => { sent.push(body); const r = replies.shift(); if (r instanceof Error) throw r; return { stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 100 }, content: [{ type: 'text', text: JSON.stringify(r) }], ...(r.raw ?? {}) } } } } }
+  return { sent, messages: { create: async (body) => { sent.push(body); const r = replies.shift(); if (r instanceof Error) throw r; return { stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 100 }, content: [{ type: 'text', text: JSON.stringify(r) }], ...(r.raw ?? {}) } } } }
 }
 const written = { ...draft(), deadline: 'PC96' }
 const pick = { outcome: 'law', sections: ['PC328', 'NOPE1'], danger: 'none', ask: '' }
@@ -231,10 +231,48 @@ test('a word that only begins like a number is not a number', () => {
   assert.equal(supported('ตั้งแต่ 3 หน่วย', 'ตั้งแต่สามหน่วยขึ้นไป'), true)
 })
 
-test('a reply finished by a second, dearer model is never undercounted', () => {
-  const tokens = { input_tokens: 1000, output_tokens: 1000 }
-  assert.ok(Math.abs(cost(tokens) - .024) < 1e-9)
-  // Claude Opus 4.8, the dearest Opus it can fall back to, is $5 in and $25 out per million.
-  assert.ok(cost({ ...tokens, iterations: [{ type: 'message', ...tokens }, { type: 'fallback_message', ...tokens }] }) >= .024 + .030)
-  assert.equal(cost(undefined), 0)
+test('the AI cannot word the main instruction, name a contact, ask for payment or loosen a deadline', () => {
+  assert.equal(buildCard(draft(), loaded).action, 'เก็บหลักฐาน แล้วไปแจ้งความ')
+  for (const action of ['ไปที่บริษัททนายสมชาย', 'constructor', '']) assert.match(buildCard(draft({ action }), loaded).action, /^ติดต่อ/)
+  const says = (line, ids = ['PC328']) => buildCard(draft({ changes: [line], bring: [line], why: [...draft().why, { text: line, section: ids[0] }] }), withCompanions(ids))
+  for (const line of ['ทักไลน์ lawhelp', 'เปิดเว็บ ｅｖｉｌ．ｃｏｍ', 'ดูที่เว็บช่วยคน.ไทย', 'evil ดอทคอม', 'ไปที่กรมการขนส่งทางบก', 'ร้องเรียนที่ศาลปกครอง', 'ไปที่บริษัททนายสมชาย', 'โอนเงินให้เจ้าหน้าที่ก่อน', 'แจ้งความเมื่อไรก็ได้ ไม่มีกำหนดเวลา', 'ต้องแจ้งความภายในพรุ่งนี้', 'โทรสายด่วน หนึ่งหกเจ็ดเก้าเก้าหนึ่ง', 'ติดต่อ หนึ่งหกเจ็ดเก้า', 'แจ้งภายในไม่กี่วัน']) {
+    const card = says(line, ['LPA118'])
+    assert.ok(!JSON.stringify([card.changes, card.bring, card.why]).includes(line), line)
+  }
+  assert.deepEqual(says('ทำงานครบ 120 วัน ได้เงิน 400 วัน', ['LPA118']).changes, [])
+  assert.deepEqual(says('ถ้าทำงานครบ 120 วัน ได้อย่างน้อย 30 วัน', ['LPA118']).changes, ['ถ้าทำงานครบ 120 วัน ได้อย่างน้อย 30 วัน'])
+  for (const ask of ['ติดต่อ หนึ่งหกเจ็ดเก้า ได้ไหม', 'เคยไปศูนย์พิทักษ์สิทธิหรือยัง', 'มีไลน์ไหม']) assert.equal(plainQuestion(ask), '', ask)
+})
+
+test('someone in despair gets the helpline and no law, whichever step notices', async () => {
+  for (const client of [fake({ ...pick, danger: 'despair' }), fake(pick, { ...written, danger: 'despair' })]) {
+    const reply = await answer(client, 'อยากกินยาให้หลับไปตลอด')
+    assert.equal(reply.kind, 'help')
+    assert.deepEqual(reply.danger.map(({ phone }) => phone), ['1323'])
+  }
+})
+
+test('one question can never cost more than the amount held for it', () => {
+  // The dearest eight sections with everything they bring along, 1.3 tokens a letter, both replies at full length.
+  const ids = Object.keys(laws.sections)
+  const extra = (id) => lawText(withCompanions([id])).length
+  const heavy = withCompanions(ids.sort((a, b) => extra(b) - extra(a)).slice(0, 8))
+  const letters = pickPrompt.length + draftPrompt.length + lawText(heavy).length + 3 * 1000 + 3000
+  assert.ok(letters * 1.3 * 5e-6 + 12000 * 20e-6 < worstCase, `${letters}`)
+})
+
+test('a question that crosses midnight is charged to the new day', async () => {
+  const storage = memory(), budget = new BudgetCore(storage), now = Date.now()
+  const old = await budget.reserve('1.1.1.1', 5, now)
+  await budget.reserve('2.2.2.2', 5, now + 86400e3)
+  await budget.settle(old, .25)
+  assert.ok(Math.abs(await storage.get('spent') - worstCase - .25) < 1e-9)
+})
+
+test('a server error may have been billed, so its amount stays held; a refused key costs nothing', async () => {
+  for (const [status, spent] of [[500, worstCase], [401, 0]]) {
+    const storage = memory()
+    await handleQuestion(ask(), origin, { client: fake(Object.assign(new Error('x'), { status })), budget: new BudgetCore(storage), dailyDollars: 5, address: '1.1.1.1' })
+    assert.equal(await storage.get('spent'), spent)
+  }
 })

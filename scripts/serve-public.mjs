@@ -33,7 +33,7 @@ const budget = new BudgetCore({
   put: async (key, value) => { for (const [k, v] of typeof key === 'string' ? [[key, value]] : Object.entries(key)) memory.set(k, v) },
   deleteAll: async () => memory.clear(),
 })
-const client = process.env.ANTHROPIC_API_KEY ? new Anthropic({ maxRetries: 1 }) : undefined
+const client = process.env.ANTHROPIC_API_KEY ? new Anthropic({ maxRetries: 0 }) : undefined
 
 createServer(async (request, response) => {
   if (request.url === '/api/question') {

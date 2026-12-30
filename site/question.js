@@ -10,13 +10,16 @@ const form = $('question-form')
 // The reader's own device looks first and sends nothing. Only the second button, when the AI is open, sends the question.
 if (form && document.body.dataset.questions !== 'disabled') {
   const field = $('question'), status = $('question-status'), found = $('found'), alarm = $('alert'), send = $('send'), button = $('ask-ai')
-  const result = $('result'), desk = $('desk'), again = $('again'), title = document.title
+  const result = $('result'), desk = $('desk'), again = $('again')
   const { answers, dangers } = JSON.parse($('answers').textContent)
   // Fetched with the page, never while asking. Without it the reader still gets the list.
+  // Numbers found here stay, whatever the AI says later.
+  let local = []
+  const merge = (more = []) => [...local, ...more].filter(({ phone }, i, all) => all.findIndex((d) => d.phone === phone) === i)
   const learned = import('./topics.js').catch(() => ({}))
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    const question = field.value.trim(), numbers = (examples) => { const all = urgency(question, examples).flatMap((kind) => dangers[kind]); alarm.innerHTML = dangerHtml(all); return all }
+    const question = field.value.trim(), numbers = (examples) => { const all = urgency(question, examples).flatMap((kind) => dangers[kind]); local = all; alarm.innerHTML = dangerHtml(merge()); return all }
     numbers()
     found.replaceChildren()
     if (send) send.hidden = true
@@ -39,25 +42,36 @@ if (form && document.body.dataset.questions !== 'disabled') {
     // A changed question has not been checked for danger or for a ready answer yet.
     field.addEventListener('input', () => { send.hidden = true })
     const show = ({ question, reply }) => {
-      result.innerHTML = cardHtml(question, reply, reply.why.map((w) => lessons[w.section]).find(Boolean))
+      // The desk and its emergency line are hidden now, so the answer carries them.
+      result.innerHTML = (reply.danger.length ? '' : document.querySelector('.urgent').outerHTML) + cardHtml(question, reply, reply.why.map((w) => lessons[w.section]).find(Boolean))
       desk.hidden = true
       result.hidden = again.hidden = false
-      document.title = `${reply.action} · ${title}`
       wireDeadline(result)
       scrollTo(0, 0)
       result.querySelector('h1').focus({ preventScroll: true })
     }
-    // The answer took half a minute, so Back and Forward keep it. It lives in this tab's history only, never in the address.
+    // The answer took half a minute, so Back and Forward keep it. It lives in this tab only, and the quick exit deletes it.
+    const kept = () => JSON.parse(sessionStorage.getItem('answers') ?? '{}')
     const restore = () => {
-      if (sessionStorage.getItem('left')) history.replaceState(null, '')
-      if (history.state?.reply) return show(history.state)
+      const answer = kept()[history.state?.answer]
+      if (answer) return show(answer)
       desk.hidden = false
       result.hidden = again.hidden = true
       result.replaceChildren()
-      document.title = title
     }
     addEventListener('popstate', restore)
     restore()
+    // "/" is this same address, so following the link would bring the answer straight back.
+    addEventListener('click', (event) => {
+      if (result.hidden || !event.target.closest('a[href="/"]')) return
+      event.preventDefault()
+      history.pushState(null, '')
+      form.reset()
+      for (const el of [found, status, alarm]) el.replaceChildren()
+      send.hidden = true
+      restore()
+      field.focus()
+    })
 
     button.addEventListener('click', async () => {
       if (button.getAttribute('aria-disabled')) return
@@ -78,13 +92,17 @@ if (form && document.body.dataset.questions !== 'disabled') {
       field.readOnly = false
       status.textContent = reply.error ?? ''
       if (reply.kind === 'answer') {
-        history.pushState({ question, reply }, '')
+        reply.danger = merge(reply.danger)
+        const answer = String(Date.now())
+        sessionStorage.setItem('answers', JSON.stringify({ ...kept(), [answer]: { question, reply } }))
+        history.pushState({ answer }, '')
         return show({ question, reply })
       }
-      if (reply.kind === 'more') status.textContent = `ขอถามเพิ่ม: ${reply.ask} พิมพ์ต่อท้ายคำถามเดิมแล้วกดถามอีกครั้ง`
+      if (reply.kind === 'more') status.textContent = `AI ขอถามเพิ่ม: ${reply.ask} พิมพ์ต่อท้ายคำถามเดิม กดถาม แล้วส่งให้ AI อีกครั้ง`
+      if (reply.kind === 'help') { send.hidden = true; status.textContent = 'เรื่องกฎหมายรอได้ โทรคุยกับคนที่พร้อมฟังก่อน' }
       if (reply.kind === 'outside') status.innerHTML = `เว็บนี้ยังไม่มีกฎหมายที่ตอบเรื่องนี้ได้ ลองเล่าให้ละเอียดขึ้น หรือถาม${placeHtml(reply.place).replace(/^<p class="place">|<\/p>$/g, ' ')}`
       // Someone in danger sees the numbers first, with no keyboard over them.
-      if (reply.danger?.length) { alarm.innerHTML = dangerHtml(reply.danger); field.blur(); desk.scrollIntoView() }
+      if (reply.danger?.length) { alarm.innerHTML = dangerHtml(merge(reply.danger)); field.blur(); desk.scrollIntoView() }
       else if (reply.kind) field.focus()
     })
   }
@@ -98,13 +116,14 @@ addEventListener('pageshow', ({ persisted }) => {
   if (location.pathname !== '/') { if (back) location.replace('/'); else sessionStorage.removeItem('left'); return }
   form?.reset()
   for (const id of ['found', 'question-status', 'alert', 'result']) $(id)?.replaceChildren()
-  if ($('send')) $('send').hidden = true
+  if ($('send')) { $('send').hidden = $('result').hidden = $('again').hidden = true; $('desk').hidden = false }
 })
 addEventListener('click', ({ target }) => { if (target.closest('a:not(.exit), button')) sessionStorage.removeItem('left') })
 
 document.querySelector('.exit').addEventListener('click', (event) => {
   event.preventDefault()
   history.replaceState(null, '')
+  sessionStorage.removeItem('answers')
   sessionStorage.setItem('left', '1')
   location.replace(event.currentTarget.href)
 })

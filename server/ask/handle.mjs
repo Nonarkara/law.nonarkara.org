@@ -25,10 +25,10 @@ export async function handleQuestion(request, origin, { client, budget, dailyDol
     return questionResponse(result)
   } catch (error) {
     console.error('question failed', error?.name, error?.status ?? error?.message?.slice(0, 60)) // never the question itself
-    // The bill is known when the model replied, and nothing is owed when the service refused the call.
-    billed = error instanceof EngineError || error?.status >= 400
+    // The bill is known when the model replied, and nothing is owed when the service refused the call. A 5xx may have run, so its hold stays.
+    billed = error instanceof EngineError || (error?.status >= 400 && error.status < 500)
     // Someone in danger must get the numbers even when nothing else worked. Unknown danger shows all of them.
-    return say('ตอบไม่สำเร็จ ลองถามอีกครั้ง หรือเลือกเรื่องหรือหน่วยงานในหน้านี้', 502, error.danger ?? [...dangers.violence, ...dangers.injury])
+    return say('ตอบไม่สำเร็จ ลองถามอีกครั้ง หรือเลือกเรื่องหรือหน่วยงานในหน้านี้', 502, error.danger ?? Object.values(dangers).flat())
   } finally {
     // An interrupted call may still be billed, so its held amount stays spent.
     if (billed) await budget.settle(ticket, dollars).catch((error) => console.error('counter failed', error?.name))

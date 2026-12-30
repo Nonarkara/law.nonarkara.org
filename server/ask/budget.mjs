@@ -25,7 +25,9 @@ export class BudgetCore {
   }
 
   async settle(day, dollars) {
-    if (await this.storage.get('day') === day) await this.storage.put('spent', Math.max(0, await this.storage.get('spent') - worstCase + dollars))
+    // A question that crosses midnight is charged to the new day too, so the cap holds.
+    const spent = await this.storage.get('spent')
+    if (spent !== undefined) await this.storage.put('spent', Math.max(0, spent + dollars - (await this.storage.get('day') === day ? worstCase : 0)))
   }
 }
 
