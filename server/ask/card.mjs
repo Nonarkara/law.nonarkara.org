@@ -14,7 +14,7 @@ const compoundable = new Set(['PC278', 'PC284/1', 'PC309', 'PC322', 'PC326', 'PC
 const companions = {
   LPA17: ['LPA17/1'], LPA118: ['LPA17/1', 'LPA119', 'LPA123'], LPA70: ['LPA9', 'LPA123'], LPA76: ['LPA77', 'LPA123'], LPA10: ['LPA9', 'LPA123'], LPA57: ['LPA32', 'LPA123'],
   CCC420: ['CCC448'], CCC472: ['CCC473', 'CCC474'], CCC1516: ['CCC1529'], CCC1523: ['CCC1529'], CCC1382: ['CCC1299', 'CCC1300'], CCC1629: ['CCC1630', 'CCC1633', 'CCC1635', 'CCC1625', 'CCC1533', 'CCC1748', 'CCC1754'], CCC1635: ['CCC1625', 'CCC1533', 'CCC1754'], CCC1748: ['CCC1754', 'CCC1300'], CCC1713: ['CCC1754'],
-  CCC503: ['CCC504'], CCC587: ['CCC601'], CCC616: ['CCC623', 'CCC624'], CCC624: ['CCC616', 'CCC623'], CCC772: ['CCC623', 'CCC665', 'CCC671'], CCC640: ['CCC420', 'CCC643', 'CCC644', 'CCC649'], CCC643: ['CCC420', 'CCC644', 'CCC649'], CCC644: ['CCC420', 'CCC643', 'CCC649'], CCC665: ['CCC671'], CCC674: ['CCC675', 'CCC676', 'CCC678'], CCC675: ['CCC676', 'CCC678'], CCC1476: ['CCC1480'], CCC1646: ['CCC1653', 'CCC1654', 'CCC1705', 'CCC1708', 'CCC1709', 'CCC1710'], CCC1653: ['CCC1705', 'CCC1710'], CCC1656: ['CCC1705', 'CCC1710'], CCC1657: ['CCC1710'],
+  CCC503: ['CCC504'], CCC587: ['CCC601'], CCC616: ['CCC623', 'CCC624'], CCC624: ['CCC616', 'CCC623'], CCC772: ['CCC623', 'CCC665', 'CCC671'], CCC640: ['CCC420', 'CCC643', 'CCC644', 'CCC649'], CCC643: ['CCC420', 'CCC644', 'CCC649'], CCC644: ['CCC420', 'CCC643', 'CCC649'], CCC665: ['CCC671'], CCC674: ['CCC675', 'CCC676', 'CCC678'], CCC675: ['CCC676', 'CCC678'], CCC1476: ['CCC1480'], CCC1646: ['CCC1653', 'CCC1654', 'CCC1704', 'CCC1705', 'CCC1708', 'CCC1709', 'CCC1710'], CCC1653: ['CCC1705', 'CCC1710'], CCC1656: ['CCC1705', 'CCC1710'], CCC1657: ['CCC1710'],
   PC341: ['PC348'], PC352: ['PC356'], PC358: ['PC59', 'PC361'], PC362: ['PC366'], PC364: ['PC366'], PC326: ['PC333'], PC328: ['PC326', 'PC333'],
   WCA13: ['WCA49'], SSA78: ['SSA56'], DSA33: ['DSA36'], DVA4: ['DVA5', 'DVA7'], TCD7: ['TCD8'], OIA11: ['OIA13'], OIA15: ['OIA18'], CVPC177: ['CVPC197'], CCC653: ['CCC193/30'], CCC465: ['CCC467'], CCC406: ['CCC419'], CCC1439: ['CCC1447/1', 'CCC1447/2'], CCC1437: ['CCC1439', 'CCC1447/1', 'CCC1447/2'], CCC1440: ['CCC1447/1'],
   RVA20: ['RVA25', 'RVA27'], RVA23: ['RVA25', 'RVA27'], DCA8: ['DCA3', 'DCA23'], DCA9: ['DCA3', 'DCA23'], DCA11: ['DCA3', 'DCA23'], CVPC198: ['CVPC199_จัตวา'],
@@ -85,7 +85,7 @@ export function buildCard(draft, loaded, own = false) {
   const [words, ...theirs] = actions[step] ?? []
   const chosen = theirs.length && !theirs.includes(draft.place) ? theirs[0] : draft.place
   const place = Object.hasOwn(places, chosen) ? places[chosen] : places.justice
-  const why = (draft.why ?? []).filter((w) => allowed.includes(w.section)).map((w) => ({ text: checked(w.text, [w.section], 260), section: w.section })).filter((w) => w.text).slice(0, 3)
+  const why = (draft.why ?? []).filter((w) => allowed.includes(w.section)).map((w) => ({ text: checked(w.text, [w.section], 260), section: w.section })).filter((w) => w.text).slice(0, 4)
   // `quoted` is every section the AI gave a reason from. If a reason is dropped, the reader can still open its law.
   const quoted = own ? [] : (draft.quoted ?? (draft.why ?? []).map((w) => w.section)).filter((id) => allowed.includes(id))
   const cited = [...new Set([...why.map((w) => w.section), ...quoted])]
@@ -128,8 +128,8 @@ export function buildCard(draft, loaded, own = false) {
   // The largest line on the page carries no figure at all.
   // A person chose these sections for a reason, so the reader can open every one of them.
   if (own) for (const id of draft.law ?? []) if (allowed.includes(id) && !cited.includes(id)) cited.push(id)
-  // In danger or with a court paper, the written first step stands even if every reason fell.
-  const action = own ? why.length && !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90)) : (why.length || steps[draft.danger] || step === 'court') && words
+  // In danger, under arrest or with a court paper, the written first step stands even if every reason fell.
+  const action = own ? why.length && !figures(draft.action).pairs.size && show(checked(draft.action, allowed, 90)) : (why.length || steps[draft.danger] || ['court', 'rights'].includes(step)) && words
   return {
     kind: 'answer',
     danger: Object.hasOwn(dangers, draft.danger) ? dangers[draft.danger] : [],
@@ -138,9 +138,9 @@ export function buildCard(draft, loaded, own = false) {
     place,
     deadline: due,
     police,
-    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : { ifNot: Boolean(words && why.length) && ['write', 'talk'].includes(step) }),
-    // Someone in danger is not sent to look for papers.
-    bring: own ? list(draft.bring, 120).slice(0, 4) : (['violence', 'injury'].includes(draft.danger) ? [] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
+    ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : { ...(step === 'rights' ? { when: 'ขอทันที ก่อนตอบคำถามเรื่องคดี' } : {}), ifNot: Boolean(words && why.length) && ['write', 'talk'].includes(step) }),
+    // Someone in danger or under arrest is not sent to look for papers.
+    bring: own ? list(draft.bring, 120).slice(0, 4) : (['violence', 'injury'].includes(draft.danger) || step === 'rights' ? [] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
     why,
     changes: own ? list(draft.changes, 220).slice(0, 4) : [],
     laws: cited.map((id) => {

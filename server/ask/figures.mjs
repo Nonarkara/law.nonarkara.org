@@ -17,10 +17,12 @@ export function thaiNumber(text) {
   return total + group + digit
 }
 
+// Words that only contain the letters of a number (สามารถ is "can", not three).
+const notNumbers = /โกหก|ห้าม|ห้าง|สามารถ|สามี|สามัญ|สามัคคี|เสี่ยง|เยี่ยม|ยี่ห้อ|สหกรณ์|สหกิจ|อุตสาหกรรม/gu
+
 /** Returns the figures with a unit ("3|เดือน") and every bare value (3). */
 export function figures(input) {
-  // Words that only contain the letters of a number (สามารถ is "can", not three) are taken out first.
-  let text = arabic(input).replace(/(\d),(?=\d{3})/g, '$1').replace(/โกหก|ห้าม|ห้าง|สามารถ|สามี|สามัญ|สามัคคี|เสี่ยง|เยี่ยม|ยี่ห้อ|สหกรณ์|สหกิจ|อุตสาหกรรม/gu, ' ')
+  let text = arabic(input).replace(/(\d),(?=\d{3})/g, '$1').replace(notNumbers, ' ')
   const pairs = new Set(), values = new Set()
   const add = (value, name) => { values.add(value); if (name) pairs.add(`${value}|${units[name]}`) }
   // "5 แสน" is 500,000, not 100,000; "เท่าครึ่ง" is 1.5 times, not one.
@@ -47,7 +49,8 @@ const facts = (law) => arabic(law).replace(/^\d+\.\d+ /gmu, ' ').replace(new Reg
 
 /** True when every figure in `text` is stated by `law`. Spelled-out numbers count only with a unit: "ฝ่ายหนึ่ง" is not a figure. */
 export function supported(text, law) {
-  if (unread.test(text)) return false
+  // ความสามารถ is "ability", not ม. 3.
+  if (unread.test(text.replace(notNumbers, ' '))) return false
   const said = figures(text), stated = figures(facts(law))
   if ([...said.pairs].some((pair) => !stated.pairs.has(pair))) return false
   // Two number words together ("สิบแปด") are always a figure, with or without a unit.

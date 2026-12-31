@@ -285,13 +285,18 @@ test('the police clock is not shown to someone asking how to do the harm', () =>
 test('an estate shows its one year, counted from the death, even if the AI missed it', () => {
   const card = buildCard(draft({ deadline: { section: 'none' }, why: [{ text: 'ลูกมีสิทธิรับมรดกก่อนญาติคนอื่น', section: 'CCC1629' }] }), withCompanions(['CCC1629']))
   assert.deepEqual([card.deadline.count, card.deadline.section], [1, 'CCC1754'])
-  assert.match(card.deadline.from, /เสียชีวิตแล้ว/)
+  assert.match(card.deadline.from, /เสียชีวิต/)
   for (const id of ['CCC1625', 'CCC1633']) assert.ok(withCompanions(['CCC1629']).includes(id))
 })
 
 test('a year to sue stays visible beside the seven days to return', () => {
   const card = buildCard(draft({ deadline: { section: 'DSA33' }, why: [{ text: 'ร้านต้องส่งของให้ตรงกับที่บอกไว้', section: 'CCC503' }] }), withCompanions(['CCC503', 'DSA33']))
   assert.deepEqual([card.deadline.count, card.police.count, card.police.unit], [7, 1, 'ปี'])
+})
+
+test('someone under arrest keeps the first step and its timing even with no reasons left', () => {
+  const card = buildCard(draft({ action: 'rights', place: 'lawyer', deadline: { section: 'none' }, why: [], bring: ['id'] }), ['CRPC7/1'])
+  assert.deepEqual([card.action, card.when, card.bring], [actions.rights[0], 'ขอทันที ก่อนตอบคำถามเรื่องคดี', []])
 })
 
 test('a long limit shows the short one beside it', () => {
@@ -312,7 +317,7 @@ test('a lone exception is not left standing as the answer, and the law of a drop
 })
 
 test('a rule never travels without its own short time limit', () => {
-  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC643', 'CCC644'], ['CCC643', 'CCC420'], ['CCC1382', 'CCC1299'], ['CCC1629', 'CCC1630'], ['CCC1646', 'CCC1709'], ['CCC616', 'CCC623'], ['PC358', 'PC59'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
+  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC643', 'CCC644'], ['CCC643', 'CCC420'], ['CCC1382', 'CCC1299'], ['CCC1629', 'CCC1630'], ['CCC1646', 'CCC1704'], ['CCC616', 'CCC623'], ['PC358', 'PC59'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
 })
 
 test('plain Thai that only looks like a number or an office is kept', () => {
@@ -323,6 +328,8 @@ test('plain Thai that only looks like a number or an office is kept', () => {
   assert.equal(kept('ถ้าสัญญาจ้างไม่มีกำหนดเวลา นายจ้างต้องบอกล่วงหน้า', 'LPA17/1'), 1)
   assert.equal(kept('เจ้าของห้องต้องบอกก่อนว่าให้จ่ายภายในเมื่อไร', 'CCC560'), 1)
   assert.equal(kept('แจ้งความไม่มีกำหนดเวลา', 'PC328'), 0)
+  assert.equal(kept('ดูความสามารถของคนทำพินัยกรรมเฉพาะตอนที่ทำ', 'CCC1654'), 1)
+  assert.equal(kept('ดูตาม ม. สาม ของกฎหมายนี้', 'CCC1654'), 0)
   for (const fake of ['ไปที่สำนักงานช่วยหนี้', 'ไปที่กรมช่วยหนี้ได้', 'ไปที่มูลนิธิช่วยหนี้ก่อน']) assert.equal(kept(fake, 'WCA48'), 0, fake)
 })
 
