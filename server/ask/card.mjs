@@ -139,7 +139,7 @@ export function buildCard(draft, loaded, own = false) {
     police,
     ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : { ifNot: Boolean(words && why.length) && ['write', 'talk'].includes(step) }),
     // Someone in danger is not sent to look for papers.
-    bring: own ? list(draft.bring, 120).slice(0, 4) : (draft.danger === 'violence' ? [] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
+    bring: own ? list(draft.bring, 120).slice(0, 4) : (['violence', 'injury'].includes(draft.danger) ? [] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
     why,
     changes: own ? list(draft.changes, 220).slice(0, 4) : [],
     laws: cited.map((id) => {

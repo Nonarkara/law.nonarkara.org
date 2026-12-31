@@ -254,6 +254,7 @@ test('in danger the first step is a safe one, at an office that does it', () => 
   const step = (over) => { const { action, place, bring } = buildCard(draft(over), loaded); return [action, place, bring] }
   assert.deepEqual(step({ danger: 'violence', action: 'talk', place: 'land', bring: ['marriage'] }), [actions.safe[0], places.police, []])
   assert.deepEqual(step({ danger: 'scam', action: 'talk', place: 'land', bring: [] }).slice(0, 2), [actions.bank[0], places.bank])
+  assert.deepEqual(step({ danger: 'injury', action: 'report', bring: ['id'] }), [actions.medic[0], places.hospital, []])
   assert.equal(step({ action: 'report', place: 'land' })[1], places.police)
   assert.equal(step({ action: 'report', place: 'cyberpolice' })[1], places.cyberpolice)
   for (const [, ...theirs] of Object.values(actions)) assert.ok(theirs.every((id) => places[id]))

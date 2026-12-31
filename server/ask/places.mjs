@@ -3,6 +3,7 @@
 export const places = {
   police: { name: 'สถานีตำรวจในท้องที่ที่เกิดเหตุ' },
   cyberpolice: { name: 'สถานีตำรวจใกล้ตัว หรือแจ้งความออนไลน์', url: 'https://www.thaipoliceonline.go.th/' },
+  hospital: { name: 'โรงพยาบาลที่ใกล้ที่สุด', phone: '1669' },
   bank: { name: 'ธนาคารของคุณ หรือศูนย์ AOC', phone: '1441', url: 'https://www.aoc1441.com/' },
   labour: { name: 'พนักงานตรวจแรงงาน กรมสวัสดิการและคุ้มครองแรงงาน', phone: '1546', url: 'https://eservice.labour.go.th/eservice/' },
   labourcourt: { name: 'ศาลแรงงาน', url: 'https://www.coj.go.th/' },
@@ -38,10 +39,11 @@ export const actions = {
   check: ['เช็กหนังสือทวงกับสัญญาก่อน'],
   bank: ['โทรหาธนาคารเดี๋ยวนี้ ขอให้ระงับเงิน', 'bank'],
   safe: ['อยู่ในที่ปลอดภัยก่อน แล้วโทรแจ้งตำรวจ', 'police'],
+  medic: ['รักษาคนเจ็บก่อน โทรเรียกรถพยาบาล', 'hospital'],
   ask: ['ถามเจ้าหน้าที่ก่อนตัดสินใจ'],
 }
 // In danger, only these first steps are offered, and the first replaces any other.
-export const steps = { violence: ['safe'], scam: ['bank', 'report'] }
+export const steps = { injury: ['medic'], violence: ['safe'], scam: ['bank', 'report'] }
 
 export const papers = {
   id: 'บัตรประชาชน',

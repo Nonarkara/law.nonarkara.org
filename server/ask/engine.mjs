@@ -109,8 +109,9 @@ export async function answer(client, question, { signal, spend = () => {} } = {}
   } catch (error) { throw Object.assign(error, { danger }) } // the emergency numbers must survive a failed answer
   if (draft.danger === 'despair') return { kind: 'help', danger: dangers.despair }
   const all = [...new Set([...danger, ...(dangers[draft.danger] ?? [])])]
-  // Violence noticed at either step decides the first step. So does a scam, if there is no violence.
-  draft.danger = [draft.danger, pick.danger].sort((a, b) => ['scam', 'violence'].indexOf(b) - ['scam', 'violence'].indexOf(a))[0]
+  // Danger noticed at either step decides the first step: violence before a scam, a scam before an injury.
+  const order = ['injury', 'scam', 'violence']
+  draft.danger = [draft.danger, pick.danger].sort((a, b) => order.indexOf(b) - order.indexOf(a))[0]
   draft.deadline = { section: draft.deadline }
   draft.quoted = draft.why.map((w) => w.section)
   const first = draft.why[0]?.text.replace(/\p{Cf}/gu, '').replace(/\s+/gu, ' ').trim()
