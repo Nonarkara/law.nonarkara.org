@@ -62,7 +62,7 @@ ${Object.entries(actions).map(([id, [line]]) => `    ${id}: ${line}`).join('\n')
 - deadline: the id of the one given section marked TIME LIMIT whose limit the PERSON must meet for this step. The page writes the period itself. If two could apply, choose the shorter one. If none of the marked sections applies, use "none" and never guess. Do not write a time limit for the person anywhere else.
 - bring: 2 to 4 ids of things that help with this problem.
 ${Object.entries(papers).map(([id, line]) => `    ${id}: ${line}`).join('\n')}
-- why: 2 or 3 lines, each resting on one section id. Each line is one claim that its own section makes, with any condition the section sets, and no added advice. The first answers the question that was asked, directly, with the rule before any exception. For someone who died leaving a spouse, say the spouse's own share of what they earned together is taken out first, then the rest is inherited. For something broken by accident, say what the law asks of an ordinary careful person before the stricter rules.
+- why: 2 or 3 lines, each resting on one section id. Each line is one claim that its own section makes, with any condition the section sets, and no added advice. The first answers the question that was asked, directly, with the rule before any exception. For someone who died leaving a spouse, say the spouse's own share of what they earned together is taken out first, then the rest is inherited. A duty in one section and what follows from breaking it in another are two lines. For something broken by accident, first say that whoever broke it through carelessness pays, from the section that says so, before any stricter rule. When a section has several steps by length of time, say it depends on how long and never name only one step.
 - victim: false only if the person asks about doing something that could itself be an offence, or is the one accused or sued. Otherwise true.
 - danger: "violence", "scam", "injury", "despair" or "none", meaning help is needed right now.
 
@@ -122,8 +122,8 @@ export async function answer(client, question, { signal, spend = () => {} } = {}
       draft.why = why.filter((_, i) => passed.includes(i + 1))
     } catch (error) { throw Object.assign(error, { danger: all }) }
   }
-  // One side point left without the line that answers the question misleads: an exception alone reads as the rule.
-  if (draft.why.length < 2 && draft.why[0]?.text !== first) draft.why = []
+  // Side points without the line that answers the question mislead: an exception alone reads as the rule.
+  if (draft.why[0]?.text !== first) draft.why = []
   const card = buildCard(draft, ids)
   return { ...card, ai: true, danger: all }
 }
