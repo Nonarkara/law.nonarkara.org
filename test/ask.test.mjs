@@ -317,7 +317,7 @@ test('a lone exception is not left standing as the answer, and the law of a drop
 })
 
 test('a rule never travels without its own short time limit', () => {
-  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC643', 'CCC644'], ['CCC643', 'CCC420'], ['CCC1382', 'CCC1299'], ['CCC1629', 'CCC1630'], ['CCC1646', 'CCC1704'], ['CCC616', 'CCC623'], ['PC358', 'PC59'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
+  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC643', 'CCC644'], ['CCC643', 'CCC420'], ['CCC1382', 'CCC1299'], ['CCC1629', 'CCC1630'], ['CCC1646', 'CCC1704'], ['CCC1656', 'CCC1704'], ['CCC1709', 'CCC1754'], ['CCC1633', 'CCC1754'], ['CCC616', 'CCC623'], ['PC358', 'PC59'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
 })
 
 test('plain Thai that only looks like a number or an office is kept', () => {
@@ -330,6 +330,7 @@ test('plain Thai that only looks like a number or an office is kept', () => {
   assert.equal(kept('แจ้งความไม่มีกำหนดเวลา', 'PC328'), 0)
   assert.equal(kept('ดูความสามารถของคนทำพินัยกรรมเฉพาะตอนที่ทำ', 'CCC1654'), 1)
   assert.equal(kept('ดูตาม ม. สาม ของกฎหมายนี้', 'CCC1654'), 0)
+  assert.equal(kept('มาตราห้ามีผลกับเรื่องนี้', 'CCC1654'), 0)
   for (const fake of ['ไปที่สำนักงานช่วยหนี้', 'ไปที่กรมช่วยหนี้ได้', 'ไปที่มูลนิธิช่วยหนี้ก่อน']) assert.equal(kept(fake, 'WCA48'), 0, fake)
 })
 

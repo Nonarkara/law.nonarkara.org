@@ -18,7 +18,7 @@ export function thaiNumber(text) {
 }
 
 // Words that only contain the letters of a number (สามารถ is "can", not three).
-const notNumbers = /โกหก|ห้าม|ห้าง|สามารถ|สามี|สามัญ|สามัคคี|เสี่ยง|เยี่ยม|ยี่ห้อ|สหกรณ์|สหกิจ|อุตสาหกรรม/gu
+const notNumbers = /โกหก|ห้าม(?!ี)|ห้าง|สามารถ|สามี|สามัญ|สามัคคี|เสี่ยง|เยี่ยม|ยี่ห้อ|สหกรณ์|สหกิจ|อุตสาหกรรม/gu
 
 /** Returns the figures with a unit ("3|เดือน") and every bare value (3). */
 export function figures(input) {
