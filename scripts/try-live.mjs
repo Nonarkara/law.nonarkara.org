@@ -23,6 +23,7 @@ for (const { q, ...about } of JSON.parse(readFileSync(file, 'utf8'))) {
   let dollars = 0, reply
   raw = []
   try { reply = await answer(client, q, { signal: AbortSignal.timeout(75_000), spend: (d) => { dollars += d } }) } catch (error) {
+    if (error.status === 401 || error.status === 403) { console.error(`the key was refused (${error.status}); nothing was asked`); process.exit(1) }
     reply = { failed: `${error.name} ${error.status ?? error.message}`.slice(0, 120) }
     // An interrupted call has an unknown bill, so it counts as the most it can be.
     if (!(error instanceof EngineError || (error.status >= 400 && error.status < 500))) dollars = worstCase
