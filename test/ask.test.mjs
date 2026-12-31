@@ -57,7 +57,7 @@ test('a card with nothing supported still sends the reader somewhere', () => {
   assert.match(card.action, /^ติดต่อ/)
   assert.ok(card.place.name)
   // The one clock that rests on nobody's wording stays.
-  assert.equal(card.deadline.section, 'PC96')
+  assert.equal((card.deadline ?? card.police).section, 'PC96')
 })
 
 const fake = (...replies) => {
@@ -141,7 +141,7 @@ test('no section outside the table can give a deadline, and the model cannot wor
   for (const section of ['LPA124', 'LPA10', 'CCC560', 'RVA25', 'PC328']) {
     const card = buildCard(draft({ deadline: { section, from: 'ไม่ต้องรีบ' }, why: [{ text: 'นายจ้างต้องทำตามกฎหมาย', section: 'LPA124' }] }), withCompanions([section, 'LPA124']))
     // An offence brings the hand-checked three months, never a period of its own.
-    assert.equal(card.deadline?.section, section === 'PC328' ? 'PC96' : undefined, section)
+    assert.equal((card.deadline ?? card.police)?.section, section === 'PC328' ? 'PC96' : undefined, section)
   }
   assert.equal(buildCard(draft({ deadline: { section: 'PC96', from: 'ไม่ต้องรีบ' } }), loaded).deadline.from, limits.PC96[1])
 })
@@ -264,7 +264,8 @@ test('a dropped reason never takes the three months with it, or leaves a guessed
   const kept = buildCard(draft({ ...over, why: [{ text: 'คนที่ทำให้เสียหายต้องชดใช้', section: 'CCC420' }] }), ids)
   assert.deepEqual([kept.deadline.count, kept.police.count, kept.police.unit], [10, 3, 'เดือน'])
   const empty = buildCard(draft({ ...over, why: [] }), ids)
-  assert.deepEqual([empty.deadline.section, empty.police], ['PC96', null])
+  assert.deepEqual([empty.deadline, empty.police.section], [null, 'PC96'])
+  assert.equal(buildCard(draft({ ...over, why: [], quoted: ['PC328'] }), ids).deadline.section, 'PC96')
   assert.equal(buildCard(draft({ ...over, why: [] }), ['CCC193/30']).deadline, null)
   // A short limit stays, marked as one that may not be theirs.
   const short = buildCard(draft({ deadline: { section: 'CCC1447/1' }, why: [] }), withCompanions(['CCC1439']))
@@ -280,8 +281,27 @@ test('the police clock is not shown to someone asking how to do the harm', () =>
   assert.equal(buildCard(draft(over), ids).deadline.section, 'PC96')
 })
 
+test('an estate shows its one year, counted from the death, even if the AI missed it', () => {
+  const card = buildCard(draft({ deadline: { section: 'none' }, why: [{ text: 'ลูกมีสิทธิรับมรดกก่อนญาติคนอื่น', section: 'CCC1629' }] }), withCompanions(['CCC1629']))
+  assert.deepEqual([card.deadline.count, card.deadline.section], [1, 'CCC1754'])
+  assert.match(card.deadline.from, /เสียชีวิตแล้ว/)
+  for (const id of ['CCC1625', 'CCC1633']) assert.ok(withCompanions(['CCC1629']).includes(id))
+})
+
+test('a year to sue stays visible beside the seven days to return', () => {
+  const card = buildCard(draft({ deadline: { section: 'DSA33' }, why: [{ text: 'ร้านต้องส่งของให้ตรงกับที่บอกไว้', section: 'CCC503' }] }), withCompanions(['CCC503', 'DSA33']))
+  assert.deepEqual([card.deadline.count, card.police.count, card.police.unit], [7, 1, 'ปี'])
+})
+
+test('a lone exception is not left standing as the answer, and the law of a dropped reason stays open', async () => {
+  const labour = { ...written, deadline: 'none', action: 'claim', place: 'labour', why: [{ text: 'บริษัทต้องจ่ายค่าชดเชยเมื่อเลิกจ้าง', section: 'LPA118' }, { text: 'บริษัทไม่ต้องจ่ายถ้าลูกจ้างทุจริต', section: 'LPA119' }] }
+  const card = await answer(fake({ ...pick, sections: ['LPA118'] }, labour, { true_lines: [2] }), 'โดนให้ออก')
+  assert.deepEqual(card.why, [])
+  assert.ok(['LPA118', 'LPA119'].every((id) => card.laws.some((law) => law.id === id)))
+})
+
 test('a rule never travels without its own short time limit', () => {
-  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
+  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC643', 'CCC644'], ['CCC616', 'CCC623'], ['PC358', 'PC59'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
 })
 
 test('plain Thai that only looks like a number or an office is kept', () => {
@@ -289,6 +309,9 @@ test('plain Thai that only looks like a number or an office is kept', () => {
   const kept = (text, section) => buildCard(draft({ why: [{ text, section }] }), withCompanions([section])).why.length
   assert.equal(kept('ถ้าเขาไม่จัดข้อมูลให้ คุณร้องเรียนต่อคณะกรรมการได้', 'OIA13'), 1)
   assert.equal(kept('นายจ้างต้องแจ้งเรื่องต่อสำนักงานด้วย', 'WCA48'), 1)
+  assert.equal(kept('ถ้าสัญญาจ้างไม่มีกำหนดเวลา นายจ้างต้องบอกล่วงหน้า', 'LPA17/1'), 1)
+  assert.equal(kept('เจ้าของห้องต้องบอกก่อนว่าให้จ่ายภายในเมื่อไร', 'CCC560'), 1)
+  assert.equal(kept('แจ้งความไม่มีกำหนดเวลา', 'PC328'), 0)
   for (const fake of ['ไปที่สำนักงานช่วยหนี้', 'ไปที่กรมช่วยหนี้ได้', 'ไปที่มูลนิธิช่วยหนี้ก่อน']) assert.equal(kept(fake, 'WCA48'), 0, fake)
 })
 

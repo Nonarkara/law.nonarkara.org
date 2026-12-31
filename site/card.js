@@ -36,6 +36,7 @@ export const dangerHtml = (danger) => (danger?.length ? `<div class="danger">${d
 // On the question page whatever is typed: no list of words can recognise every emergency.
 export const urgentHtml = (dangers) => `<p class="urgent">${[['ถูกทำร้าย', dangers.violence[0]], ['เจ็บหนัก', dangers.injury[0]], ['โดนหลอกโอน', dangers.scam[0]], ['เครียดมาก', dangers.despair[0]]].map(([when, { phone }]) => `<span>${when} ${tel(phone)}</span>`).join('')}</p>`
 export const placeHtml = (place, lead = '') => `<p class="place"><span>${lead}${place.url ? `<a href="${site(place.url)}" rel="noreferrer">${esc(place.name)}</a>` : `<strong>${esc(place.name)}</strong>`}</span>${place.phone ? tel(place.phone) : ''}</p>`
+const noLimitAi = 'AI ไม่พบกำหนดเวลา แต่เรื่องนี้อาจมี ถามเจ้าหน้าที่โดยเร็ว'
 export const noLimit = 'ไม่พบกำหนดเวลาในกฎหมายที่ใช้ตอบ แต่อย่าทิ้งไว้นาน และถามเจ้าหน้าที่อีกครั้ง'
 
 function lawHtml(law, quote) {
@@ -54,7 +55,7 @@ ${card.ai ? '<p class="by-ai">AI เขียนคำตอบนี้จา�
 <div class="facts">
 <section class="when">${due
     ? `<h2>ภายในเมื่อไร</h2><p class="limit" data-rank="2">${esc(card.within ?? '')}ภายใน ${due.count}&nbsp;${esc(due.unit)}</p><p data-rank="3">${esc(due.from)}</p>${due.unit === 'ชั่วโมง' ? '' : `<p class="count" data-count="${due.count}" data-unit="${esc(due.unit)}" hidden><label>วันที่เริ่มนับ <input type="date"></label><output data-cue>${cue}</output></p>`}`
-    : `<h2>ทำเมื่อไร</h2><p data-rank="2">${esc(card.when || noLimit)}</p>`}${card.police ? `<p>${esc(card.police.from)} มีเวลา ${card.police.count} ${esc(card.police.unit)}</p>` : ''}</section>
+    : `<h2>ทำเมื่อไร</h2><p data-rank="2">${esc(card.when || (card.ai ? noLimitAi : noLimit))}</p>`}${card.police ? `<p>${esc(card.police.from)} มีเวลา ${card.police.count} ${esc(card.police.unit)}</p>` : ''}</section>
 ${card.bring.length ? `<section class="bring"><h2>${card.note ? 'จดไว้' : 'เอาไปด้วย'}</h2><div data-rank="3">${items(card.bring)}</div></section>` : ''}
 </div>
 ${card.message ? messageHtml(card.message) : ''}
