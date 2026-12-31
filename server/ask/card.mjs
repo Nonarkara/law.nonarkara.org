@@ -13,10 +13,11 @@ const laws = { acts: { ...acts.acts, ...notices.acts }, sections: { ...acts.sect
 const compoundable = new Set(['PC278', 'PC284/1', 'PC309', 'PC322', 'PC326', 'PC328', 'PC341', 'PC342', 'PC350', 'PC352', 'PC358', 'PC362', 'PC364', 'CCA16'])
 const companions = {
   LPA17: ['LPA17/1'], LPA118: ['LPA17/1', 'LPA119', 'LPA123'], LPA70: ['LPA9', 'LPA123'], LPA76: ['LPA77', 'LPA123'], LPA10: ['LPA9', 'LPA123'], LPA57: ['LPA32', 'LPA123'],
-  CCC420: ['CCC448'], CCC472: ['CCC473', 'CCC474'], CCC1516: ['CCC1529'], CCC1523: ['CCC1529'], CCC1629: ['CCC1635', 'CCC1754'],
+  CCC420: ['CCC448'], CCC472: ['CCC473', 'CCC474'], CCC1516: ['CCC1529'], CCC1523: ['CCC1529'], CCC1629: ['CCC1635', 'CCC1748', 'CCC1754'], CCC1635: ['CCC1533'],
+  CCC503: ['CCC504'], CCC587: ['CCC601'], CCC640: ['CCC643', 'CCC649'], CCC643: ['CCC649'], CCC665: ['CCC671'], CCC674: ['CCC675', 'CCC676', 'CCC678'], CCC675: ['CCC676', 'CCC678'], CCC1476: ['CCC1480'], CCC1646: ['CCC1710'], CCC1656: ['CCC1710'], CCC1657: ['CCC1710'],
   PC341: ['PC348'], PC352: ['PC356'], PC358: ['PC361'], PC362: ['PC366'], PC364: ['PC366'], PC326: ['PC333'], PC328: ['PC326', 'PC333'],
-  WCA13: ['WCA49'], SSA78: ['SSA56'], DSA33: ['DSA36'], DVA4: ['DVA5', 'DVA7'], TCD7: ['TCD8'], OIA11: ['OIA13'], OIA15: ['OIA18'], CVPC177: ['CVPC197'], CCC653: ['CCC193/30'], CCC465: ['CCC467'], CCC406: ['CCC419'], CCC1439: ['CCC1447/1', 'CCC1447/2'],
-  RVA20: ['RVA25', 'RVA27'], RVA23: ['RVA25', 'RVA27'], DCA8: ['DCA23'], DCA9: ['DCA23'], DCA11: ['DCA23'], CVPC198: ['CVPC199_จัตวา'],
+  WCA13: ['WCA49'], SSA78: ['SSA56'], DSA33: ['DSA36'], DVA4: ['DVA5', 'DVA7'], TCD7: ['TCD8'], OIA11: ['OIA13'], OIA15: ['OIA18'], CVPC177: ['CVPC197'], CCC653: ['CCC193/30'], CCC465: ['CCC467'], CCC406: ['CCC419'], CCC1439: ['CCC1447/1', 'CCC1447/2'], CCC1437: ['CCC1439', 'CCC1447/1', 'CCC1447/2'], CCC1440: ['CCC1447/1'],
+  RVA20: ['RVA25', 'RVA27'], RVA23: ['RVA25', 'RVA27'], DCA8: ['DCA3', 'DCA23'], DCA9: ['DCA3', 'DCA23'], DCA11: ['DCA3', 'DCA23'], CVPC198: ['CVPC199_จัตวา'],
 }
 
 export const sectionIndex = Object.entries(laws.acts).map(([act, { name }]) => `${name}\n${
@@ -32,6 +33,8 @@ const label = (id) => `${laws.acts[laws.sections[id].act].short} ${laws.acts[law
 export const lawText = (ids) => ids.map((id) => `[${id}] ${label(id)}\n${laws.sections[id].text}`).join('\n\n')
 
 const offices = [...Object.values(places).map((p) => p.name), 'สำนักงานใหญ่'].join(' ')
+// "สำนักงานด้วย" is the word office and the word too, not an office called ด้วย.
+const isKnown = (name, law) => (offices + law).includes(name.replace(/(?:ได้|ด้วย|ก่อน|แล้ว|ทัน).*$/u, ''))
 const clean = (text, limit) => {
   const flat = typeof text === 'string' ? text.replace(/\p{Cf}/gu, '').replace(/\s+/gu, ' ').trim() : ''
   // No links, contacts or fees: the page has its own checked ones, and these are what a scammer would plant.
@@ -46,7 +49,7 @@ function checkedText(text, ids, limit) {
   let ok = Boolean(flat)
   const rest = arabic(flat).replace(/(?:มาตรา|ม\.)\s*(\d+(?:\/\d+)?)/gu, (_, n) => { if (!numbers.has(n)) ok = false; return ' ' })
   const law = lawOf(ids)
-  for (const [name] of flat.matchAll(/(?:ศูนย์|สำนักงาน|มูลนิธิ|สมาคม|กระทรวง)[ก-๙]{0,6}/gu)) if (!(offices + law).includes(name)) ok = false
+  for (const [name] of flat.matchAll(/(?:ศูนย์|สำนักงาน|มูลนิธิ|สมาคม|กระทรวง)[ก-๙]{0,6}/gu)) if (!isKnown(name, law)) ok = false
   return ok && supported(rest, law) ? flat : ''
 }
 
@@ -58,7 +61,7 @@ const loose = /[a-z]|[ก-๙]{2,}\.[ก-๙]{2,}|(?:^|\s)[ก-ฮเ-ไ](?:\s[
 const named = /(?:กรม(?!ธรรม์)|คณะกรรมการ|สถาบัน|องค์การ|สภา(?!พ))[ก-๙]{0,6}/gu
 export function plainWords(text, law = '') {
   const flat = String(text ?? '').normalize('NFKC').replace(/\u0e4d\u0e32/gu, 'ำ').replace(/\p{Cf}/gu, '')
-  return !/\p{N}/u.test(flat) && !figures(flat).values.size && !loose.test(flat) && [...String(text).matchAll(named)].every(([name]) => (offices + law).includes(name))
+  return !/\p{N}/u.test(flat) && !figures(flat).values.size && !loose.test(flat) && [...String(text).matchAll(named)].every(([name]) => isKnown(name, law))
 }
 
 /** The period and the quote come from the hand-checked table. Only a person's draft may reword the starting day. */
@@ -85,11 +88,13 @@ export function buildCard(draft, loaded, own = false) {
   const why = (draft.why ?? []).filter((w) => allowed.includes(w.section)).map((w) => ({ text: checked(w.text, [w.section], 260), section: w.section })).filter((w) => w.text).slice(0, 3)
   const cited = [...new Set(why.map((w) => w.section))]
   const pick = draft.deadline
-  // With no reason left under it, a period the AI picked is a guess.
-  let due = pick && (own || why.length) && allowed.includes(pick.section) && Object.hasOwn(limits, pick.section) ? deadline(pick.section, own ? pick.from : undefined) : null
+  // With no reason left under it, the period may not fit this reader, and says so. The general ten years is then left out: it could only make them wait.
+  const sure = own || why.length > 0
+  let due = pick && (sure || pick.section !== 'CCC193/30') && allowed.includes(pick.section) && Object.hasOwn(limits, pick.section) ? deadline(pick.section, own ? pick.from : sure ? undefined : `ถ้ากฎหมายข้อนี้ตรงกับเรื่องของคุณ ${limits[pick.section][1]}`) : null
   // The police have their own, shorter clock. It is always shown, beside a longer one if there is one.
   // For the AI it rests on every law it was given, so a dropped reason cannot take the clock away with it.
-  const crime = (own ? cited : allowed).some((id) => compoundable.has(id)) && due?.section !== 'PC96' ? deadline('PC96', `ถ้าจะแจ้งความ ${limits.PC96[1]}`) : null
+  // It is left out only for someone who may commit the offence, not suffer it: the clock is not theirs.
+  const crime = draft.victim !== false && (own ? cited : allowed).some((id) => compoundable.has(id)) && due?.section !== 'PC96' ? deadline('PC96', `ถ้าจะแจ้งความ ${limits.PC96[1]}`) : null
   const police = due ? crime : null
   due ??= crime
   for (const limit of [due, police]) if (limit && !cited.includes(limit.section)) cited.push(limit.section)
@@ -124,8 +129,8 @@ export function buildCard(draft, loaded, own = false) {
     deadline: due,
     police,
     ...(own ? { when: checked(draft.when, allowed, 90), ifNot: Boolean(draft.ifNot), note: Boolean(draft.note), ...(draft.within ? { within: checked(draft.within, allowed, 30) } : {}), ...(message ? { message } : {}) } : { ifNot: Boolean(words && why.length) && ['write', 'talk'].includes(step) }),
-    // Someone living with violence is not sent back into the house for papers.
-    bring: own ? list(draft.bring, 120).slice(0, 4) : (draft.danger === 'violence' ? ['medical', 'threats'] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
+    // Someone in danger is not sent to look for papers.
+    bring: own ? list(draft.bring, 120).slice(0, 4) : (draft.danger === 'violence' ? [] : [...new Set(draft.bring)]).filter((id) => Object.hasOwn(papers, id)).map((id) => papers[id]).slice(0, 4),
     why,
     changes: own ? list(draft.changes, 220).slice(0, 4) : [],
     laws: cited.map((id) => {

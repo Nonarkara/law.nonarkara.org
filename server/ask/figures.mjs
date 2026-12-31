@@ -20,7 +20,7 @@ export function thaiNumber(text) {
 /** Returns the figures with a unit ("3|เดือน") and every bare value (3). */
 export function figures(input) {
   // Words that only contain the letters of a number (สามารถ is "can", not three) are taken out first.
-  let text = arabic(input).replace(/(\d),(?=\d{3})/g, '$1').replace(/ห้าม|ห้าง|สามารถ|สามี|สามัญ|สามัคคี|เสี่ยง|เยี่ยม|ยี่ห้อ|สหกรณ์|สหกิจ|อุตสาหกรรม/gu, ' ')
+  let text = arabic(input).replace(/(\d),(?=\d{3})/g, '$1').replace(/โกหก|ห้าม|ห้าง|สามารถ|สามี|สามัญ|สามัคคี|เสี่ยง|เยี่ยม|ยี่ห้อ|สหกรณ์|สหกิจ|อุตสาหกรรม/gu, ' ')
   const pairs = new Set(), values = new Set()
   const add = (value, name) => { values.add(value); if (name) pairs.add(`${value}|${units[name]}`) }
   // "5 แสน" is 500,000, not 100,000; "เท่าครึ่ง" is 1.5 times, not one.

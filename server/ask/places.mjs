@@ -33,11 +33,11 @@ export const actions = {
   report: ['เก็บหลักฐาน แล้วไปแจ้งความ', 'police', 'cyberpolice'],
   claim: ['เตรียมเอกสาร แล้วไปยื่นเรื่อง'],
   lawyer: ['รวมเอกสาร แล้วปรึกษาทนาย', 'lawyer', 'justice'],
-  court: ['อ่านวันนัดในหมาย แล้วหาทนายทันที', 'justice', 'lawyer'],
+  court: ['ไปศาลตามวันนัดในหมาย และหาทนายทันที', 'justice', 'lawyer'],
   nosign: ['อย่าเพิ่งเซ็นอะไร ขอคำแนะนำก่อน'],
   check: ['เช็กหนังสือทวงกับสัญญาก่อน'],
   bank: ['โทรหาธนาคารเดี๋ยวนี้ ขอให้ระงับเงิน', 'bank'],
-  safe: ['ไปอยู่ที่ปลอดภัย แล้วแจ้งตำรวจ', 'police'],
+  safe: ['อยู่ในที่ปลอดภัยก่อน แล้วโทรแจ้งตำรวจ', 'police'],
   ask: ['ถามเจ้าหน้าที่ก่อนตัดสินใจ'],
 }
 // In danger, only these first steps are offered, and the first replaces any other.

@@ -252,7 +252,7 @@ test('the AI cannot word the main instruction, name a contact, ask for payment o
 
 test('in danger the first step is a safe one, at an office that does it', () => {
   const step = (over) => { const { action, place, bring } = buildCard(draft(over), loaded); return [action, place, bring] }
-  assert.deepEqual(step({ danger: 'violence', action: 'talk', place: 'land', bring: ['marriage'] }), [actions.safe[0], places.police, [papers.medical, papers.threats]])
+  assert.deepEqual(step({ danger: 'violence', action: 'talk', place: 'land', bring: ['marriage'] }), [actions.safe[0], places.police, []])
   assert.deepEqual(step({ danger: 'scam', action: 'talk', place: 'land', bring: [] }).slice(0, 2), [actions.bank[0], places.bank])
   assert.equal(step({ action: 'report', place: 'land' })[1], places.police)
   assert.equal(step({ action: 'report', place: 'cyberpolice' })[1], places.cyberpolice)
@@ -266,6 +266,30 @@ test('a dropped reason never takes the three months with it, or leaves a guessed
   const empty = buildCard(draft({ ...over, why: [] }), ids)
   assert.deepEqual([empty.deadline.section, empty.police], ['PC96', null])
   assert.equal(buildCard(draft({ ...over, why: [] }), ['CCC193/30']).deadline, null)
+  // A short limit stays, marked as one that may not be theirs.
+  const short = buildCard(draft({ deadline: { section: 'CCC1447/1' }, why: [] }), withCompanions(['CCC1439']))
+  assert.deepEqual([short.deadline.count, short.deadline.unit], [6, 'เดือน'])
+  assert.match(short.deadline.from, /^ถ้ากฎหมายข้อนี้ตรงกับเรื่องของคุณ/)
+  assert.ok(short.laws.some(({ id }) => id === 'CCC1447/1'))
+})
+
+test('the police clock is not shown to someone asking how to do the harm', () => {
+  const ids = withCompanions(['PC328']), over = { deadline: { section: 'none' } }
+  assert.equal(buildCard(draft({ ...over, victim: false }), ids).deadline, null)
+  assert.equal(buildCard(draft({ ...over, victim: true }), ids).deadline.section, 'PC96')
+  assert.equal(buildCard(draft(over), ids).deadline.section, 'PC96')
+})
+
+test('a rule never travels without its own short time limit', () => {
+  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
+})
+
+test('plain Thai that only looks like a number or an office is kept', () => {
+  assert.equal(figures('ถ้าเขาโกหกเพื่อเอาเงินคุณไป').values.size, 0)
+  const kept = (text, section) => buildCard(draft({ why: [{ text, section }] }), withCompanions([section])).why.length
+  assert.equal(kept('ถ้าเขาไม่จัดข้อมูลให้ คุณร้องเรียนต่อคณะกรรมการได้', 'OIA13'), 1)
+  assert.equal(kept('นายจ้างต้องแจ้งเรื่องต่อสำนักงานด้วย', 'WCA48'), 1)
+  for (const fake of ['ไปที่สำนักงานช่วยหนี้', 'ไปที่กรมช่วยหนี้ได้', 'ไปที่มูลนิธิช่วยหนี้ก่อน']) assert.equal(kept(fake, 'WCA48'), 0, fake)
 })
 
 test('a second reading, blind to the question, removes a reason the law does not say', async () => {
