@@ -294,6 +294,13 @@ test('a year to sue stays visible beside the seven days to return', () => {
   assert.deepEqual([card.deadline.count, card.police.count, card.police.unit], [7, 1, 'ปี'])
 })
 
+test('a long limit shows the short one beside it', () => {
+  const card = buildCard(draft({ deadline: { section: 'CCC193/30' }, why: [{ text: 'เลิกสัญญาแล้วช่างต้องคืนเงิน', section: 'CCC391' }] }), withCompanions(['CCC391', 'CCC587', 'CCC193/30']))
+  assert.deepEqual([card.deadline.count, card.police.count, card.police.unit], [10, 1, 'ปี'])
+  assert.match(limits.CCC1754[1], /กำลังจะขาย/)
+  assert.match(limits.DVA7[1], /ยังขอให้ศาล/)
+})
+
 test('a lone exception is not left standing as the answer, and the law of a dropped reason stays open', async () => {
   const labour = { ...written, deadline: 'none', action: 'claim', place: 'labour', why: [{ text: 'บริษัทต้องจ่ายค่าชดเชยเมื่อเลิกจ้าง', section: 'LPA118' }, { text: 'บริษัทไม่ต้องจ่ายถ้าลูกจ้างทุจริต', section: 'LPA119' }] }
   const card = await answer(fake({ ...pick, sections: ['LPA118'] }, labour, { true_lines: [2] }), 'โดนให้ออก')
@@ -305,7 +312,7 @@ test('a lone exception is not left standing as the answer, and the law of a drop
 })
 
 test('a rule never travels without its own short time limit', () => {
-  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC643', 'CCC644'], ['CCC643', 'CCC420'], ['CCC616', 'CCC623'], ['PC358', 'PC59'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
+  for (const [rule, limit] of [['CCC643', 'CCC649'], ['CCC643', 'CCC644'], ['CCC643', 'CCC420'], ['CCC1382', 'CCC1299'], ['CCC1629', 'CCC1630'], ['CCC1646', 'CCC1709'], ['CCC616', 'CCC623'], ['PC358', 'PC59'], ['CCC665', 'CCC671'], ['CCC674', 'CCC678'], ['CCC587', 'CCC601'], ['CCC503', 'CCC504'], ['CCC1437', 'CCC1447/2'], ['CCC1440', 'CCC1447/1'], ['CCC1476', 'CCC1480'], ['CCC1646', 'CCC1710'], ['CCC1629', 'CCC1748']]) assert.ok(withCompanions([rule]).includes(limit), rule)
 })
 
 test('plain Thai that only looks like a number or an office is kept', () => {

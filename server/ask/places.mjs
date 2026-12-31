@@ -36,10 +36,11 @@ export const actions = {
   lawyer: ['รวมเอกสาร แล้วปรึกษาทนาย', 'lawyer', 'justice'],
   court: ['ไปศาลตามวันนัดในหมาย และหาทนายทันที', 'justice', 'lawyer'],
   nosign: ['อย่าเพิ่งเซ็นอะไร ขอคำแนะนำก่อน'],
+  rights: ['ขอพบทนาย และยังไม่ต้องให้การ', 'lawyer'],
   check: ['เช็กหนังสือทวงกับสัญญาก่อน'],
   bank: ['โทรหาธนาคารเดี๋ยวนี้ ขอให้ระงับเงิน', 'bank'],
   safe: ['อยู่ในที่ปลอดภัยก่อน แล้วโทรแจ้งตำรวจ', 'police'],
-  medic: ['รักษาคนเจ็บก่อน โทรเรียกรถพยาบาล', 'hospital'],
+  medic: ['โทรเรียกรถพยาบาลเดี๋ยวนี้', 'hospital'],
   ask: ['ถามเจ้าหน้าที่ก่อนตัดสินใจ'],
 }
 // In danger, only these first steps are offered, and the first replaces any other.

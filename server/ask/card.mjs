@@ -13,8 +13,8 @@ const laws = { acts: { ...acts.acts, ...notices.acts }, sections: { ...acts.sect
 const compoundable = new Set(['PC278', 'PC284/1', 'PC309', 'PC322', 'PC326', 'PC328', 'PC341', 'PC342', 'PC350', 'PC352', 'PC358', 'PC362', 'PC364', 'CCA16'])
 const companions = {
   LPA17: ['LPA17/1'], LPA118: ['LPA17/1', 'LPA119', 'LPA123'], LPA70: ['LPA9', 'LPA123'], LPA76: ['LPA77', 'LPA123'], LPA10: ['LPA9', 'LPA123'], LPA57: ['LPA32', 'LPA123'],
-  CCC420: ['CCC448'], CCC472: ['CCC473', 'CCC474'], CCC1516: ['CCC1529'], CCC1523: ['CCC1529'], CCC1629: ['CCC1633', 'CCC1635', 'CCC1625', 'CCC1533', 'CCC1748', 'CCC1754'], CCC1635: ['CCC1625', 'CCC1533', 'CCC1754'], CCC1748: ['CCC1754'], CCC1713: ['CCC1754'],
-  CCC503: ['CCC504'], CCC587: ['CCC601'], CCC616: ['CCC623', 'CCC624'], CCC624: ['CCC616', 'CCC623'], CCC772: ['CCC623', 'CCC665', 'CCC671'], CCC640: ['CCC420', 'CCC643', 'CCC644', 'CCC649'], CCC643: ['CCC420', 'CCC644', 'CCC649'], CCC644: ['CCC420', 'CCC643', 'CCC649'], CCC665: ['CCC671'], CCC674: ['CCC675', 'CCC676', 'CCC678'], CCC675: ['CCC676', 'CCC678'], CCC1476: ['CCC1480'], CCC1646: ['CCC1653', 'CCC1705', 'CCC1710'], CCC1653: ['CCC1705', 'CCC1710'], CCC1656: ['CCC1705', 'CCC1710'], CCC1657: ['CCC1710'],
+  CCC420: ['CCC448'], CCC472: ['CCC473', 'CCC474'], CCC1516: ['CCC1529'], CCC1523: ['CCC1529'], CCC1382: ['CCC1299', 'CCC1300'], CCC1629: ['CCC1630', 'CCC1633', 'CCC1635', 'CCC1625', 'CCC1533', 'CCC1748', 'CCC1754'], CCC1635: ['CCC1625', 'CCC1533', 'CCC1754'], CCC1748: ['CCC1754', 'CCC1300'], CCC1713: ['CCC1754'],
+  CCC503: ['CCC504'], CCC587: ['CCC601'], CCC616: ['CCC623', 'CCC624'], CCC624: ['CCC616', 'CCC623'], CCC772: ['CCC623', 'CCC665', 'CCC671'], CCC640: ['CCC420', 'CCC643', 'CCC644', 'CCC649'], CCC643: ['CCC420', 'CCC644', 'CCC649'], CCC644: ['CCC420', 'CCC643', 'CCC649'], CCC665: ['CCC671'], CCC674: ['CCC675', 'CCC676', 'CCC678'], CCC675: ['CCC676', 'CCC678'], CCC1476: ['CCC1480'], CCC1646: ['CCC1653', 'CCC1654', 'CCC1705', 'CCC1708', 'CCC1709', 'CCC1710'], CCC1653: ['CCC1705', 'CCC1710'], CCC1656: ['CCC1705', 'CCC1710'], CCC1657: ['CCC1710'],
   PC341: ['PC348'], PC352: ['PC356'], PC358: ['PC59', 'PC361'], PC362: ['PC366'], PC364: ['PC366'], PC326: ['PC333'], PC328: ['PC326', 'PC333'],
   WCA13: ['WCA49'], SSA78: ['SSA56'], DSA33: ['DSA36'], DVA4: ['DVA5', 'DVA7'], TCD7: ['TCD8'], OIA11: ['OIA13'], OIA15: ['OIA18'], CVPC177: ['CVPC197'], CCC653: ['CCC193/30'], CCC465: ['CCC467'], CCC406: ['CCC419'], CCC1439: ['CCC1447/1', 'CCC1447/2'], CCC1437: ['CCC1439', 'CCC1447/1', 'CCC1447/2'], CCC1440: ['CCC1447/1'],
   RVA20: ['RVA25', 'RVA27'], RVA23: ['RVA25', 'RVA27'], DCA8: ['DCA3', 'DCA23'], DCA9: ['DCA3', 'DCA23'], DCA11: ['DCA3', 'DCA23'], CVPC198: ['CVPC199_จัตวา'],
@@ -101,7 +101,8 @@ export function buildCard(draft, loaded, own = false) {
   if (!own && !due && allowed.includes('CCC1754')) due = deadline('CCC1754')
   // It is the main limit only if a reason is about the offence. Otherwise it is the small second line.
   // That line also tells someone late for the seven-day return that a year to sue remains.
-  const second = !own && due?.section === 'DSA33' && allowed.includes('CCC504') ? deadline('CCC504', `ถ้าเลยเวลานี้แล้ว ยังฟ้องเรื่องของไม่ตรงตามที่บอกได้ ${limits.CCC504[1]}`) : null
+  const beside = { DSA33: ['CCC504', 'ถ้าเลยเวลานี้แล้ว ยังฟ้องเรื่องของไม่ตรงตามที่บอกได้'], CCC623: ['CCC624', 'ถ้าจะฟ้องขนส่ง'], 'CCC193/30': ['CCC601', 'ถ้าจะฟ้องเรื่องงานที่ส่งแล้วชำรุด'] }[!own && due?.section]
+  const second = beside && allowed.includes(beside[0]) ? deadline(beside[0], `${beside[1]} ${limits[beside[0]][1]}`) : null
   const lead = crime && !due && (own || quoted.some((id) => compoundable.has(id)))
   const police = lead ? null : crime ?? second
   if (lead) due = crime
