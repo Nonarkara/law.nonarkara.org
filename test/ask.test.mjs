@@ -208,6 +208,8 @@ test('the reader\'s words find the answer, a stranger\'s topic finds none, and d
   assert.deepEqual(urgency('เพิ่งโดนหลอกให้โอนเงิน'), ['scam'])
   assert.deepEqual(urgency('ไม่ไหวแล้วอยากตาย'), ['despair'])
   assert.deepEqual(urgency('โดนขู่ฟ้องเรื่องหนี้'), [])
+  for (const q of ['ต้นมะม่วงข้างบ้านยื่นเข้ามา', 'รั้วข้างบ้านล้ำเข้ามา', 'ธนาคารส่งจดหมายมาหาเรา', 'นกพิราบเต็มหลังคา']) assert.deepEqual(urgency(q, emergencies), [], q)
+  for (const [q, kind] of [['ข้างบ้านปีนรั้วเข้ามา', 'violence'], ['มีคนเข้ามาในบ้าน', 'violence'], ['เขียนจดหมายลาไว้แล้ว', 'despair'], ['พ่อตกหลังคา', 'injury']]) assert.ok(urgency(q, emergencies).includes(kind), q)
 })
 
 test('190 questions kept out of training: most find their answer, few find a wrong one, no emergency is missed', () => {
